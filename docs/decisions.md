@@ -191,3 +191,24 @@ Still to do before a public launch:
 - **Reading:** opening `/notifications` marks what was on the page. Being in a room marks that room's replies. Replies that were removed, or came from someone you blocked, disappear from it.
 - **Up next** is the episode after the furthest one you've marked, not the first gap, because people often skip or forget. Specials don't count. "Stop watching" takes a show off until you mark another episode.
 - **Coming up** has dated episodes of your shows, and films and shows from your want list that have a date or came out in the last two weeks.
+
+## Your year in review
+
+- **What counts** is everything marked as seen with a date in that year. Hours use TMDB's running times; if a show has none, its episodes are counted but add no hours.
+- **Private.** Only you can open `/year`. The picture is drawn in your browser and goes nowhere unless you save or share it.
+- **Favourite directors** come from films only, since a show's episodes have many.
+- **Running times and directors** are fetched the first time, 60 titles per visit, then kept. The page says so while it's still adding titles.
+
+## Backups
+
+- **Every day at 9 pm**, or when the computer is next on. Each copy is tested by building a practice database from it and counting every row. The newest 14 are kept in `backups/`, which git and Vercel ignore. `backups/log.txt` says how each one went.
+- **Putting one back** needs `--yes`, tests the file first, and saves what was there before.
+- **The gap:** the copies sit on the same computer as the database, so they don't cover a lost or broken disk.
+- **Deleted accounts** stay in older copies until those are replaced. After putting a copy back, delete again any account that was deleted since.
+- **Before going online**, the host's own backups replace this.
+
+## Trial crowd and speed
+
+- **`npm run crowd`** makes 5,000 pretend people in a separate database, times the questions the site asks, and deletes it. Page questions should take under 100 ms; rare ones, such as downloading your data, under 400 ms.
+- **`npm run speed`** opens the main pages as a slow phone on slow 4G. The main picture should be there within 2.5 seconds, and nothing should jump.
+- **Full cast and crew** are fetched when someone opens the list. A long show has hundreds, and carrying them in the page made it four times bigger.

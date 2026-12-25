@@ -180,7 +180,9 @@ test("a title: trailer on the page, everyone in it, and where to watch by countr
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.locator("iframe")).toHaveCount(0);
 
+  await page.route("**/credits?*", (r) => r.abort(), { times: 1 });
   await page.getByText("Full cast 30").click();
+  await page.getByRole("button", { name: "Try again" }).click(); // the lists are fetched when opened, so that can fail
   await expect(page.locator(".people:visible li")).toHaveCount(30);
   await page.getByText("Full cast 30").click();
   await page.getByText("Full crew 25").click();
@@ -882,4 +884,27 @@ test("make a list, share it, follow its maker, report it, and a moderator decide
   await expect(page.getByText("You've blocked them.")).toBeVisible();
   await page.goto("/following?show=followers");
   await expect(page.getByText("Nobody follows you yet.")).toBeVisible();
+});
+
+test("your year: hours, months and a picture to save", async ({ page }) => {
+  const me = await join(page, "/join?next=/year");
+  await page.goto("/year");
+  await expect(page.getByText("your year adds up here")).toBeVisible();
+  const db = database();
+  const { data: user } = await db.from("profiles").select("id").eq("username", me.name).single();
+  const day = `${new Date().getUTCFullYear()}-01-02`, film = (id: number, name: string, rating: number) => ({ type: "movie", id, name, poster: null, year: 2026, want: false, seen_on: day, rating, season: null, episode: null });
+  await db.rpc("import_titles", { p_user: user!.id, p_items: [film(1, "The Last Local Train", 9), film(2, "Monsoon Heist", 6), { ...film(50, "Harbour Nights", 0), type: "tv", rating: null, season: 1, episode: 1 }] });
+  await page.goto("/seen");
+  await page.getByRole("link", { name: "Your year" }).click();
+  await expect(page.getByRole("heading", { name: /so far$/ })).toBeVisible();
+  await expect(page.getByText("5 hours")).toBeVisible(); // 128 + 128 + 48 minutes
+  await expect(page.getByRole("listitem", { name: "January: 2 films" })).toBeVisible();
+  await expect(page.getByText("You gave it 9")).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Save picture" }).click()]);
+  expect(file.suggestedFilename()).toBe(`seenzone-${day.slice(0, 4)}.png`);
+  expect((await readFile(await file.path())).readUInt32BE(16)).toBe(1080);
+  await passesRules(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await passesRules(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Department, Person } from "@/lib/credits";
+import { Everyone } from "./everyone";
 import { Shelf } from "./shelf";
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => [...w][0]).filter((_, i, all) => i === 0 || i === all.length - 1).join("");
@@ -23,7 +24,7 @@ export function Rows({ people }: { people: Person[] }) {
 }
 
 /** The leads in a row, then everybody TMDB lists. */
-export function CastAndCrew({ cast, crew }: { cast: Person[]; crew: Department[] }) {
+export function CastAndCrew({ type, id, cast, crew }: { type: string; id: number; cast: Person[]; crew: Department[] }) {
   const crewCount = new Set(crew.flatMap((d) => d.people.map((p) => p.id))).size;
   if (!cast.length && !crewCount) return null;
   return (
@@ -34,13 +35,7 @@ export function CastAndCrew({ cast, crew }: { cast: Person[]; crew: Department[]
           {cast.slice(0, 12).map((p) => <li key={p.id}><Link href={`/person/${p.id}`} prefetch={false}><Face person={p} size={132} /><b>{p.name}</b><span>{p.role}</span></Link></li>)}
         </Shelf>
       )}
-      {cast.length > 0 && <details className="everyone"><summary>Full cast <span>{cast.length}</span></summary><Rows people={cast} /></details>}
-      {crewCount > 0 && (
-        <details className="everyone">
-          <summary>Full crew <span>{crewCount}</span></summary>
-          {crew.map((d) => <section key={d.name}><h3>{d.name}</h3><Rows people={d.people} /></section>)}
-        </details>
-      )}
+      <Everyone type={type} id={id} cast={cast.length} crew={crewCount} />
     </section>
   );
 }

@@ -26,7 +26,7 @@ async function known(cards: Card[]): Promise<Set<string>> {
   const db = await userClient();
   const [seen, wants, skips] = await Promise.all([seenAmong(cards), myWants(), db.rpc("my_skips")]);
   if (skips.error) throw skips.error;
-  return new Set([...seen.keys(), ...(wants ?? []), ...(skips.data as { media_type: string; tmdb_id: number }[]).map((s) => `${s.media_type}:${s.tmdb_id}`)]);
+  return new Set([...seen.keys(), ...(wants ?? []), ...(skips.data as string[])]);
 }
 
 /** One row for the home page. */

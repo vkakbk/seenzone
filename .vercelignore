@@ -6,3 +6,4 @@ scripts
 playwright.config.ts
 .dev.log
 test-results
+backups

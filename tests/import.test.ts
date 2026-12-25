@@ -70,3 +70,16 @@ test("suggestions: shared picks first, known ones left out, each says why", () =
   assert.deepEqual(out.map((x) => [x.id, x.note]), [[3, "Because of A and B"], [2, "Because of A"], [4, "Because of B"]]);
   assert.equal(todays(["a", "b"], new Date("2026-01-01T01:00Z")), todays(["a", "b"], new Date("2026-01-01T23:00Z")));
 });
+
+test("a year adds up: shows count once, repeats and gaps are handled", async () => {
+  const { addUp, hours } = await import("../lib/year.ts");
+  const row = (id: number, month: number, x = {}) => ({ type: "movie" as const, id, name: `F${id}`, poster: null, year: 2000, month, times: 1, first: `2026-${String(month).padStart(2, "0")}-01`, minutes: 100, kinds: ["Drama"], makers: ["Ann"], known: true, rating: null, ...x });
+  const y = addUp([row(1, 3, { rating: 9 }), row(2, 1, { minutes: 200, kinds: ["Drama", "War"], makers: ["Bo"] }), row(3, 3, { minutes: null }),
+    row(9, 1, { type: "tv", times: 4, minutes: 50, makers: ["Cy"], rating: 6 }), row(9, 2, { type: "tv", times: 2, minutes: 50, makers: ["Cy"], rating: 6 })]);
+  assert.deepEqual([y.films, y.shows, y.episodes, y.minutes, y.average], [3, 1, 6, 600, 7.5]);
+  assert.deepEqual(y.months.slice(0, 3), [{ films: 1, episodes: 4 }, { films: 0, episodes: 2 }, { films: 2, episodes: 0 }]);
+  assert.deepEqual([y.kinds, y.makers], [[{ name: "Drama", count: 4 }, { name: "War", count: 1 }], [{ name: "Ann", count: 2 }]]);
+  assert.deepEqual([y.first?.id, y.longest?.id, y.best.map((b) => b.id)], [2, 2, [1, 9]]);
+  assert.deepEqual([hours(45), hours(61), hours(600)], ["45 minutes", "1 hour", "10 hours"]);
+  assert.equal(addUp([]).longest, null);
+});

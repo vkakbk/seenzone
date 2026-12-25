@@ -45,7 +45,7 @@ createServer((req, res) => {
     combined_credits: { cast: [{ ...films[0], character: "Driver", genre_ids: [] }, { ...films[1], character: "Guard", genre_ids: [] }, { ...show, character: "Sailor" }, { ...films[2], character: "Self" }], crew: [{ ...films[0], job: "Director", department: "Directing" }, { ...films[0], job: "Producer", department: "Production" }] } };
   // Any big number is a film of its own, so chat tests start with a fresh room every run.
   else if (/^\/movie\/[5-9]\d{8}$/.test(p)) body = { ...film(id, `Night Bus ${id}`), ...more, credits, runtime: 100 };
-  else if (p === "/tv/50") body = { ...show, ...more, aggregate_credits: aggregate, seasons: [{ season_number: 1, name: "Season 1", episode_count: 3 }, { season_number: 2, name: "Season 2", episode_count: 1 }] };
+  else if (p === "/tv/50") body = { ...show, ...more, episode_run_time: [], last_episode_to_air: { runtime: 48 }, aggregate_credits: aggregate, seasons: [{ season_number: 1, name: "Season 1", episode_count: 3 }, { season_number: 2, name: "Season 2", episode_count: 1 }] };
   else if (/^\/tv\/50\/season\/[12]$/.test(p)) body = { episodes: (p.endsWith("1") ? [1, 2, 3] : [1]).map((n) => ({ episode_number: n, name: `Part ${n}`, overview: `The secret of part ${n} is the lighthouse.`, air_date: n === 3 ? "2099-01-01" : "2024-02-01", runtime: 48 })) };
   res.writeHead(body ? 200 : 404, { "content-type": "application/json" }).end(JSON.stringify(body ?? {}));
 }).listen(3199, "127.0.0.1");

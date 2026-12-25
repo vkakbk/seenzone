@@ -138,7 +138,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
             {t.trailer && <Trailer video={t.trailer} title={t.name} picture={t.backdrop} />}
           </aside>
           <div className="stack">
-            <CastAndCrew cast={t.cast} crew={t.crew} />
+            <CastAndCrew type={t.type} id={t.id} cast={t.cast} crew={t.crew} />
             {!film && <Season id={t.id} seasons={t.seasons} query={query} />}
             {film && !browseOnly() && <Reviews type="movie" id={t.id} season={null} name={t.name} seen={seenIt} query={query} />}
           </div>

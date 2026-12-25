@@ -29,7 +29,7 @@ export default function Privacy() {
         <li><b>Signed-in members:</b> your messages in the rooms. Reactions show as numbers, not names, and so does how many people are in a room.</li>
         <li><b>People who follow you:</b> your new reviews, favourites and public lists, gathered on their Following page. Nothing that isn&apos;t already on your profile.</li>
         <li><b>Moderators:</b> your recent reviews and messages, public lists that are reported or held, including held and removed ones, plus your strikes, mutes, bans and appeals. The moderator pages don&apos;t show your email address.</li>
-        <li><b>Only you, on the site:</b> your notifications, what you want to watch, shows you&apos;ve stopped, your suggestions, how you voted, your private lists, who you follow, who follows you, and who you&apos;ve blocked. When you follow someone, they&apos;re told it&apos;s you.</li>
+        <li><b>Only you, on the site:</b> your notifications, what you want to watch, shows you&apos;ve stopped, your suggestions, how you voted, your private lists, your year in review, who you follow, who follows you, and who you&apos;ve blocked. When you follow someone, they&apos;re told it&apos;s you.</li>
       </ul>
       <p>Whoever runs Seenzone can reach everything in the database. We look only to fix a problem, keep people safe, answer you, or when the law requires it.</p>
 
@@ -54,6 +54,7 @@ export default function Privacy() {
         <li>If you&apos;re banned at the time, a fingerprint of your email address until the ban ends, so it can&apos;t be used to join again. We can&apos;t read the address from it.</li>
       </ul>
       <p>Moderation decisions, and changes to reviews, messages, public lists and accounts, are also kept in a log that nobody can edit, so that moderators can be held to account. It can include usernames and the text of a post. We don&apos;t have an end date for that log yet.</p>
+      <p>We copy the whole database once a day in case something breaks, and keep the last 14 copies. What you delete goes from the site at once, and from those copies as new ones replace them.</p>
 
       <h2 className="small">Your choices</h2>
       <p>You can take anything off your list, and edit or delete your reviews and lists. On <Link href="/account">your account page</Link> you can change your username or email address, download a copy of your data, or delete your account. That works even if you&apos;re banned, except for changing your name or email.</p>

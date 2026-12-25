@@ -50,7 +50,7 @@ export default async function SeenPage({ searchParams }: PageProps<"/seen">) {
           : <><p>{page > 1 ? "That's the end of your list." : "Nothing here yet. Press the bookmark on a poster to add it."}</p><p><Link className="button" href="/browse">Find something to watch</Link></p></>
       ) : items.length ? (
         <>
-        <p><Link className="button quiet small" href="/import">Bring in your history</Link></p>
+        <p className="row"><Link className="button quiet small" href="/year">Your year</Link><Link className="button quiet small" href="/import">Bring in your history</Link></p>
         <Grid
           cards={items.map((r) => ({ type: r.media_type, id: r.tmdb_id, name: r.name, poster: r.poster_path, backdrop: null, year: r.year, rating: null }))}
           seen={new Map(items.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.items]))} />

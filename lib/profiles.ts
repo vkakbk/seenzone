@@ -29,5 +29,5 @@ export const isFavourite = async (type: MediaType, id: number) => !!(await getVi
 
 /** Everything on your "want to watch" list, keyed "movie:12". Null when nobody is signed in. */
 export const myWants = cache(async (): Promise<Set<string> | null> =>
-  (await getViewer()) ? new Set((await call<Row[]>("my_wants")).map((r) => `${r.media_type}:${r.tmdb_id}`)) : null);
+  (await getViewer()) ? new Set(await call<string[]>("my_wants")) : null);
 export const myWantList = async (limit: number, offset: number) => (await call<Row[]>("my_want_list", { p_limit: limit, p_offset: offset })).map(toCard);

@@ -10,6 +10,9 @@
     "setup": "node scripts/setup.mjs",
     "make-superadmin": "node --env-file=.env.local scripts/make-superadmin.mjs",
     "typecheck": "next typegen && tsc --noEmit",
+    "backup": "node scripts/backup.mjs",
+    "crowd": "node scripts/crowd.mjs",
+    "speed": "node scripts/speed.mjs",
     "test": "node --env-file=.env.local --test tests/*.test.*",
     "test:site": "next build && playwright test"
   },

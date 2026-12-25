@@ -48,3 +48,6 @@ next-env.d.ts
 # supabase local state (contains keys)
 /supabase/.temp/
 /supabase/.branches/
+
+# daily copies of the database (personal data)
+/backups/

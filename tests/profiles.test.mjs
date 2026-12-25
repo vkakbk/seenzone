@@ -22,7 +22,7 @@ test("the want list is yours alone, and seeing something takes it off", async ()
   assert.ok((await a.db.from("want_list").select("*")).error);
   assert.ok((await a.db.rpc("set_want", { p_user: b.id, p_type: "movie", p_tmdb_id: BASE + 1, p_on: true })).error);
   await see(a.id, 1);
-  assert.deepEqual(ok(await a.db.rpc("my_wants")), [{ media_type: "movie", tmdb_id: BASE + 2 }]);
+  assert.deepEqual(ok(await a.db.rpc("my_wants")), [`movie:${BASE + 2}`]);
   await fails(want(a.id, 1), "already_seen");
   ok(await want(a.id, 2, false));
   assert.deepEqual(ok(await a.db.rpc("my_wants")), []);

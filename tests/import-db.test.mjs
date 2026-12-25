@@ -35,10 +35,28 @@ test("likes come from favourites and high ratings, and turning one down sticks",
   const skip = (id) => admin.rpc("skip_title", { p_user: a.id, p_type: "movie", p_tmdb_id: id });
   ok(await skip(BASE + 13)); ok(await skip(BASE + 13));
   await fails(skip(BASE + 9999), "not_found");
-  assert.deepEqual(ok(await a.db.rpc("my_skips")).map((s) => s.tmdb_id - BASE), [13]);
+  assert.deepEqual(ok(await a.db.rpc("my_skips")), [`movie:${BASE + 13}`]);
   assert.deepEqual(ok(await b.db.rpc("my_skips")), []);
   assert.equal(ok(await a.db.rpc("my_data")).suggestions_turned_down.length, 1);
   assert.ok((await visitor().rpc("my_skips")).error);
   ok(await admin.rpc("delete_account", { p_user: a.id, p_username: ok(await admin.from("profiles").select("username").eq("id", a.id).single()).username }));
   assert.equal(ok(await admin.from("not_for_me").select("user_id").eq("user_id", a.id)).length, 0);
+});
+
+test("your year: only your own, in the right year and month", async () => {
+  const a = await person("id"), b = await person("ie");
+  ok(await bring(a, [item(21, { seen_on: "2024-03-05", rating: 8 }), item(22, { seen_on: "2025-01-01" }), item(23, { type: "tv", season: 1, episode: 1, seen_on: "2024-12-31" }), item(23, { type: "tv", season: 1, episode: 2, seen_on: "2024-12-31" })]));
+  assert.deepEqual(ok(await a.db.rpc("my_years")), [{ year: 2025, titles: 1 }, { year: 2024, titles: 2 }]);
+  const y = async () => ok(await a.db.rpc("my_year", { p_year: 2024 })).rows;
+  assert.deepEqual((await y()).map((r) => [r.id - BASE, r.month, r.times, r.known, r.rating]), [[21, 3, 1, false, 8], [23, 12, 2, false, null]]);
+  ok(await admin.rpc("save_facts", { p_facts: [{ type: "movie", id: BASE + 21, minutes: 99, kinds: ["Drama"], makers: null }] }));
+  assert.deepEqual((await y()).slice(0, 1).map((r) => [r.minutes, r.kinds, r.makers, r.known]), [[99, ["Drama"], [], true]]);
+  assert.deepEqual(ok(await b.db.rpc("my_years")), []);
+  assert.ok((await a.db.rpc("save_facts", { p_facts: [] })).error);
+});
+
+test("a very long want list comes back whole", async () => {
+  const a = await person("if");
+  for (let i = 0; i < 6; i++) ok(await bring(a, Array.from({ length: 200 }, (_, n) => item(1000 + i * 200 + n, { want: true }))));
+  assert.equal(ok(await a.db.rpc("my_wants")).length, 1200);
 });

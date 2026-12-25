@@ -25,7 +25,7 @@ type RawPage = { results: RawCard[]; page: number; total_pages: number; total_re
 
 type Credits = { cast: RawPerson[]; crew: RawPerson[] };
 type RawDetails = RawCard & {
-  overview: string; tagline?: string; status?: string; runtime?: number | null; original_language: string;
+  overview: string; tagline?: string; status?: string; runtime?: number | null; episode_run_time?: number[]; last_episode_to_air?: { runtime: number | null } | null; original_language: string;
   genres: { id: number; name: string }[];
   origin_country?: string[];
   spoken_languages?: { iso_639_1: string; english_name: string }[];
@@ -145,7 +145,7 @@ export async function getTitle(type: MediaType, id: number) {
   return {
     ...toCard(raw, type),
     released: (type === "movie" ? raw.release_date : raw.first_air_date) || null,
-    overview: raw.overview, tagline: raw.tagline || null, runtime: raw.runtime || null,
+    overview: raw.overview, tagline: raw.tagline || null, runtime: raw.runtime || null, episodeLength: raw.episode_run_time?.[0] || raw.last_episode_to_air?.runtime || null,
     genres: raw.genres, language: raw.original_language, countries: raw.origin_country ?? [],
     madeBy: type === "movie"
       ? (raw.credits?.crew ?? []).filter((c) => c.job === "Director").map(({ id, name }) => ({ id, name }))
