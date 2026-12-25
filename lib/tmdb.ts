@@ -50,8 +50,7 @@ async function fetchWithRetry(url: string, token: string, revalidate: number): P
     try {
       return await fetch(url, {
         headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-        cache: "force-cache",
-        next: { revalidate },
+        ...(revalidate ? { cache: "force-cache", next: { revalidate } } : { cache: "no-store" }),
         // Without its own signal, a retry would be handed the first failure again.
         signal: AbortSignal.timeout(8000),
       });
@@ -173,6 +172,17 @@ export async function findImdb(id: string) {
 export async function trending(kind: MediaType | "all", window: "day" | "week"): Promise<Card[]> {
   const raw = await tmdb<RawPage>(`/trending/${kind}/${window}`);
   return raw.results.flatMap((r) => (!r.adult && (r.media_type === "movie" || r.media_type === "tv") ? [toCard(r, r.media_type)] : []));
+}
+
+/** Straight from TMDB, never from a saved answer. Null when it doesn't have the title any more. */
+export async function titleNow(type: MediaType, id: number): Promise<Card | null> {
+  try {
+    const raw = await tmdb<RawCard>(`/${type}/${id}`, {}, 0);
+    return raw.adult ? null : toCard(raw, type);
+  } catch (error) {
+    if (error instanceof TmdbError && error.kind === "missing") return null;
+    throw error;
+  }
 }
 
 export async function getTitle(type: MediaType, id: number) {

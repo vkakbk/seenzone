@@ -24,7 +24,7 @@ The full plan is the "Seenzone Build Plan" artifact. This file records what was 
 
 ## Before going online
 
-- TMDB data can't be cached for more than 6 months. `titles.refreshed_at` tracks this, but nothing refreshes old rows yet.
+- TMDB data can't be cached for more than 6 months. See "Keeping details fresh".
 - Sign-in requests all reach Supabase from the site's own address, so its per-address limits would be shared by everyone. Add per-visitor limits.
 - `supabase/config.jsonc` has raised limits for local testing. Don't copy them to a live project.
 - One address can be sent a sign-in code every 5 seconds here. Make that 60 seconds on a live project, and allow far fewer guesses at a code.
@@ -226,6 +226,14 @@ Still to do before a public launch:
 - **No timer runs.** Whether a night is on is worked out when someone looks. The first person in makes the opening real, and the room then lasts like any other. If nobody walks in within 3 hours, nothing changes.
 - **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
 - The person who planned it can call it off until it starts, and so can moderators.
+
+## Keeping details fresh
+
+- **Names, posters and years are looked up again after 150 days,** a month inside TMDB's six-month limit. Running times and genres are cleared at the same moment and asked for again when someone opens their year.
+- **It needs no timer or extra service.** While anyone signed in has a page open, the server checks for old titles every 10 minutes, after answering them, 20 at a time.
+- **Titles nobody uses any more are dropped** instead of looked up.
+- **If TMDB has removed a title,** its poster goes and its name stays, so people's reviews still make sense. If TMDB just doesn't answer, nothing changes and it's tried again an hour later.
+- **Limit:** if nobody visits for months, nothing is refreshed until someone does. When this goes online, a daily scheduled run would cover that.
 
 ## Taste match
 
