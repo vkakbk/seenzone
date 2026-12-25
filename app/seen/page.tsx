@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Grid } from "@/components/grid";
+import { Grid, StepPager } from "@/components/grid";
 import { parsePage } from "@/lib/filters";
 import { mySeen } from "@/lib/seen";
 import { browseOnly } from "@/lib/env";
@@ -24,10 +24,7 @@ export default async function SeenPage({ searchParams }: PageProps<"/seen">) {
           cards={items.map((r) => ({ type: r.media_type, id: r.tmdb_id, name: r.name, poster: r.poster_path, year: r.year, rating: null }))}
           seen={new Map(items.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.items]))} />
       ) : <p>{page > 1 ? "That's the end of your list." : "Nothing here yet."} <Link href="/">Find something you&apos;ve watched</Link> and mark it seen.</p>}
-      <nav className="pager" aria-label="Pages">
-        {page > 1 && <Link className="button quiet" href={`/seen?page=${page - 1}`}>Newer</Link>}
-        {rows.length > SIZE && <Link className="button quiet" href={`/seen?page=${page + 1}`}>Older</Link>}
-      </nav>
+      <StepPager page={page} more={rows.length > SIZE} href={(p) => `/seen?page=${p}`} />
     </div>
   );
 }

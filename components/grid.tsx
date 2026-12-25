@@ -28,26 +28,37 @@ export function Grid({ cards, seen }: { cards: Card[]; seen: Map<string, number>
   );
 }
 
+function Arrow({ sign, label, to, href }: { sign: string; label: string; to: number | null; href: (page: number) => string }) {
+  // Dead ends stay in place, dimmed, so the other arrows never move under your thumb.
+  if (to === null) return <span className="arrow" aria-hidden="true">{sign}</span>;
+  return <Link href={href(to)} className="arrow" aria-label={label} title={label}>{sign}</Link>;
+}
+
+/** <<< << < current > >> >>> */
 export function Pager({ page, pages, href }: { page: number; pages: number; href: (page: number) => string }) {
   if (pages <= 1) return null;
-  const jump = (label: string, to: number) => <Link href={href(to)} className="button quiet">{label}</Link>;
+  const back = page > 1, on = page < pages;
   return (
     <nav className="pager" aria-label="Pages">
-      <p>Page {page.toLocaleString("en")} of {pages.toLocaleString("en")}</p>
-      {page > 1 && (
-        <div>
-          {page > 2 && jump("First", 1)}
-          {page > 10 && jump("Back 10", page - 10)}
-          {jump("Previous", page - 1)}
-        </div>
-      )}
-      {page < pages && (
-        <div>
-          {jump("Next", page + 1)}
-          {page + 10 <= pages && jump("Skip 10", page + 10)}
-          {page < pages - 1 && jump("Last", pages)}
-        </div>
-      )}
+      <Arrow sign="‹‹‹" label="First page" to={back ? 1 : null} href={href} />
+      <Arrow sign="‹‹" label="Back 10 pages" to={back ? Math.max(1, page - 10) : null} href={href} />
+      <Arrow sign="‹" label="Previous page" to={back ? page - 1 : null} href={href} />
+      <span className="current" aria-current="page" aria-label={`Page ${page} of ${pages}`}>{page}</span>
+      <Arrow sign="›" label="Next page" to={on ? page + 1 : null} href={href} />
+      <Arrow sign="››" label="Forward 10 pages" to={on ? Math.min(pages, page + 10) : null} href={href} />
+      <Arrow sign="›››" label="Last page" to={on ? pages : null} href={href} />
+    </nav>
+  );
+}
+
+/** For lists that don't know how many pages they have. */
+export function StepPager({ page, more, href }: { page: number; more: boolean; href: (page: number) => string }) {
+  if (page === 1 && !more) return null;
+  return (
+    <nav className="pager" aria-label="Pages">
+      <Arrow sign="‹" label="Previous page" to={page > 1 ? page - 1 : null} href={href} />
+      <span className="current" aria-current="page" aria-label={`Page ${page}`}>{page}</span>
+      <Arrow sign="›" label="Next page" to={more ? page + 1 : null} href={href} />
     </nav>
   );
 }

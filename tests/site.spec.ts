@@ -151,22 +151,25 @@ test("browse-only preview works without accounts or a database", async ({ page }
   }
 });
 
-test("pages: next, skip 10, last and back again, keeping the filters", async ({ page }) => {
+test("pages: <<< << < current > >> >>>, keeping the filters", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/?language=te");
   const pager = page.locator(".pager:visible");
   const go = async (name: string, now: number) => {
     await pager.getByRole("link", { name, exact: true }).click();
-    await expect(pager).toContainText(`Page ${now} of 37`);
+    await expect(pager.locator(".current")).toHaveText(String(now));
     if (now > 1) await expect(page).toHaveURL(new RegExp(`language=te&page=${now}$`));
+    await expect(pager.locator(".arrow")).toHaveText(["‹‹‹", "‹‹", "‹", "›", "››", "›››"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   };
-  await expect(pager.getByRole("link")).toHaveText(["Next", "Skip 10", "Last"]);
-  await go("Next", 2);
-  await go("Skip 10", 12);
-  await expect(pager.getByRole("link")).toHaveText(["First", "Back 10", "Previous", "Next", "Skip 10", "Last"]);
-  await go("Back 10", 2);
-  await go("Last", 37);
-  await expect(pager.getByRole("link")).toHaveText(["First", "Back 10", "Previous"]);
-  await go("First", 1);
+  await expect(pager.getByRole("link")).toHaveCount(3); // nothing to go back to
+  await go("Next page", 2);
+  await go("Forward 10 pages", 12);
+  await go("Back 10 pages", 2);
+  await go("Back 10 pages", 1);
+  await go("Last page", 37);
+  await expect(pager.getByRole("link")).toHaveCount(3);
+  await go("Previous page", 36);
+  await go("Forward 10 pages", 37);
+  await go("First page", 1);
 });
