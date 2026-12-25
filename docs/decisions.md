@@ -227,6 +227,15 @@ Still to do before a public launch:
 - **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
 - The person who planned it can call it off until it starts, and so can moderators.
 
+## Taste match
+
+- **It needs its own yes from both people,** apart from picking together, because it shows ratings and not want lists. Ratings are private unless someone turns them on.
+- **Only titles both have rated count.** A show counts once for each season.
+- **The percentage** is how close the ratings are on average: identical is 100%, and 1 against 10 on everything is 0%. The page also says the average gap in plain numbers.
+- **It takes five shared titles.** With fewer, it says how many there are and nothing else.
+- **"You both rate these highly"** means 7 or more from both. **"Where you differ most"** starts at 2 apart.
+- There's no ranking of strangers by taste, because that would show people's ratings without asking them.
+
 ## Shared lists
 
 - **The maker invites people who follow them back,** up to 10. They have to say yes. A no isn't reported to the maker, and asking again doesn't ring a second time.

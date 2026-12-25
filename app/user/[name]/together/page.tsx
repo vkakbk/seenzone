@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { askMatch, endMatch } from "@/app/follow-actions";
 import { ActButton } from "@/components/act-button";
-import { FollowButton } from "@/components/follow-button";
+import { AskFriend } from "@/components/ask-friend";
 import { Grid } from "@/components/grid";
 import { Icon } from "@/components/icon";
 import { Poster } from "@/components/poster";
@@ -30,20 +30,7 @@ export default async function TogetherPage({ params, searchParams }: PageProps<"
       <p>{back}</p>
       <h1>Pick something with {name}</h1>
       <div className="prose">{how}</div>
-      {stand.blocked ? <p>You&apos;ve blocked them, so you can&apos;t pick together.</p>
-        : stand.together === "asks_me" ? (
-          <>
-            <p><b>{name} asked to pick together.</b></p>
-            <div className="row"><ActButton className="button" act={askMatch.bind(null, name)}>Yes, let&apos;s pick</ActButton><ActButton act={endMatch.bind(null, name)}>No thanks</ActButton></div>
-            <p className="hint part">They won&apos;t be told if you say no.</p>
-          </>
-        ) : stand.together === "asked" ? (
-          <><p role="status"><b>You&apos;ve asked. It starts when {name} says yes.</b></p><p className="row"><ActButton act={endMatch.bind(null, name)}>Take it back</ActButton></p></>
-        ) : stand.following && stand.follows_me ? <p className="row"><ActButton className="button" act={askMatch.bind(null, name)}>Ask {name}</ActButton></p>
-          : <>
-              <p>This works once you follow each other. {stand.following ? `${name} doesn't follow you yet.` : stand.follows_me ? `${name} follows you already.` : ""}</p>
-              {!stand.following && <p className="row"><FollowButton name={name} on={false} /></p>}
-            </>}
+      <AskFriend name={name} stand={stand} state={stand.together} asked="asked to pick together." yes="Yes, let's pick" blocked="You've blocked them, so you can't pick together." ask={askMatch} end={endMatch} />
     </div>
   );
 

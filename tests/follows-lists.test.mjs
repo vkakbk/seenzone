@@ -33,7 +33,7 @@ test("following: a feed of public things only, one ring, and it's private", asyn
   assert.equal((await feed(a)).some((f) => f.list_id === empty || f.list_id === secret), false);
   assert.deepEqual(ok(await b.db.rpc("my_bell")).map((n) => [n.kind, n.who]), [["follow", an]]);
   assert.deepEqual(ok(await b.db.rpc("my_people", { p_followers: true })).map((p) => p.username), [an]);
-  assert.deepEqual(ok(await a.db.rpc("how_we_stand", { p_username: bn })), [{ following: true, follows_me: false, blocked: false, together: null }]);
+  assert.deepEqual(ok(await a.db.rpc("how_we_stand", { p_username: bn })), [{ following: true, follows_me: false, blocked: false, together: null, taste: null }]);
   // A held review leaves the feed
   ok(await admin.rpc("save_review", { p_user: b.id, p_type: "movie", p_tmdb_id: BASE + 1, p_season: null, p_body: "a tidy little film", p_spoiler: false, p_hold_reason: "Link" }));
   assert.equal((await feed(a)).some((f) => f.kind === "review"), false);

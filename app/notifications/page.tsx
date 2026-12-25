@@ -29,6 +29,8 @@ function describe(n: Notice): { icon: "calendar" | "chat" | "check" | "flag" | "
     case "night": return { icon: "calendar", href: `/room/${n.room_id}`, text: <>Room night: <b>{where(n)}</b>, <When at={n.words!} only="time" /></> };
     case "night_new": return { icon: "calendar", href: `/room/${n.room_id}`, text: <>A room night is planned for a room you asked for: <b>{where(n)}</b>, <When at={n.words!} weekday /></> };
     case "night_off": return { icon: "calendar", href: "/rooms", text: <>The room night for <b>{where(n)}</b> on <When at={n.words!} weekday /> was called off</> };
+    case "taste_ask": return { icon: "person", href: `/user/${n.who}/taste`, text: <><b>{n.who}</b> wants to compare taste with you</> };
+    case "taste_yes": return { icon: "person", href: `/user/${n.who}/taste`, text: <><b>{n.who}</b> said yes to comparing taste</> };
     case "list_ok": return { icon: "check", href: "/seen?show=lists", text: <>A moderator checked your list <b>{n.title}</b>, and it&apos;s up</> };
     case "list_invite": return { icon: "list", href: `/list/${n.room_id}`, text: <><b>{n.who}</b> invited you to add to their list <b>{n.title}</b></> };
     case "list_join": return { icon: "list", href: `/list/${n.room_id}`, text: <><b>{n.who}</b> joined your list <b>{n.title}</b></> };
@@ -48,7 +50,7 @@ export default async function NotificationsPage() {
     <div className="wrap">
       <h1>Notifications</h1>
       {newest && <ReadBell until={newest} />}
-      {!list.length && <p>Nothing yet. Replies, mentions, new followers, friends who want to pick together or share a list, rooms you asked for, room nights and moderator decisions show up here.</p>}
+      {!list.length && <p>Nothing yet. Replies, mentions, new followers, friends who want to pick together, compare taste or share a list, rooms you asked for, room nights and moderator decisions show up here.</p>}
       <ul className="notes">
         {list.map((n, i) => {
           const d = describe(n);

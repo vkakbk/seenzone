@@ -1371,3 +1371,42 @@ test("a shared list: invite a friend, they join and add, then leave", async ({ p
   await other.getByRole("button", { name: "Leave list" }).click();
   await expect(other.getByRole("heading", { name: "We can't find that one" })).toBeVisible();
 });
+
+test("compare taste: ask, agree, see how alike, and stop", async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  const admin = database();
+  const ann = await join(page, "/join");
+  const other = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+  const bob = await join(other, "/join");
+  const ids = Object.fromEntries((await admin.from("profiles").select("id, username").in("username", [ann.name, bob.name])).data!.map((p) => [p.username, p.id]));
+  for (const [a, b] of [[ann, bob], [bob, ann]]) await admin.rpc("set_follow", { p_user: ids[a.name], p_username: b.name, p_on: true });
+  const rate = async (n: number, name: string, a: number, b: number) => {
+    for (const [who, value] of [[ann, a], [bob, b]] as const) {
+      await admin.rpc("mark_seen", { p_user: ids[who.name], p_type: "movie", p_tmdb_id: n, p_name: name, p_poster: null, p_year: 2020, p_season: null, p_episodes: null });
+      expect((await admin.rpc("rate", { p_user: ids[who.name], p_type: "movie", p_tmdb_id: n, p_season: null, p_value: value })).error).toBeNull();
+    }
+  };
+  for (const [n, a, b] of [[901, 9, 9], [902, 8, 10], [903, 10, 1], [904, 5, 5]]) await rate(n, `Taste ${n}`, a, b);
+  await page.goto(`/user/${bob.name}`);
+  await page.getByRole("link", { name: "Compare taste" }).click();
+  await passesRules(page);
+  await page.getByRole("button", { name: `Ask ${bob.name}` }).click();
+  await expect(page.getByText(`It starts when ${bob.name} says yes`)).toBeVisible();
+  await other.goto("/notifications");
+  await other.getByRole("link", { name: new RegExp(`${ann.name} wants to compare taste`) }).click();
+  await other.getByRole("button", { name: "Yes, compare" }).click();
+  await expect(other.getByRole("heading", { name: "Not enough to go on yet" })).toBeVisible();
+  await rate(905, "Taste 905", 6, 6);
+  await other.reload();
+  await expect(other.getByRole("heading", { name: `You and ${ann.name} are 76% alike` })).toBeVisible();
+  await expect(other.locator(".versus:visible").last().locator("li").first()).toContainText(`You 1${ann.name} 10`);
+  await passesRules(other);
+  expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.goto("/following?show=together");
+  await expect(page.getByText("76% alike")).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("link", { name: `Compare ${bob.name}` }).click();
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Stop comparing" }).click();
+  await expect(page.getByRole("button", { name: `Ask ${bob.name}` })).toBeVisible();
+});

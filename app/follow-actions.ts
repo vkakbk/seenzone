@@ -35,6 +35,14 @@ export async function askMatch(username: string): Promise<Result> {
   if (!viewer) return { error: "Your sign-in has expired. Sign in again to do that." };
   return finish((await adminClient().rpc("ask_match", { p_user: viewer.id, p_username: String(username) })).error, "ask_match");
 }
+export async function askTaste(username: string): Promise<Result> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Your sign-in has expired. Sign in again to do that." };
+  return finish((await adminClient().rpc("ask_taste", { p_user: viewer.id, p_username: String(username) })).error, "ask_taste");
+}
+export async function endTaste(username: string): Promise<Result> {
+  return finish((await (await userClient()).rpc("end_taste", { p_username: String(username) })).error, "end_taste");
+}
 export async function endMatch(username: string): Promise<Result> {
   return finish((await (await userClient()).rpc("end_match", { p_username: String(username) })).error, "end_match");
 }
