@@ -1221,3 +1221,28 @@ test("a room night: plan it, others join, and the room opens for it", async ({ p
   await expect(page.getByLabel("Your message", { exact: true })).toBeVisible();
   await expect(page.locator(".night:visible")).toContainText("On now");
 });
+
+test("highlights: a quiet room's best-liked messages, covered if you haven't seen it", async ({ page }) => {
+  const admin = database(), film = 500_000_000 + Math.floor(Math.random() * 400_000_000);
+  const people = await Promise.all([1, 2, 3].map(async () => {
+    const username = unique();
+    const { data } = await admin.auth.admin.createUser({ email: `${username}@example.com`, email_confirm: true, user_metadata: { username, adult_confirmed: true } });
+    await admin.rpc("mark_seen", { p_user: data.user!.id, p_type: "movie", p_tmdb_id: film, p_name: `Night Bus ${film}`, p_poster: null, p_year: 2026, p_season: null, p_episodes: null });
+    await admin.rpc("ask_for_room", { p_user: data.user!.id, p_type: "movie", p_tmdb_id: film, p_season: null, p_episode: null });
+    return data.user!.id;
+  }));
+  const { data: room } = await admin.from("rooms").select("id, titles!inner(tmdb_id)").eq("titles.tmdb_id", film).single();
+  sql(`update public.rooms set status = 'open', opened_at = now() where id = ${room!.id};`);
+  const { data: m } = await admin.rpc("post_message", { p_user: people[0], p_room: room!.id, p_body: "The driver never blinked", p_hold_reason: null }).single<{ id: number }>();
+  for (const p of people.slice(1)) await admin.rpc("react", { p_user: p, p_message: m!.id, p_emoji: "😮", p_on: true });
+  sql(`update public.rooms set status = 'locked' where id = ${room!.id};`);
+  await page.goto(`/movie/${film}`);
+  await expect(page.getByRole("heading", { name: "Reviews" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "From the room" })).toHaveCount(0); // members only
+  await join(page, `/join?next=/movie/${film}`);
+  await expect(page.getByRole("heading", { name: "From the room" })).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("button", { name: /Spoiler. Tap to see: message by/ }).click();
+  await expect(page.locator(".highlights:visible")).toContainText("The driver never blinked");
+  await expect(page.locator(".highlights:visible")).toContainText("😮 2");
+});

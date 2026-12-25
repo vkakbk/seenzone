@@ -227,6 +227,13 @@ Still to do before a public launch:
 - **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
 - The person who planned it can call it off until it starts, and so can moderators.
 
+## Highlights from a room
+
+- **When a room goes quiet or is locked,** up to 3 of its best-liked messages show on the title's page, so a good conversation leaves something behind. While a room is open, nothing from it is shown outside.
+- A message needs reactions from at least 2 people other than its author. Polls and replies are left out, because they make little sense alone.
+- **Only signed-in members see them,** the same people who could read the room, and they stay covered until tapped if you haven't seen it. People you've blocked are left out.
+- **The author can take theirs off** without removing it from the room. Removed messages disappear from here too, and reports work as they do in the room.
+
 ## Welcome
 
 - New people land on it after joining, unless they were on their way to a page. Everyone else who hasn't marked anything yet sees a link to it on the home page.

@@ -13,6 +13,7 @@ export type Message = { id: number; username: string; staff: boolean; body: stri
 };
 export type OpenRoom = Place & { id: number; poster_path: string | null; last_message: string | null; people_today: number; messages_today: number };
 export type MyRoom = Place & { id: number; poster_path: string | null; state: RoomStatus; asks: number; needed: number; asked: boolean; people_today: number };
+export type Highlight = { id: number; room_id: number; episode_number: number | null; username: string; body: string; created_at: string; reactions: Record<string, number>; mine: boolean; seen: boolean };
 export type FilmRoom = { tmdb_id: number; room_id: number; state: RoomStatus; asks: number };
 export type Ask = Place & { id: number; state: RoomStatus; asks: number; needed: number; is_news: boolean };
 export type ModMessage = {
@@ -43,6 +44,7 @@ export const asksNeeded = () => call<number | null>("asks_needed");
 export const myAsks = cache(async () => ((await getViewer()) ? call<Ask[]>("my_asks") : []));
 /** Rooms for things you've seen: open, or on their way. */
 export const myRooms = async () => ((await getViewer()) ? call<MyRoom[]>("my_rooms") : []);
+export const highlights = async (type: MediaType, id: number, season: number | null) => ((await getViewer()) ? call<Highlight[]>("room_highlights", { p_type: type, p_tmdb_id: id, p_season: season }) : []);
 export const myBlocks = async () => ((await getViewer()) ? call<{ username: string }[]>("my_blocks") : []);
 export const modMessages = () => call<ModMessage[]>("mod_messages");
 export const modRooms = () => call<ModRoom[]>("mod_rooms");

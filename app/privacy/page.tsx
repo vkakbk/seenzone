@@ -26,7 +26,7 @@ export default function Privacy() {
       <h2 className="small">Who can see it</h2>
       <ul className="ladder">
         <li><b>Anyone:</b> your profile page, with your username, colour or picture, when you joined, your favourites, your reviews with the star rating you gave, and any lists you make public. If you turn it on in your account, also what you&apos;ve seen and all your ratings. That&apos;s off unless you choose it.</li>
-        <li><b>Signed-in members:</b> your messages in the rooms. Reactions and poll votes show as numbers, not names, and so do how many people are in a room and how many are coming to a room night.</li>
+        <li><b>Signed-in members:</b> your messages in the rooms. Reactions and poll votes show as numbers, not names, and so do how many people are in a room and how many are coming to a room night. When a room goes quiet, its best-liked messages also show on the film or season&apos;s page, still only to members. You can take yours off there.</li>
         <li><b>People who follow you:</b> your new reviews, favourites and public lists, gathered on their Following page. Nothing that isn&apos;t already on your profile.</li>
         <li><b>A friend you agree to pick with:</b> the titles that are on both your want lists, and nothing else from yours. You both have to say yes, and either of you can stop it.</li>
         <li><b>Moderators:</b> your recent reviews and messages, public lists that are reported or held, including held and removed ones, plus your strikes, mutes, bans and appeals. The moderator pages don&apos;t show your email address.</li>

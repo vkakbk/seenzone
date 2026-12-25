@@ -125,6 +125,14 @@ export async function reportMessage(message: number, reason: string): Promise<Re
   return error ? explain(error, "report_message") : {};
 }
 
+/** Takes your own message off the title's page. It stays in the room. */
+export async function hideHighlight(message: number): Promise<Result> {
+  if (!whole(message, 1)) return { error: FAILED };
+  const { error } = await asViewer("hide_highlight", { p_message: message });
+  if (!error) refresh();
+  return { error };
+}
+
 export async function blockAuthor(message: number): Promise<Result> {
   const { error } = await asViewer("block_author", { p_message: message });
   return { error };

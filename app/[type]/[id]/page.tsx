@@ -8,6 +8,7 @@ import { ActForm } from "@/components/act-form";
 import { AddToList } from "@/components/add-to-list";
 import { Episodes } from "@/components/episodes";
 import { Grid } from "@/components/grid";
+import { Highlights } from "@/components/highlights";
 import { Hero } from "@/components/hero";
 import { Icon, Score } from "@/components/icon";
 import { CastAndCrew } from "@/components/people";
@@ -79,6 +80,7 @@ async function Season({ id, seasons, query }: { id: number; seasons: { number: n
       <Episodes key={`${viewer?.id}-${season.number}`} id={id} season={season.number} signedIn={!!viewer} canTrack={!browseOnly()} initial={seen} rooms={rooms} superadmin={viewer?.role === "superadmin"}
         episodes={episodes.map((e) => ({ ...e, out: isOut(e.airDate, now) }))} again={dates?.again.length ?? 0} nights={[...planned].map(([episode, list]) => ({ episode, list, rows: <Nights list={list} /> }))}>{dates && <WatchDates type="tv" id={id} season={season.number} dates={dates} />}</Episodes>
     </section>
+    {!browseOnly() && <Highlights type="tv" id={id} season={season.number} />}
     {!browseOnly() && <Reviews type="tv" id={id} season={season.number} name={season.name} seen={seen.length > 0} query={query} />}
     </>
   );
@@ -146,6 +148,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
           <div className="stack">
             <CastAndCrew type={t.type} id={t.id} cast={t.cast} crew={t.crew} />
             {!film && <Season id={t.id} seasons={t.seasons} query={query} />}
+            {film && !browseOnly() && <Highlights type="movie" id={t.id} season={null} />}
             {film && !browseOnly() && <Reviews type="movie" id={t.id} season={null} name={t.name} seen={seenIt} query={query} />}
           </div>
         </div>

@@ -452,6 +452,13 @@ a.square:focus-visible { outline-offset: 2px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 12px; background: var(--pop); color: var(--deep); font-size: 14px; font-weight: 800; }
 .door .hint, .after-ask { margin-top: 14px; }
 .door-row { margin-top: 12px; }
+.highlights ul { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 14px; max-width: 760px; }
+.highlights li { padding: 16px 18px; border-left: 4px solid var(--pop); border-radius: 4px 12px 12px 4px; background: var(--deep); }
+.highlights blockquote { margin: 0 0 10px; padding: 0; background: none; font-size: 19px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.highlights .meta { margin: 0; }
+.highlights .meta a { display: inline-block; padding: 4px 0; }
+.highlights .count { margin-right: 10px; }
+.highlights .row:empty { display: none; }
 .nights { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 10px; max-width: 760px; }
 .night { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; border-radius: 12px; background: var(--field); }
 .night > .icon { flex: none; color: var(--pop); }
