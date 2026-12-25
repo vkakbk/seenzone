@@ -14,12 +14,14 @@ import { Poster } from "@/components/poster";
 import { Reviews } from "@/components/reviews";
 import { RoomDoor } from "@/components/room-door";
 import { SeenButton } from "@/components/seen-button";
+import { Stars } from "@/components/stars";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { Trailer } from "@/components/trailer";
 import { WhereToWatch } from "@/components/where-to-watch";
 import { myCountry } from "@/lib/country";
 import { isOut, type MediaType, type Params } from "@/lib/filters";
 import { featured, isAdmin } from "@/lib/people";
+import { titleScore } from "@/lib/ratings";
 import { roomStates } from "@/lib/rooms";
 import { seenAmong, seenEpisodes } from "@/lib/seen";
 import { browseOnly } from "@/lib/env";
@@ -81,8 +83,8 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
 
   const { title: t, options } = data;
   const film = t.type === "movie";
-  const [viewer, seen, rooms, query, country] = await Promise.all([
-    getViewer(), seenAmong([t, ...t.similar]), film && !browseOnly() ? roomStates("movie", t.id, null) : null, searchParams as Promise<Params>, myCountry(),
+  const [viewer, seen, rooms, query, country, ours] = await Promise.all([
+    getViewer(), seenAmong([t, ...t.similar]), film && !browseOnly() ? roomStates("movie", t.id, null) : null, searchParams as Promise<Params>, myCountry(), browseOnly() ? null : titleScore(t.type, t.id, null),
   ]);
   await io();
   const onHome = isAdmin(viewer?.role) ? (await featured()).some((f) => f.media_type === t.type && f.tmdb_id === t.id) : null;
@@ -100,7 +102,8 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
             <p className="meta">
               <span>{t.year ?? "No date"}</span>
               {t.runtime ? <span>{Math.floor(t.runtime / 60)}h {t.runtime % 60}m</span> : null}
-              <Score value={t.rating} by />
+              {ours?.score && <Score value={ours.score} by={`on Seenzone (${ours.people} ratings)`} />}
+              <Score value={t.rating} by="on TMDB" />
             </p>
             <div className="actions">
               {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={seenIt} signedIn={!!viewer} out={isOut(t.released, new Date())} />}
@@ -108,6 +111,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
                 : rooms && room?.state !== "closed" && <a className="button quiet" href="#room"><Icon name="chat" />Chat room</a>}
               {t.trailer && <Trailer video={t.trailer} title={t.name} />}
             </div>
+            {film && ours && viewer && seenIt && <Stars key={`stars-${viewer.id}`} type="movie" id={t.id} season={null} name={t.name} initial={ours.mine} />}
             <p className="blurb">{t.overview || "TMDB has no description for this one yet."}</p>
             {t.madeBy.length > 0 && <p><span className="soft">{film ? "Directed by" : "Created by"}</span> <b>{t.madeBy.join(", ")}</b></p>}
             <ul className="tags" aria-label="Find similar">

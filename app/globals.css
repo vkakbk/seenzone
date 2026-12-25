@@ -58,6 +58,16 @@ button, input, select { font: inherit; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 26px var(--side); border-top: 1px solid var(--field); font-size: 14px; }
 .foot p { flex: 1 1 320px; margin: 0; color: var(--soft); }
 
+.stars { margin: 0 0 16px; padding: 0; border: 0; }
+.stars legend { padding: 0; font-weight: 700; }
+.star-row { display: flex; margin-left: -4px; }
+.star-row label { position: relative; display: grid; place-items: center; width: 32px; height: 44px; color: var(--line); cursor: pointer; }
+.star-row label[data-on="true"] { color: var(--pop); }
+.star-row label:hover { scale: 1.15; }
+.star-row label:has(:focus-visible) { outline: 3px solid var(--ink); border-radius: 6px; }
+.button.danger { background: #ff6b61; }
+.button.danger:hover { background: #ff8a82; }
+
 /* A wide picture that runs up behind the header and fades into the page */
 .hero { position: relative; isolation: isolate; margin-top: calc(-1 * var(--top)); padding: 230px var(--side) 12px; }
 .hero.tall { display: flex; align-items: flex-end; min-height: 640px; padding-block: 160px 40px; }

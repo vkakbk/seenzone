@@ -6,7 +6,7 @@ import { ActForm } from "@/components/act-form";
 import { ROLE } from "@/components/mod-panels";
 import { When } from "@/components/when";
 import { browseOnly } from "@/lib/env";
-import { isAdmin, isStaff, person } from "@/lib/people";
+import { isAdmin, isStaff, pastNames, person } from "@/lib/people";
 import { LADDER, ruleName, RULES } from "@/lib/rules";
 import { getViewer } from "@/lib/supabase";
 
@@ -22,7 +22,7 @@ export default async function PersonPage({ params, searchParams }: PageProps<"/m
   const viewer = await getViewer();
   const { name } = await params;
   if (!isStaff(viewer?.role) || !/^[a-z0-9_]{3,20}$/.test(name)) notFound();
-  const p = await person(name);
+  const [p, before] = await Promise.all([person(name), pastNames(name)]);
   if (!p) notFound();
   const from = String((await searchParams).from ?? "");
   const [kind, id] = from.split(":");
@@ -37,6 +37,7 @@ export default async function PersonPage({ params, searchParams }: PageProps<"/m
       <p><Link href="/mod?show=people">All people</Link></p>
       <h1>{p.username}</h1>
       <p className="meta"><span>{ROLE[p.role]}</span><span>Joined <When at={p.created_at} /></span>{p.invite && <span>Invite: {p.invite}</span>}<span>{p.live_strikes} {p.live_strikes === 1 ? "strike" : "strikes"} counting now</span></p>
+      {before.length > 0 && <p>Used to be called {before.join(", ")}</p>}
       {active && <p><b>Banned {active.ends_at ? <>until <When at={active.ends_at} /></> : "for good"}.</b></p>}
       {p.muted_until && <p><b>Muted until <When at={p.muted_until} />.</b></p>}
 

@@ -42,5 +42,5 @@ export const getViewer = cache(async () => {
     .eq("id", data.user.id)
     .is("deleted_at", null)
     .maybeSingle();
-  return profile ? { id: data.user.id, username: profile.username as string, role: profile.role as string } : null;
+  return profile ? { id: data.user.id, username: profile.username as string, role: profile.role as string, email: data.user.email ?? null } : null;
 });

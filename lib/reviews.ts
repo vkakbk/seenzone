@@ -4,7 +4,7 @@ import { getViewer, userClient } from "./supabase";
 
 export type Review = {
   id: number; username: string; body: string; spoiler: boolean; created_at: string; edited: boolean;
-  score: number | null; frozen: boolean; my_vote: number; mine: boolean; total: number;
+  score: number | null; frozen: boolean; my_vote: number; mine: boolean; rating: number | null; total: number;
 };
 export type MyReview = { id: number; body: string; spoiler: boolean; spoiler_locked: boolean; status: "visible" | "held" | "removed"; deleted: boolean; created_at: string; edited_at: string | null };
 export type ReviewSort = "top" | "new";

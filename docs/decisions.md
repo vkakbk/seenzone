@@ -114,3 +114,13 @@ Still to do before a public launch:
 - Add a button for deleting an account. Until then it's done by hand.
 - Decide how long the moderation log is kept. Nobody can edit it, so it outlives a deleted account.
 - Check the page against where the database ends up being hosted, and against the privacy law that applies.
+
+## Account controls and star ratings
+
+- **Deleting an account** erases what the person wrote and did, and empties the profile under a random name. Strikes, bans and staff decisions keep pointing at that shell. Erasing is logged by record number only. Older log entries stay, because the log can't be edited and its end date hasn't been decided.
+- **Banned people** can still download and delete. A SHA-256 fingerprint of their address is kept until the ban ends, so deleting isn't a way around a ban. They can't change their name or email first.
+- **The only superadmin can't delete their account.**
+- **Usernames** change once every 30 days (`rename_days`). The old name is held for the same time, and moderators see past names.
+- **Changing email** needs a code from both inboxes. If the new address already has an account we don't say so.
+- **Ratings** run from 1 to 10 so they compare with TMDB. A film gets one, a show gets one per season. You must have marked it as seen, and unmarking everything removes the rating.
+- **Seenzone's score** appears after 5 people (`ratings_to_show`). Each person counts once. Accounts under a day old and banned accounts don't count.

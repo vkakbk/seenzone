@@ -14,7 +14,7 @@ export default function Privacy() {
       <h2 className="small">What we keep</h2>
       <dl className="rules">
         <div><dt>Your account</dt><dd>Your email address, your username, when you joined, when you confirmed you&apos;re 18 or older, and the invite you used, if any. There&apos;s no password.</dd></div>
-        <div><dt>What you&apos;ve seen</dt><dd>The films and episodes you mark, and when you marked them.</dd></div>
+        <div><dt>What you&apos;ve seen</dt><dd>The films and episodes you mark, when you marked them, and any star ratings you give.</dd></div>
         <div><dt>What you write and do</dt><dd>Your reviews, votes and chat messages, the rooms you ask for or enter, the people you block, and the reports and appeals you send.</dd></div>
         <div><dt>Moderation</dt><dd>Any strikes, mutes and bans, with the reason and a copy of what was posted.</dd></div>
         <div><dt>Sign-ins</dt><dd>The internet address and browser used for each sign-in, to keep accounts secure.</dd></div>
@@ -23,10 +23,10 @@ export default function Privacy() {
 
       <h2 className="small">Who can see it</h2>
       <ul className="ladder">
-        <li><b>Anyone:</b> your username and your reviews.</li>
+        <li><b>Anyone:</b> your username, your reviews, and your star rating next to a review. Your other ratings only count towards the average.</li>
         <li><b>Signed-in members:</b> your messages in the rooms.</li>
         <li><b>Moderators:</b> your recent reviews and messages, including held and removed ones, plus your strikes, mutes, bans and appeals. The moderator pages don&apos;t show your email address.</li>
-        <li><b>Only you, on the site:</b> your list, how you voted, and who you&apos;ve blocked.</li>
+        <li><b>Only you, on the site:</b> your list, the ratings you gave without a review, how you voted, and who you&apos;ve blocked.</li>
       </ul>
       <p>Whoever runs Seenzone can reach everything in the database. We look only to fix a problem, keep people safe, answer you, or when the law requires it.</p>
 
@@ -42,11 +42,18 @@ export default function Privacy() {
       <p>Links to streaming services and official sites take you to their own pages, with their own rules.</p>
 
       <h2 className="small">How long we keep it</h2>
-      <p>We keep your account and what you post until you ask us to remove them. If you delete a review, it disappears from the site at once, but a copy stays in the database.</p>
+      <p>We keep your account and what you post until you delete them. If you delete a single review, it disappears from the site at once, but a copy stays in the database until you delete your account.</p>
+      <p>Deleting your account removes your email address, username, sign-ins, list, ratings, reviews, votes, messages, blocks and appeals straight away. Four things stay:</p>
+      <ul className="ladder">
+        <li>An empty account under a random name, with any strikes, bans and mutes it had, but not the copies of what you posted.</li>
+        <li>Reports you sent, without what you wrote in them.</li>
+        <li>The log described below, which nobody can edit.</li>
+        <li>If you&apos;re banned at the time, a fingerprint of your email address until the ban ends, so it can&apos;t be used to join again. We can&apos;t read the address from it.</li>
+      </ul>
       <p>Moderation decisions, and changes to reviews, messages and accounts, are also kept in a log that nobody can edit, so that moderators can be held to account. It can include usernames and the text of a post. We don&apos;t have an end date for that log yet.</p>
 
       <h2 className="small">Your choices</h2>
-      <p>You can take anything off your list and edit or delete your reviews yourself. There isn&apos;t a button yet for deleting your account, getting a copy of your data, or changing your email or username. <Link href="/contact">Ask us</Link> and we&apos;ll do it by hand.</p>
+      <p>You can take anything off your list, and edit or delete your reviews. On <Link href="/account">your account page</Link> you can change your username or email address, download a copy of your data, or delete your account. That works even if you&apos;re banned, except for changing your name or email.</p>
       <EmailUs />
 
       <h2 className="small">Age</h2>

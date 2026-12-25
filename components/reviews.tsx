@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { parsePage, type MediaType, type Params } from "@/lib/filters";
 import { listReviews, myReview, REVIEWS_PER_PAGE } from "@/lib/reviews";
+import { titleScore } from "@/lib/ratings";
 import { getViewer } from "@/lib/supabase";
 import { Pager } from "./grid";
+import { Icon } from "./icon";
 import { Report } from "./report";
 import { ReviewEditor } from "./review-editor";
 import { ReviewText } from "./review-text";
+import { Stars } from "./stars";
 import { Vote } from "./vote";
 import { When } from "./when";
 
@@ -14,7 +17,7 @@ export async function Reviews({ type, id, season, name, seen, query }: {
 }) {
   const sort = query.sort === "new" ? "new" : "top";
   const page = parsePage(query);
-  const [viewer, reviews, mine] = await Promise.all([getViewer(), listReviews(type, id, season, sort, page), myReview(type, id, season)]);
+  const [viewer, score, reviews, mine] = await Promise.all([getViewer(), season === null ? null : titleScore(type, id, season), listReviews(type, id, season, sort, page), myReview(type, id, season)]);
   const total = reviews[0]?.total ?? 0;
   const href = (p: number, s: string = sort) => {
     const q = new URLSearchParams();
@@ -28,6 +31,8 @@ export async function Reviews({ type, id, season, name, seen, query }: {
   return (
     <section id="reviews" className="reviews">
       <h2>Reviews{season === null ? "" : ` of ${name}`}</h2>
+      {score?.score && <p className="rating"><Icon name="star" size={15} /><span><b>{score.score.toFixed(1)}</b> from {score.people} Seenzone ratings of this season</span></p>}
+      {viewer && seen && score && <Stars key={`${viewer.id}-${season}`} type={type} id={id} season={season} name={name} initial={score.mine} />}
       {signIn ? <p><Link className="button" href={signIn}>Sign in to write a review</Link></p>
         : seen || mine ? <ReviewEditor key={`${viewer!.id}-${season}`} type={type} id={id} season={season} name={name} existing={mine} />
         : <p>{type === "movie" ? "Mark it as seen to write a review." : "Mark at least one episode as seen to review this season."}</p>}
@@ -41,7 +46,7 @@ export async function Reviews({ type, id, season, name, seen, query }: {
       <ul className="review-list">
         {reviews.map((r) => (
           <li key={r.id}>
-            <p className="meta"><b>{r.username}</b><When at={r.created_at} />{r.edited && <span>Edited</span>}</p>
+            <p className="meta"><b>{r.username}</b>{r.rating && <span className="rating"><Icon name="star" size={15} /><span><span className="sr">Rated it </span>{r.rating}<span aria-hidden="true">/10</span><span className="sr"> out of 10</span></span></span>}<When at={r.created_at} />{r.edited && <span>Edited</span>}</p>
             <ReviewText key={r.body} body={r.body} spoiler={r.spoiler} by={r.username} />
             <div className="row">
               <Vote key={`${viewer?.id}-${r.score}-${r.my_vote}-${r.frozen}`} id={r.id} by={r.username} score={r.score} frozen={r.frozen} mine={r.mine} initial={r.my_vote} signIn={signIn} />

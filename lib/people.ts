@@ -42,6 +42,8 @@ export const overview = async () => (await call<Overview[]>("mod_overview"))[0];
 export const appeals = () => call<Appeal[]>("mod_appeals");
 export const findPeople = (query: string) => call<Found[]>("find_people", { p_query: query });
 export const person = (username: string) => call<Person | null>("person_card", { p_username: username });
+export const pastNames = (username: string) => call<string[]>("past_names", { p_username: username });
+export const myAccount = async () => (await call<{ created_at: string; rename_from: string | null; new_email: string | null }[]>("my_account"))[0];
 export const modLog = (before: number | null) => call<LogRow[]>("mod_log", { p_before: before });
 export const invites = () => call<Invite[]>("list_invites");
 export const inviteRequired = () => call<boolean>("invite_required");

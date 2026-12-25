@@ -17,7 +17,7 @@ export function Icon({ name, size = 20 }: { name: keyof typeof SHAPES; size?: nu
   );
 }
 
-export function Score({ value, by }: { value: number | null; by?: boolean }) {
+export function Score({ value, by }: { value: number | null; by?: string }) {
   if (!value) return null;
-  return <span className="rating"><Icon name="star" size={15} /><span><span className="sr">Rated </span>{value.toFixed(1)}{by ? " on TMDB" : <span className="sr"> out of 10</span>}</span></span>;
+  return <span className="rating"><Icon name="star" size={15} /><span><span className="sr">Rated </span>{value.toFixed(1)}{by ? ` ${by}` : <span className="sr"> out of 10</span>}</span></span>;
 }

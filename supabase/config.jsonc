@@ -272,6 +272,7 @@
       "otp_expiry": 900,
       "template": {
         "confirmation": { "subject": "{{ .Token }} is your Seenzone code", "content_path": "./supabase/templates/code.html" },
+        "email_change": { "subject": "{{ .Token }} is your code to change your Seenzone email", "content_path": "./supabase/templates/email-change.html" },
         "magic_link": { "subject": "{{ .Token }} is your Seenzone code", "content_path": "./supabase/templates/code.html" }
       },
 

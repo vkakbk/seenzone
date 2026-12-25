@@ -1,14 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { readFile } from "node:fs/promises";
 
 const INBOX = "http://127.0.0.1:57724/api/v1";
 const unique = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-async function codeFor(email: string, page: Page): Promise<string> {
+async function codeFor(email: string, page: Page, about = /Seenzone/): Promise<string> {
   let code = "";
   await expect(async () => {
     const list = await (await page.request.get(`${INBOX}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-    code = /\d{6}/.exec(list.messages[0]?.Subject ?? "")?.[0] ?? "";
+    code = /\d{6}/.exec(list.messages.find((m: { Subject: string }) => about.test(m.Subject))?.Subject ?? "")?.[0] ?? "";
     expect(code).not.toBe("");
   }).toPass({ timeout: 10_000 });
   return code;
@@ -305,6 +306,71 @@ test("tv reviews belong to a season; visitors read but can't vote", async ({ pag
   await visitor.goto("/tv/50?season=1&sort=new");
   await expect(visitor.getByRole("heading", { name: "Reviews of Season 1" })).toBeVisible();
   await expect(review(visitor, word)).toHaveCount(0);
+});
+
+test("star ratings: rate a film, see it on your review, lose it when you unmark", async ({ page }) => {
+  const word = unique();
+  await join(page, "/join?next=/movie/3");
+  await expect(page.getByRole("group", { name: "Your rating of Quiet Orbit" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  const stars = page.getByRole("group", { name: "Your rating of Quiet Orbit" });
+  await stars.locator("label").nth(7).click();
+  await expect(stars.getByText("Saved")).toBeVisible();
+  await page.getByLabel("Review Quiet Orbit").fill(`${word} slow but worth it`);
+  await page.getByRole("button", { name: "Post review" }).click();
+  await page.getByRole("link", { name: "Newest" }).click();
+  await expect(review(page, word)).toContainText("Rated it 8/10");
+  await stars.getByRole("radio", { name: "8 out of 10" }).press("ArrowRight");
+  await expect(stars).toContainText("9/10");
+  await expect(stars.getByText("Saved")).toBeVisible();
+  await page.reload();
+  await expect(stars.getByRole("radio", { name: "9 out of 10" })).toBeChecked();
+  await page.getByRole("button", { name: "✓ Seen" }).click();
+  await expect(stars).toHaveCount(0);
+  await expect(review(page, word)).not.toContainText("/10");
+});
+
+test("your account: rename, change email with two codes, download, delete", async ({ page }) => {
+  test.setTimeout(60_000);
+  const { name, email } = await join(page, "/join?next=/account");
+  await page.getByLabel("New username").fill(`${name}x`);
+  await page.getByRole("button", { name: "Change username" }).click();
+  await expect(page.getByRole("heading", { name: `${name}x` })).toBeVisible();
+  await expect(page.getByText("You can change it again on")).toBeVisible();
+
+  await page.getByLabel("New email").fill("someone@mailinator.com");
+  await page.getByRole("button", { name: "Send codes" }).click();
+  await expect(page.getByText("Temporary email addresses don't work here")).toBeVisible();
+  const next = `new-${email}`;
+  await page.waitForTimeout(5500); // the auth server's gap between emails
+  await page.getByLabel("New email").fill(next);
+  await page.getByRole("button", { name: "Send codes" }).click();
+  await expect(page.getByText("Check both inboxes")).toBeVisible();
+  await page.reload();
+  await page.getByLabel(`Code sent to ${next}`).fill(await codeFor(next, page));
+  // One wrong code first: the right one is used up, and trying again still works
+  await page.getByLabel("Code from your current inbox").fill("000000");
+  await page.getByRole("button", { name: "Confirm new email" }).click();
+  await expect(page.getByText("One of those codes is wrong")).toBeVisible();
+  await page.getByLabel("Code from your current inbox").fill(await codeFor(email, page, /change your Seenzone email/));
+  await page.getByRole("button", { name: "Confirm new email" }).click();
+  await expect(page.getByText(`You sign in with ${next}`)).toBeVisible();
+
+  const file = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download my data" }).click();
+  const data = JSON.parse(await readFile(await (await file).path(), "utf8"));
+  expect(data.account).toMatchObject({ username: `${name}x`, email: next });
+
+  await page.getByText("Delete my account").click();
+  await page.getByLabel(/to confirm/).fill("nope");
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByText("That isn't your username")).toBeVisible();
+  await page.getByLabel(/to confirm/).fill(`${name}x`);
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByRole("heading", { name: "Your account is deleted" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await page.goto("/account/data");
+  await expect(page.getByText("Sign in first.")).toBeVisible();
 });
 
 test("throwaway emails are turned away", async ({ page }) => {

@@ -96,6 +96,8 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
       console.error("email_blocked failed", failed);
       return { ...again, error: "Sign-up isn't working right now. Try again soon." };
     }
+    const { data: banned } = await adminClient().rpc("email_banned", { p_email: email });
+    if (banned) return { ...again, error: "That address can't be used to join right now." };
     if (blocked) return { ...again, error: "Temporary email addresses don't work here. Use your regular one." };
     const { data: required, error: unsure } = await adminClient().rpc("invite_works", { p_code: invite ?? "" }).then(async (r) => (r.error || r.data ? { data: false, error: r.error } : await db.rpc("invite_required")));
     if (unsure) {

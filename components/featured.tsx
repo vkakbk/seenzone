@@ -41,7 +41,7 @@ export async function BigOne({ hottest }: { hottest?: Card }) {
           {t.year && <span>{t.year}</span>}
           {t.runtime && film ? <span>{Math.floor(t.runtime / 60)}h {t.runtime % 60}m</span> : null}
           {t.genres[0] && <span>{t.genres[0].name}</span>}
-          <Score value={t.rating} by />
+          <Score value={t.rating} by="on TMDB" />
         </p>
         <p className="blurb">{t.overview}</p>
         <div className="actions">
