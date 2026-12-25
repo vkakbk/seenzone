@@ -25,7 +25,7 @@ export function RoomDoor({ spot, room, needed, seen, signedIn, superadmin }: Pro
   const asks = room?.asks ?? 0;
   const about = film ? undefined : `episode ${spot.episode}`;
   const waiting = state === "gathering" || state === "quiet";
-  if (state === "closed") return film ? <section className="door"><h2>Chat room</h2><p>A moderator has closed this room.</p></section> : null;
+  if (state === "closed") return film ? <section className="panel door"><h2>Chat room</h2><p>A moderator has closed this room.</p></section> : null;
 
   const enter = room && state !== "gathering" && (
     <Link href={`/room/${room.room_id}`} className={state === "open" ? "button" : "button quiet"} aria-label={about && `${state === "open" ? "Enter" : "Read"} the room for ${about}`}>
@@ -49,7 +49,7 @@ export function RoomDoor({ spot, room, needed, seen, signedIn, superadmin }: Pro
     );
   }
   return (
-    <section className="door">
+    <section className="panel door" id="room">
       <h2>Chat room</h2>
       {state === "open" && <p>It&apos;s open. Anyone can join, and there will be spoilers.</p>}
       {state === "locked" && <p>A moderator has locked this room. You can read it but not post.</p>}

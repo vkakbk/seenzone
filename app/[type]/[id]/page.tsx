@@ -6,11 +6,18 @@ import { cache } from "react";
 import { feature } from "@/app/people-actions";
 import { ActForm } from "@/components/act-form";
 import { Episodes } from "@/components/episodes";
+import { Grid } from "@/components/grid";
+import { Hero } from "@/components/hero";
+import { Icon, Score } from "@/components/icon";
+import { CastAndCrew } from "@/components/people";
 import { Poster } from "@/components/poster";
 import { Reviews } from "@/components/reviews";
 import { RoomDoor } from "@/components/room-door";
 import { SeenButton } from "@/components/seen-button";
 import { TmdbProblem } from "@/components/tmdb-problem";
+import { Trailer } from "@/components/trailer";
+import { WhereToWatch } from "@/components/where-to-watch";
+import { myCountry } from "@/lib/country";
 import { isOut, type MediaType, type Params } from "@/lib/filters";
 import { featured, isAdmin } from "@/lib/people";
 import { roomStates } from "@/lib/rooms";
@@ -74,42 +81,59 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
 
   const { title: t, options } = data;
   const film = t.type === "movie";
-  const [viewer, seen, rooms, query] = await Promise.all([getViewer(), film ? seenAmong([t]) : null, film && !browseOnly() ? roomStates("movie", t.id, null) : null, searchParams as Promise<Params>]);
+  const [viewer, seen, rooms, query, country] = await Promise.all([
+    getViewer(), seenAmong([t, ...t.similar]), film && !browseOnly() ? roomStates("movie", t.id, null) : null, searchParams as Promise<Params>, myCountry(),
+  ]);
   await io();
   const onHome = isAdmin(viewer?.role) ? (await featured()).some((f) => f.media_type === t.type && f.tmdb_id === t.id) : null;
   const label = (list: { value: string; label: string }[], v: string) => list.find((o) => o.value === v)?.label ?? v;
+  const seenIt = seen.has(`${t.type}:${t.id}`);
+  const room = rooms?.rooms[0];
 
   return (
-    <div className="wrap">
-      <article className="title">
-        <div className="frame"><Poster path={t.poster} name={t.name} size={500} eager /></div>
-        <div>
+    <>
+      <Hero backdrop={t.backdrop}>
+        <article className="title">
+          <div className="frame"><Poster path={t.poster} name={t.name} size={500} eager /></div>
           <h1>{t.name}</h1>
-          <p className="meta">
-            <span>{t.year ?? "No date"}</span>
-            {t.runtime ? <span>{Math.floor(t.runtime / 60)}h {t.runtime % 60}m</span> : null}
-            {t.rating ? <span>★ {t.rating.toFixed(1)} on TMDB</span> : null}
-          </p>
-          <ul className="tags" aria-label="Find similar">
-            {t.countries.map((c) => <li key={c}><Link href={`/?type=${t.type}&country=${c}`}>{label(options.countries, c)}</Link></li>)}
-            <li><Link href={`/?type=${t.type}&language=${t.language}`}>{label(options.languages, t.language)}</Link></li>
-            {t.genres.map((g) => <li key={g.id}><Link href={`/?type=${t.type}&genre=${g.id}`}>{g.name}</Link></li>)}
-          </ul>
-          {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={!!seen?.size} signedIn={!!viewer} out={isOut(t.released, new Date())} />}
-          {onHome !== null && <ActForm act={feature}><input type="hidden" name="type" value={t.type} /><input type="hidden" name="id" value={t.id} /><button className="button quiet" name="on" value={onHome ? "no" : "yes"}>{onHome ? "Take off the home page" : "Feature on the home page"}</button></ActForm>}
-          <p>{t.overview || "TMDB has no description for this one yet."}</p>
-          {t.madeBy.length > 0 && <p><b>{film ? "Directed by" : "Created by"}</b> {t.madeBy.join(", ")}</p>}
-          {t.cast.length > 0 && (
-            <>
-              <h2 className="small">Cast</h2>
-              <ul className="cast">{t.cast.map((c, i) => <li key={`${c.id}-${i}`}><b>{c.name}</b>{c.character && <span>{c.character}</span>}</li>)}</ul>
-            </>
-          )}
+          <div className="facts">
+            <p className="meta">
+              <span>{t.year ?? "No date"}</span>
+              {t.runtime ? <span>{Math.floor(t.runtime / 60)}h {t.runtime % 60}m</span> : null}
+              <Score value={t.rating} by />
+            </p>
+            <div className="actions">
+              {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={seenIt} signedIn={!!viewer} out={isOut(t.released, new Date())} />}
+              {room?.state === "open" ? <Link className="button quiet" href={`/room/${room.room_id}`}><Icon name="chat" />Join the chat</Link>
+                : rooms && room?.state !== "closed" && <a className="button quiet" href="#room"><Icon name="chat" />Chat room</a>}
+              {t.trailer && <Trailer video={t.trailer} title={t.name} />}
+            </div>
+            <p className="blurb">{t.overview || "TMDB has no description for this one yet."}</p>
+            {t.madeBy.length > 0 && <p><span className="soft">{film ? "Directed by" : "Created by"}</span> <b>{t.madeBy.join(", ")}</b></p>}
+            <ul className="tags" aria-label="Find similar">
+              {t.genres.map((g) => <li key={g.id}><Link href={`/browse?type=${t.type}&genre=${g.id}`}>{g.name}</Link></li>)}
+              <li><Link href={`/browse?type=${t.type}&language=${t.language}`}>{label(options.languages, t.language)}</Link></li>
+              {t.countries.map((c) => <li key={c}><Link href={`/browse?type=${t.type}&country=${c}`}>{label(options.countries, c)}</Link></li>)}
+            </ul>
+            {onHome !== null && <ActForm act={feature}><input type="hidden" name="type" value={t.type} /><input type="hidden" name="id" value={t.id} /><button className="button quiet" name="on" value={onHome ? "no" : "yes"}>{onHome ? "Take off the home page" : "Feature on the home page"}</button></ActForm>}
+          </div>
+        </article>
+      </Hero>
+      <div className="wrap stack">
+        <div className="columns">
+          <aside>
+            {rooms && <RoomDoor spot={{ type: "movie", id: t.id, season: null, episode: null }} room={room} needed={rooms.needed} seen={seenIt} signedIn={!!viewer} superadmin={viewer?.role === "superadmin"} />}
+            <WhereToWatch places={t.watch} homepage={t.homepage} country={country} countries={options.countries} />
+            {t.trailer && <Trailer video={t.trailer} title={t.name} picture={t.backdrop} />}
+          </aside>
+          <div className="stack">
+            <CastAndCrew cast={t.cast} crew={t.crew} />
+            {!film && <Season id={t.id} seasons={t.seasons} query={query} />}
+            {film && !browseOnly() && <Reviews type="movie" id={t.id} season={null} name={t.name} seen={seenIt} query={query} />}
+          </div>
         </div>
-      </article>
-      {!film && <Season id={t.id} seasons={t.seasons} query={query} />}
-      {rooms && <RoomDoor spot={{ type: "movie", id: t.id, season: null, episode: null }} room={rooms.rooms[0]} needed={rooms.needed} seen={!!seen?.size} signedIn={!!viewer} superadmin={viewer?.role === "superadmin"} />}
-      {film && !browseOnly() && <Reviews type="movie" id={t.id} season={null} name={t.name} seen={!!seen?.size} query={query} />}
-    </div>
+        {t.similar.length > 0 && <section><h2>More like this</h2><Grid cards={t.similar} seen={seen} shelf /></section>}
+      </div>
+    </>
   );
 }

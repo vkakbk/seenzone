@@ -30,8 +30,8 @@ async function join(page: Page, from = "/join") {
 
 test("a stranger finds a film, joins, marks it seen, and can undo it", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Film or show name").fill("local train");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("searchbox", { name: "Film or show name" }).fill("local train");
+  await page.keyboard.press("Enter");
   await expect(page.locator(".card:visible")).toHaveCount(1);
   await page.getByRole("link", { name: /The Last Local Train/ }).click();
   await page.getByRole("link", { name: "Sign in to mark it seen" }).click();
@@ -70,7 +70,9 @@ test("episodes: blurred until tapped, tracked one by one or by season", async ({
 });
 
 test("region filter shows films in cinemas there and turns off TV and year", async ({ page }) => {
-  await page.goto("/");
+  const filters = () => page.locator("summary:visible", { hasText: "Filters" }).click();
+  await page.goto("/browse");
+  await filters();
   await page.getByLabel("In cinemas in").selectOption("IN");
   await expect(page.getByLabel("Films or TV")).toBeDisabled();
   await expect(page.getByLabel("Year")).toBeDisabled();
@@ -78,8 +80,10 @@ test("region filter shows films in cinemas there and turns off TV and year", asy
   await page.getByRole("button", { name: "Show results" }).click();
   await expect(page.getByRole("heading", { name: "Latest in cinemas in India" })).toBeVisible();
   await expect(page.locator(".card:visible")).toHaveCount(1);
+  await filters();
   await page.getByRole("link", { name: "Clear filters" }).click();
   await expect(page.getByRole("heading", { name: "Hot films" })).toBeVisible();
+  await filters();
   await expect(page.getByLabel("In cinemas in")).toHaveValue("");
   await page.getByLabel("Films or TV").selectOption("tv");
   await page.getByRole("button", { name: "Show results" }).click();
@@ -88,6 +92,7 @@ test("region filter shows films in cinemas there and turns off TV and year", asy
 
 test("signing out and back in, wrong codes, and taken usernames", async ({ page }) => {
   const { name, email } = await join(page);
+  await page.locator(".who").click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   await page.goto("/join");
@@ -113,7 +118,7 @@ test("unreleased, missing and unmatched titles explain themselves; TMDB is credi
   await expect(page.getByText("Not out yet. You can mark it")).toBeVisible();
   await page.goto("/movie/999");
   await expect(page.getByRole("heading", { name: "We can't find that one" })).toBeVisible();
-  await page.goto("/?genre=99");
+  await page.goto("/browse?genre=99");
   await expect(page.getByText("Nothing matches all of those filters")).toBeVisible();
   for (const path of ["/", "/movie/1", "/search?q=train", "/signin", "/about"]) {
     await page.goto(path);
@@ -123,7 +128,7 @@ test("unreleased, missing and unmatched titles explain themselves; TMDB is credi
 
 test("fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/", "/movie/1", "/tv/50", "/join"]) {
+  for (const path of ["/", "/movie/1", "/tv/50", "/join", "/browse", "/search", "/rooms"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
@@ -138,6 +143,9 @@ test("a dropped connection to TMDB is retried", async ({ page }) => {
 test("browse-only preview works without accounts or a database", async ({ page }) => {
   const at = (path: string) => page.goto("http://localhost:3102" + path);
   await at("/");
+  await expect(page.getByRole("heading", { name: "Hot films this week" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "People are talking" })).toHaveCount(0);
+  await at("/browse");
   await expect(page.locator(".card:visible")).toHaveCount(4);
   await expect(page.getByRole("link", { name: "Join" })).toHaveCount(0);
   await at("/movie/1");
@@ -155,7 +163,7 @@ test("browse-only preview works without accounts or a database", async ({ page }
 
 test("pages: <<< << < current > >> >>>, keeping the filters", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto("/?language=te");
+  await page.goto("/browse?language=te");
   const pager = page.locator(".pager:visible");
   const go = async (name: string, now: number) => {
     await pager.getByRole("link", { name, exact: true }).click();
@@ -174,6 +182,33 @@ test("pages: <<< << < current > >> >>>, keeping the filters", async ({ page }) =
   await go("Previous page", 36);
   await go("Forward 10 pages", 37);
   await go("First page", 1);
+});
+
+test("a title: trailer on the page, everyone in it, and where to watch by country", async ({ page }) => {
+  await page.route(/youtube/, (r) => r.fulfill({ contentType: "text/html", body: "player" }));
+  await page.goto("/movie/1");
+  await expect(page.locator("iframe")).toHaveCount(0); // nothing from YouTube until it's asked for
+  await page.getByRole("button", { name: "Trailer", exact: true }).click();
+  await expect(page.locator("iframe:visible")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\/official01/);
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+
+  await page.getByText("Full cast 30").click();
+  await expect(page.locator(".people:visible li")).toHaveCount(30);
+  await page.getByText("Full cast 30").click();
+  await page.getByText("Full crew 25").click();
+  await expect(page.locator(".people:visible li")).toHaveCount(25);
+  await expect(page.locator(".people:visible li", { hasText: "Sound Mixer, Foley" })).toHaveCount(1);
+
+  await expect(page.getByRole("link", { name: "Netflix" })).toHaveAttribute("href", "https://www.netflix.com/title/1");
+  await expect(page.getByRole("link", { name: "Apple TV Store" })).toHaveAttribute("href", /themoviedb\.org.*locale=IN/);
+  await expect(page.getByRole("link", { name: "JustWatch" })).toBeVisible();
+  await page.getByLabel("Your country").selectOption("US");
+  await expect(page.getByText("No streaming, rental or purchase options")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "In cinemas in United States of America" })).toBeVisible();
+  await page.goto("/tv/50");
+  await expect(page.getByText("Full cast 30")).toBeVisible();
 });
 
 const database = () => { process.loadEnvFile(".env.local"); return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } }); };
@@ -468,7 +503,7 @@ test("invite only and big releases @last", async ({ page, browser }) => {
   await expect(page.getByRole("button", { name: "Take off the home page" })).toBeVisible();
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto("/");
-  await expect(visitor.locator(".big-ones")).toContainText("Monsoon Heist");
+  await expect(visitor.locator(".hero")).toContainText("Monsoon Heist");
   await page.getByRole("button", { name: "Take off the home page" }).click();
   await expect(page.getByRole("button", { name: "Feature on the home page" })).toBeVisible();
 });

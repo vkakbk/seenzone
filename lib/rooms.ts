@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { MediaType } from "./filters";
 import { getViewer, userClient } from "./supabase";
 
@@ -7,7 +8,8 @@ export type RoomState = { room_id: number; episode_number: number | null; state:
 export type Place = { media_type: MediaType; tmdb_id: number; title: string; season_number: number | null; episode_number: number | null };
 export type RoomInfo = Place & { id: number; state: RoomStatus; slow_seconds: number; can_read: boolean; muted_until: string | null; blocked: string[] };
 export type Message = { id: number; username: string; staff: boolean; body: string; held?: boolean; mine?: boolean; created_at: string };
-export type OpenRoom = Place & { id: number; poster_path: string | null; last_message: string | null };
+export type OpenRoom = Place & { id: number; poster_path: string | null; last_message: string | null; people_today: number; messages_today: number };
+export type FilmRoom = { tmdb_id: number; room_id: number; state: RoomStatus; asks: number };
 export type Ask = Place & { id: number; state: RoomStatus; asks: number; needed: number; is_news: boolean };
 export type ModMessage = {
   id: number; room_id: number; title: string; season_number: number | null; episode_number: number | null; author: string; body: string;
@@ -24,7 +26,7 @@ async function call<T>(name: string, args?: object): Promise<T> {
 /** The rooms of a film or a season. Null when rooms are switched off. */
 export async function roomStates(type: MediaType, id: number, season: number | null): Promise<{ needed: number; rooms: RoomState[] } | null> {
   const [needed, rooms] = await Promise.all([
-    call<number | null>("asks_needed"),
+    asksNeeded(),
     call<RoomState[]>("room_states", { p_type: type, p_tmdb_id: id, p_season: season }),
   ]);
   return needed === null ? null : { needed, rooms };
@@ -32,7 +34,9 @@ export async function roomStates(type: MediaType, id: number, season: number | n
 export const roomInfo = async (id: number) => (await call<RoomInfo[]>("room_info", { p_room: id }))[0] ?? null;
 export const messages = (id: number) => call<Message[]>("list_messages", { p_room: id, p_before: null });
 export const openRooms = () => call<OpenRoom[]>("open_rooms");
-export const myAsks = async () => ((await getViewer()) ? call<Ask[]>("my_asks") : []);
+export const filmRooms = (ids: number[]) => call<FilmRoom[]>("film_rooms", { p_ids: ids });
+export const asksNeeded = () => call<number | null>("asks_needed");
+export const myAsks = cache(async () => ((await getViewer()) ? call<Ask[]>("my_asks") : []));
 export const myBlocks = async () => ((await getViewer()) ? call<{ username: string }[]>("my_blocks") : []);
 export const modMessages = () => call<ModMessage[]>("mod_messages");
 export const modRooms = () => call<ModRoom[]>("mod_rooms");

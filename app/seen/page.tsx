@@ -21,9 +21,9 @@ export default async function SeenPage({ searchParams }: PageProps<"/seen">) {
       <h1>My list</h1>
       {items.length ? (
         <Grid
-          cards={items.map((r) => ({ type: r.media_type, id: r.tmdb_id, name: r.name, poster: r.poster_path, year: r.year, rating: null }))}
+          cards={items.map((r) => ({ type: r.media_type, id: r.tmdb_id, name: r.name, poster: r.poster_path, backdrop: null, year: r.year, rating: null }))}
           seen={new Map(items.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.items]))} />
-      ) : <p>{page > 1 ? "That's the end of your list." : "Nothing here yet."} <Link href="/">Find something you&apos;ve watched</Link> and mark it seen.</p>}
+      ) : <p>{page > 1 ? "That's the end of your list." : "Nothing here yet."} <Link href="/browse">Find something you&apos;ve watched</Link> and mark it seen.</p>}
       <StepPager page={page} more={rows.length > SIZE} href={(p) => `/seen?page=${p}`} />
     </div>
   );

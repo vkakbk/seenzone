@@ -180,3 +180,19 @@ test("FINISH LINE: 50 people talk at once and everyone gets every message", { ti
   assert.equal(missed, 0);
   assert.equal((await read(people[0].db, id)).length, 50); // the latest page, for anyone arriving late
 });
+test("trending counts people before messages, and visitors can see it", async () => {
+  const [loud, busy] = [await room(ann, bob), await room(ann, bob, mod)];
+  const pause = () => admin.from("moderation_settings").select("only_row"); // keeps the calls in order
+  ok(await boss.db.rpc("mod_room", { p_room: loud.id, p_action: "slow", p_seconds: 0 }));
+  for (let i = 0; i < 4; i++) { ok(await say(ann.id, loud.id, `line ${i}`)); await pause(); }
+  ok(await say(ann.id, busy.id, "hello"));
+  ok(await say(bob.id, busy.id, "hi"));
+  ok(await say(mod.id, busy.id, "held one", "Link"));
+  const rows = ok(await visitor().rpc("open_rooms"));
+  const at = (r) => rows.findIndex((x) => x.id === r.id);
+  assert.deepEqual([rows[at(busy)].people_today, rows[at(busy)].messages_today], [2, 2]); // the held one doesn't count
+  assert.deepEqual([rows[at(loud)].people_today, rows[at(loud)].messages_today], [1, 4]);
+  assert.ok(at(busy) < at(loud));
+  const [state] = ok(await visitor().rpc("film_rooms", { p_ids: [busy.film, 1] }));
+  assert.deepEqual([state.tmdb_id, state.room_id, state.state], [busy.film, busy.id, "open"]);
+});

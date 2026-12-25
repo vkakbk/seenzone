@@ -1,24 +1,25 @@
 import Link from "next/link";
 import type { Card } from "@/lib/tmdb";
+import { Icon, Score } from "./icon";
 import { Poster } from "./poster";
 
-export function Grid({ cards, seen }: { cards: Card[]; seen: Map<string, number> }) {
+export function Grid({ cards, seen, shelf }: { cards: Card[]; seen: Map<string, number>; shelf?: boolean }) {
   return (
-    <ul className="grid">
+    <ul className={shelf ? "shelf" : "grid"}>
       {cards.map((c, i) => {
         const count = seen.get(`${c.type}:${c.id}`);
         return (
           <li key={`${c.type}:${c.id}`}>
             <Link href={`/${c.type}/${c.id}`} className="card">
               <span className="frame">
-                <Poster path={c.poster} name={c.name} size={342} eager={i < 6} />
-                {count ? <span className="stub">{c.type === "movie" ? "Seen" : `${count} ep${count > 1 ? "s" : ""} seen`}</span> : null}
+                <Poster path={c.poster} name={c.name} size={342} eager={!shelf && i < 6} />
+                {count ? <span className="stub" data-film={c.type === "movie"}>{c.type === "movie" ? <><Icon name="check" size={17} /><span className="sr">Seen</span></> : `${count} ep${count > 1 ? "s" : ""} seen`}</span> : null}
               </span>
               <span className="name">{c.name}</span>
               <span className="meta">
                 <span>{c.year ?? "No date"}</span>
                 {c.type === "tv" && <span>TV</span>}
-                {c.rating ? <span aria-label={`Rated ${c.rating.toFixed(1)} out of 10`}>★ {c.rating.toFixed(1)}</span> : null}
+                <Score value={c.rating} />
               </span>
             </Link>
           </li>

@@ -26,7 +26,7 @@ test("malformed input is ignored", () => {
   assert.deepEqual(f, { type: "movie", region: undefined, country: undefined, language: undefined, genre: undefined, rating: undefined, year: undefined, sort: "hot", page: 1 });
 });
 test("page links keep the filters", () => {
-  assert.equal(browseHref(parseFilters({ type: "tv", genre: "18" }), 3), "/?type=tv&genre=18&page=3");
+  assert.equal(browseHref(parseFilters({ type: "tv", genre: "18" }), 3), "/browse?type=tv&genre=18&page=3");
 });
 test("only local return addresses are allowed", () => {
   for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com", "/a\\b", "/\t/evil.com", undefined]) assert.equal(safeNext(bad), "/");

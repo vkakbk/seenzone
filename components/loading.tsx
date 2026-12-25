@@ -16,7 +16,7 @@ export function ListLoading() {
 
 export function TitleLoading() {
   return (
-    <div className="wrap waiting" role="status">
+    <div className="hero waiting" role="status">
       <span className="sr">Loading</span>
       <div className="title" aria-hidden="true">
         <div className="frame"><span className="bone poster" /></div>

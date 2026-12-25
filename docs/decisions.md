@@ -90,3 +90,18 @@ The 50-person test runs 50 separate connections against the local database and m
 | Measuring the beta | The dashboard counts rooms that opened from asks against rooms opened by hand. |
 
 Act 4's finish line, "rooms fill without us begging anyone", needs real people. It can't be tested on one computer.
+
+## New look, and what came with it
+
+| Topic | Decision |
+| --- | --- |
+| Look | Near-black navy, so posters bring the colour. Yellow is for the main button, ticks and stars. Only the name keeps the poster lettering. |
+| Home | One big title (the one staff feature, or else the week's top film), then rows. The full catalogue and its filters are at `/browse`. |
+| Trending rooms | Open rooms ordered by how many people talked in the last 24 hours, then by messages, so one person can't talk a room to the top. Below them, titles trending worldwide on TMDB and how close each film's room is. |
+| Chat on the home page | Never quoted, because it could spoil the film. Only counts are shown. |
+| Country | Set by the visitor and kept in a cookie. Before that, the host's guess, then India. It decides "in cinemas" and "where to watch". |
+| Trailers | TMDB supplies the YouTube video, so no YouTube key is needed. It plays in YouTube's own player, which isn't loaded until someone presses play. |
+| Cast and crew | Everyone TMDB lists, once per department with all their jobs. No photo means initials. |
+| Where to watch | From JustWatch through TMDB, which must be credited. TMDB gives one page per country rather than a link per service, so a service links straight to the title only when the title's official page is on that service. |
+
+Still to do before a public launch: a privacy page and a contact page.

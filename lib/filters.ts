@@ -82,7 +82,7 @@ export function browseHref(f: Filters, page: number): string {
   if (f.sort !== "hot") q.set("sort", f.sort);
   if (page > 1) q.set("page", String(page));
   const s = q.toString();
-  return s ? `/?${s}` : "/";
+  return s ? `/browse?${s}` : "/browse";
 }
 
 /** Only allow returning to a page on this site. */

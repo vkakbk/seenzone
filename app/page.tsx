@@ -1,48 +1,57 @@
 import { io } from "next/cache";
-import { Featured } from "@/components/featured";
-import { FilterBar } from "@/components/filter-bar";
-import { Grid, Pager } from "@/components/grid";
-import { SearchBox } from "@/components/search-box";
+import Link from "next/link";
+import { CountryPicker } from "@/components/country-picker";
+import { BigOne } from "@/components/featured";
+import { Grid } from "@/components/grid";
+import { RoomShelf } from "@/components/room-cards";
 import { TmdbProblem } from "@/components/tmdb-problem";
+import { myCountry } from "@/lib/country";
 import { browseOnly } from "@/lib/env";
-import { browseHref, parseFilters, type Filters } from "@/lib/filters";
+import { parseFilters } from "@/lib/filters";
 import { seenAmong } from "@/lib/seen";
-import { browse, filterOptions, type FilterOptions } from "@/lib/tmdb";
+import { browse, filterOptions, TmdbError, trending } from "@/lib/tmdb";
 
-function heading(f: Filters, options: FilterOptions): string {
-  const place = f.region && options.countries.find((c) => c.value === f.region)?.label;
-  const lead = { hot: "Hot", latest: "Latest", top: "Top rated" }[f.sort];
-  if (f.region) return `${lead} in cinemas in ${place ?? f.region}`;
-  return `${lead} ${f.type === "tv" ? "shows" : "films"}`;
+async function load() {
+  await io();
+  const country = await myCountry();
+  try {
+    const [films, shows, cinemas, options] = await Promise.all([
+      trending("movie", "week"), trending("tv", "week"), browse(parseFilters({ region: country })), filterOptions(),
+    ]);
+    const [big, rooms] = await Promise.all([BigOne({ hottest: films[0] }), browseOnly() ? null : RoomShelf()]);
+    return { country, films, shows, cinemas: cinemas.cards, options, big, rooms };
+  } catch (error) {
+    if (!(error instanceof TmdbError)) throw error;
+    return { error };
+  }
 }
 
-export default async function Home({ searchParams }: PageProps<"/">) {
-  const filters = parseFilters(await searchParams);
-  await io();
-  let data;
-  try {
-    data = await Promise.all([browse(filters), filterOptions()]);
-  } catch (error) {
-    data = { error };
-  }
-
+export default async function Home() {
+  const data = await load();
+  if ("error" in data) return <div className="wrap"><h1>What did you just watch?</h1><TmdbProblem error={data.error} /></div>;
+  const { country, films, shows, cinemas, options } = data;
+  const seen = await seenAmong([...films, ...shows, ...cinemas]);
+  const place = options.countries.find((c) => c.value === country)?.label ?? country;
   return (
     <>
-      <section className="hero">
-        <h1>What did you just watch?</h1>
-        <SearchBox />
-      </section>
-      <div className="wrap">
-        {!browseOnly() && browseHref(filters, filters.page) === browseHref(parseFilters({}), 1) && <Featured />}
-        {"error" in data ? <TmdbProblem error={data.error} /> : (
-          <>
-            <FilterBar key={browseHref(filters, 1)} filters={filters} options={data[1]} thisYear={new Date().getFullYear()} />
-            <h2>{heading(filters, data[1])}</h2>
-            {data[0].cards.length ? <Grid cards={data[0].cards} seen={await seenAmong(data[0].cards)} />
-              : <p>Nothing matches all of those filters. Remove one or two and try again.</p>}
-            <Pager page={filters.page} pages={data[0].pages} href={(p) => browseHref(filters, p)} />
-          </>
-        )}
+      {data.big}
+      <div className="wrap stack">
+        {data.rooms}
+        <section>
+          <div className="head">
+            <h2>In cinemas in {place}</h2>
+            <span className="row"><CountryPicker value={country} options={options.countries} /><Link href={`/browse?region=${country}`}>See all</Link></span>
+          </div>
+          {cinemas.length ? <Grid cards={cinemas} seen={seen} shelf /> : <p>No recent cinema releases are listed there.</p>}
+        </section>
+        <section>
+          <div className="head"><h2>Hot films this week</h2><Link href="/browse">See all</Link></div>
+          <Grid cards={films} seen={seen} shelf />
+        </section>
+        <section>
+          <div className="head"><h2>Hot shows this week</h2><Link href="/browse?type=tv">See all</Link></div>
+          <Grid cards={shows} seen={seen} shelf />
+        </section>
       </div>
     </>
   );

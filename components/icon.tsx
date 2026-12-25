@@ -1,0 +1,23 @@
+const SHAPES = {
+  search: <><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5L21 21" /></>,
+  home: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
+  chat: <path d="M4 5h16v11H10l-5 4v-4H4z" />,
+  list: <path d="M6 4h12v17l-6-4-6 4z" />,
+  check: <path d="M5 12.5l4.500 4.500L19 7.500" />,
+  filter: <path d="M4 7h16M7 12h10M10 17h4" />,
+  play: <path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />,
+  star: <path d="M12 3l2.700 5.800 6.300.700-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.700z" fill="currentColor" stroke="none" />,
+};
+
+export function Icon({ name, size = 20 }: { name: keyof typeof SHAPES; size?: number }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {SHAPES[name]}
+    </svg>
+  );
+}
+
+export function Score({ value, by }: { value: number | null; by?: boolean }) {
+  if (!value) return null;
+  return <span className="rating"><Icon name="star" size={15} /><span><span className="sr">Rated </span>{value.toFixed(1)}{by ? " on TMDB" : <span className="sr"> out of 10</span>}</span></span>;
+}

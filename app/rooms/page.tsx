@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Poster } from "@/components/poster";
+import { Suspense } from "react";
+import { openCard, RoomCards, worldwide } from "@/components/room-cards";
 import { Unblock } from "@/components/unblock";
-import { When } from "@/components/when";
 import { browseOnly } from "@/lib/env";
 import { placeName } from "@/lib/place";
-import { myAsks, myBlocks, openRooms, type Ask } from "@/lib/rooms";
+import { myAsks, myBlocks, openRooms, type Ask, type OpenRoom } from "@/lib/rooms";
+import { TmdbError } from "@/lib/tmdb";
 
 export const metadata: Metadata = { title: "Rooms" };
 
@@ -21,27 +22,39 @@ function Asked({ a }: { a: Ask }) {
   );
 }
 
+/** The rooms still work when the film database doesn't. */
+async function Worldwide({ open }: { open: OpenRoom[] }) {
+  let cards;
+  try {
+    cards = await worldwide(open);
+  } catch (error) {
+    if (error instanceof TmdbError) return null;
+    throw error;
+  }
+  if (!cards.length) return null;
+  return (
+    <section>
+      <h2>Trending around the world</h2>
+      <p>What everyone is watching today. A film&apos;s room opens once enough people who&apos;ve seen it ask.</p>
+      <RoomCards cards={cards} />
+    </section>
+  );
+}
+
 export default async function RoomsPage() {
   if (browseOnly()) redirect("/");
   const [open, asks, blocks] = await Promise.all([openRooms(), myAsks(), myBlocks()]);
   return (
-    <div className="wrap">
+    <div className="wrap stack">
       <h1>Rooms</h1>
-      {open.length ? (
-        <ul className="grid">
-          {open.map((r) => (
-            <li key={r.id}>
-              <Link href={`/room/${r.id}`} className="card">
-                <span className="frame"><Poster path={r.poster_path} name={r.title} size={342} /></span>
-                <span className="name">{placeName(r)}</span>
-                <span className="meta">{r.last_message ? <span>Last message <When at={r.last_message} /></span> : <span>Just opened</span>}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : <p>No rooms are open right now. Mark something as seen, then ask for its room on its page.</p>}
-      {asks.length > 0 && <section className="rooms-part"><h2>You asked for</h2><ul className="plain-list">{asks.map((a) => <Asked key={a.id} a={a} />)}</ul></section>}
-      {blocks.length > 0 && <section className="rooms-part"><h2>People you&apos;ve blocked</h2><ul className="plain-list">{blocks.map((b) => <li key={b.username}><span>{b.username}</span><Unblock username={b.username} /></li>)}</ul></section>}
+      <section>
+        <h2>Trending now</h2>
+        {open.length ? <RoomCards cards={open.map(openCard)} />
+          : <p>No rooms are open right now. Mark something as seen, then ask for its room on its page.</p>}
+      </section>
+      {asks.length > 0 && <section><h2>You asked for</h2><ul className="plain-list">{asks.map((a) => <Asked key={a.id} a={a} />)}</ul></section>}
+      <Suspense fallback={null}><Worldwide open={open} /></Suspense>
+      {blocks.length > 0 && <section><h2>People you&apos;ve blocked</h2><ul className="plain-list">{blocks.map((b) => <li key={b.username}><span>{b.username}</span><Unblock username={b.username} /></li>)}</ul></section>}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { useState } from "react";
+import { Icon } from "./icon";
 import type { Filters, MediaType } from "@/lib/filters";
 import type { FilterOptions, Option } from "@/lib/tmdb";
 
@@ -31,8 +32,12 @@ export function FilterBar({ filters, options, thisYear }: { filters: Filters; op
   const kind = region ? "movie" : type;
   const years = Array.from({ length: thisYear - 1899 }, (_, i) => String(thisYear - i)).map((y) => ({ value: y, label: y }));
 
+  const on = [filters.region, filters.country, filters.language, filters.genre, filters.rating, filters.year].filter(Boolean).length + (filters.sort === "hot" ? 0 : 1);
+
   return (
-    <Form action="/" className="filters" aria-label="Filters">
+    <details className="filters">
+    <summary className="button quiet"><Icon name="filter" />Filters{on > 0 && <b className="badge">{on}<span className="sr"> on</span></b>}</summary>
+    <Form action="/browse" aria-label="Filters">
       <div className="choices">
         <Choice name="region" label="In cinemas in" any="Anywhere" options={options.countries} common={COMMON_COUNTRIES} value={region} onChange={setRegion} />
         <Choice name="sort" label="Show first" options={[{ value: "hot", label: "Hot" }, { value: "latest", label: "Latest" }, { value: "top", label: "Top rated" }]} value={filters.sort} />
@@ -44,7 +49,8 @@ export function FilterBar({ filters, options, thisYear }: { filters: Filters; op
         <Choice key={`year-${!!region}`} name="year" label="Year" any="Any year" options={years} value={filters.year} disabled={!!region} />
       </div>
       {region && <p className="hint">Showing films released in cinemas there in the last 60 days, so year and TV are off.</p>}
-      <div className="row"><button className="button">Show results</button><Link href="/">Clear filters</Link></div>
+      <div className="row"><button className="button">Show results</button><Link href="/browse">Clear filters</Link></div>
     </Form>
+    </details>
   );
 }

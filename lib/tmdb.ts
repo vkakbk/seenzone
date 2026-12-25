@@ -1,5 +1,7 @@
 import "server-only";
 import { io } from "next/cache";
+import { castOf, crewOf, type RawPerson } from "./credits";
+import { officialSite, pickTrailer, type RawPlace, type RawVideo } from "./watch";
 import { discoverQuery, type Filters, type MediaType } from "./filters";
 
 export class TmdbError extends Error {
@@ -8,28 +10,35 @@ export class TmdbError extends Error {
   }
 }
 
-export type Card = { type: MediaType; id: number; name: string; poster: string | null; year: number | null; rating: number | null };
+export type Card = { type: MediaType; id: number; name: string; poster: string | null; backdrop: string | null; year: number | null; rating: number | null };
 export type CardPage = { cards: Card[]; page: number; pages: number; total: number };
 export type Option = { value: string; label: string };
 
 type RawCard = {
-  id: number; media_type?: string; title?: string; name?: string; poster_path: string | null;
+  id: number; media_type?: string; title?: string; name?: string; poster_path: string | null; backdrop_path?: string | null;
   release_date?: string; first_air_date?: string; vote_average?: number; vote_count?: number; adult?: boolean;
 };
 type RawPage = { results: RawCard[]; page: number; total_pages: number; total_results: number };
 
+type Credits = { cast: RawPerson[]; crew: RawPerson[] };
 type RawDetails = RawCard & {
   overview: string; tagline?: string; status?: string; runtime?: number | null; original_language: string;
   genres: { id: number; name: string }[];
   origin_country?: string[];
   spoken_languages?: { iso_639_1: string; english_name: string }[];
-  credits?: { cast: { id: number; name: string; character: string }[]; crew: { name: string; job: string }[] };
+  homepage?: string | null;
+  credits?: Credits; aggregate_credits?: Credits;
+  videos?: { results: RawVideo[] };
+  "watch/providers"?: { results: Record<string, RawPlace> };
+  recommendations?: { results: RawCard[] };
   created_by?: { name: string }[];
   seasons?: { season_number: number; name: string; episode_count: number }[];
 };
 type RawSeason = { episodes: { episode_number: number; name: string; overview: string; air_date: string | null; runtime: number | null }[] };
 
 const HOUR = 3600;
+// Without this TMDB only lists English trailers.
+const TRAILER_LANGUAGES = "en,hi,te,ta,ml,kn,bn,mr,pa,ko,ja,zh,cn,es,fr,de,it,pt,ru,tr,ar,th,id,sv,da,no,pl,nl,fa,null";
 
 /** Some networks drop the first connection to TMDB, so a failed one gets two more tries. */
 async function fetchWithRetry(url: string, token: string, revalidate: number): Promise<Response> {
@@ -64,7 +73,7 @@ const yearOf = (d?: string) => (d ? Number(d.slice(0, 4)) || null : null);
 
 function toCard(raw: RawCard, type: MediaType): Card {
   return {
-    type, id: raw.id, name: raw.title || raw.name || "Untitled", poster: raw.poster_path,
+    type, id: raw.id, name: raw.title || raw.name || "Untitled", poster: raw.poster_path, backdrop: raw.backdrop_path ?? null,
     year: yearOf(raw.release_date || raw.first_air_date),
     rating: raw.vote_count ? (raw.vote_average ?? null) : null,
   };
@@ -86,9 +95,19 @@ export async function search(query: string, page: number): Promise<CardPage> {
     !r.adult && (r.media_type === "movie" || r.media_type === "tv") ? [toCard(r, r.media_type)] : []));
 }
 
+/** What the whole world is looking at. */
+export async function trending(kind: MediaType | "all", window: "day" | "week"): Promise<Card[]> {
+  const raw = await tmdb<RawPage>(`/trending/${kind}/${window}`);
+  return raw.results.flatMap((r) => (!r.adult && (r.media_type === "movie" || r.media_type === "tv") ? [toCard(r, r.media_type)] : []));
+}
+
 export async function getTitle(type: MediaType, id: number) {
-  const raw = await tmdb<RawDetails>(`/${type}/${id}`, { append_to_response: "credits" }, 6 * HOUR);
+  const raw = await tmdb<RawDetails>(`/${type}/${id}`, {
+    append_to_response: `${type === "tv" ? "aggregate_credits" : "credits"},videos,watch/providers,recommendations`,
+    include_video_language: TRAILER_LANGUAGES,
+  }, 6 * HOUR);
   if (raw.adult) throw new TmdbError("missing");
+  const credits = raw.aggregate_credits ?? raw.credits;
   return {
     ...toCard(raw, type),
     released: (type === "movie" ? raw.release_date : raw.first_air_date) || null,
@@ -97,7 +116,10 @@ export async function getTitle(type: MediaType, id: number) {
     madeBy: type === "movie"
       ? (raw.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name)
       : (raw.created_by ?? []).map((c) => c.name),
-    cast: (raw.credits?.cast ?? []).slice(0, 8).map(({ id, name, character }) => ({ id, name, character })),
+    cast: castOf(credits?.cast ?? []), crew: crewOf(credits?.crew ?? []),
+    trailer: pickTrailer(raw.videos?.results ?? [], raw.original_language),
+    watch: raw["watch/providers"]?.results ?? {}, homepage: officialSite(raw.homepage),
+    similar: (raw.recommendations?.results ?? []).filter((r) => !r.adult).slice(0, 14).map((r) => toCard(r, type)),
     seasons: (raw.seasons ?? []).filter((s) => s.episode_count > 0)
       .map((s) => ({ number: s.season_number, name: s.name, episodes: s.episode_count })),
   };

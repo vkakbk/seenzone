@@ -1,29 +1,44 @@
 import Link from "next/link";
+import { isOut } from "@/lib/filters";
 import { featured } from "@/lib/people";
-import { Poster } from "./poster";
+import { roomStates } from "@/lib/rooms";
+import { seenAmong } from "@/lib/seen";
+import { browseOnly } from "@/lib/env";
+import { getViewer } from "@/lib/supabase";
+import { getTitle, type Card } from "@/lib/tmdb";
+import { Hero } from "./hero";
+import { Icon, Score } from "./icon";
+import { SeenButton } from "./seen-button";
 
-/** One or two big releases to gather round. */
-export async function Featured() {
-  const list = await featured();
-  if (!list.length) return null;
+/** One big title at the top of the home page: the one staff picked, or else the hottest film. */
+export async function BigOne({ hottest }: { hottest?: Card }) {
+  const picked = browseOnly() ? [] : await featured();
+  const first = picked[0] ? { type: picked[0].media_type, id: picked[0].tmdb_id } : hottest;
+  if (!first) return null;
+  const t = await getTitle(first.type, first.id);
+  const film = t.type === "movie";
+  const [viewer, seen, rooms] = await Promise.all([getViewer(), seenAmong([t]), film && !browseOnly() ? roomStates("movie", t.id, null) : null]);
+  const room = rooms?.rooms[0]?.state === "open" ? rooms.rooms[0].room_id : null;
+  const page = `/${t.type}/${t.id}`;
   return (
-    <section className="big-ones">
-      <h2>Big right now</h2>
-      <ul>
-        {list.map((f) => {
-          const open = f.state === "open";
-          return (
-            <li key={`${f.media_type}:${f.tmdb_id}`}>
-              <Poster path={f.poster_path} name={f.title} size={342} eager />
-              <div>
-                <h3><Link href={`/${f.media_type}/${f.tmdb_id}`}>{f.title}</Link></h3>
-                {f.needed !== null && <p>{open ? "The room is open. Come in." : f.media_type === "tv" ? "Every episode can have its own room." : `${f.asks} of ${f.needed} people have asked for the room.`}</p>}
-                <Link className="button" href={open ? `/room/${f.room_id}` : `/${f.media_type}/${f.tmdb_id}`}>{open ? "Enter the room" : "Seen it? Say so"}</Link>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <Hero backdrop={t.backdrop} tall>
+      <div className="big-one">
+        <p className="lead">What did you just watch?</p>
+        <h1>{t.name}</h1>
+        <p className="meta">
+          {t.year && <span>{t.year}</span>}
+          {t.runtime && film ? <span>{Math.floor(t.runtime / 60)}h {t.runtime % 60}m</span> : null}
+          {t.genres[0] && <span>{t.genres[0].name}</span>}
+          <Score value={t.rating} by />
+        </p>
+        <p className="blurb">{t.overview}</p>
+        <div className="actions">
+          {room && <Link className="button" href={`/room/${room}`}><Icon name="chat" />Enter the room</Link>}
+          {film && viewer && isOut(t.released, new Date()) && <SeenButton key={`${viewer.id}-${t.id}`} id={t.id} initial={seen.size > 0} signedIn out quiet={!!room} />}
+          <Link className={room || viewer ? "button quiet" : "button"} href={page}>{room || viewer ? "Details" : "Seen it? Say so"}</Link>
+        </div>
+        {picked[1] && <p className="also">Also big right now: <Link href={`/${picked[1].media_type}/${picked[1].tmdb_id}`}>{picked[1].title}</Link></p>}
+      </div>
+    </Hero>
   );
 }

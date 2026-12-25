@@ -39,6 +39,7 @@ export default async function RoomPage({ params }: PageProps<"/room/[id]">) {
   return (
     <div className="room">
       <header>
+        <Link href="/rooms" className="back">All rooms</Link>
         <h1><Link href={back}>{name}</Link></h1>
         {staff && <details><summary>Room controls</summary><RoomControls id={info.id} state={info.state} slow={info.slow_seconds} /></details>}
       </header>

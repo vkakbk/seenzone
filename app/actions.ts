@@ -1,5 +1,6 @@
 "use server";
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isOut, safeNext, type MediaType } from "@/lib/filters";
 import { browseOnly } from "@/lib/env";
@@ -122,4 +123,11 @@ export async function signOut() {
   const db = await userClient();
   await db.auth.signOut({ scope: "local" });
   redirect("/");
+}
+
+/** Remembers which country's cinemas and watch options to show. */
+export async function setCountry(code: string): Promise<void> {
+  if (typeof code !== "string" || !/^[A-Z]{2}$/.test(code)) return;
+  (await cookies()).set("country", code, { maxAge: 365 * 86_400, httpOnly: true, sameSite: "lax", path: "/" });
+  refresh();
 }

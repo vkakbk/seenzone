@@ -14,5 +14,5 @@ export default async function Page({ searchParams }: PageProps<"/join">) {
   if (browseOnly()) redirect("/");
   if (await getViewer()) redirect(next);
   const invite = { needed: await inviteRequired(), code: String(query.invite ?? "").slice(0, 20) };
-  return <div className="wrap"><AuthForm mode="join" next={next} invite={invite} /></div>;
+  return <div className="wrap"><p className="promise">Track what you&apos;ve seen, write one honest review, and talk it over with people who&apos;ve just seen it too.</p><AuthForm mode="join" next={next} invite={invite} /></div>;
 }
