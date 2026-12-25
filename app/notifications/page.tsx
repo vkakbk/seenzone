@@ -8,6 +8,7 @@ import { myBell, type Notice } from "@/lib/bell";
 import { browseOnly } from "@/lib/env";
 import { placeName } from "@/lib/place";
 import { ruleName } from "@/lib/rules";
+import { coverSpoilers } from "@/lib/spoilers";
 import { getViewer } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Notifications" };
@@ -62,7 +63,7 @@ export default async function NotificationsPage() {
                 <span className="note-icon"><Icon name={d.icon} size={20} /></span>
                 <span>
                   <span>{n.unread && <span className="sr">New: </span>}{d.text}</span>
-                  {(n.kind === "reply" || n.kind === "mention" || n.kind === "review_reply") && n.words && <span className="note-words">{n.words}</span>}
+                  {(n.kind === "reply" || n.kind === "mention" || n.kind === "review_reply") && n.words && <span className="note-words">{coverSpoilers(n.words)}</span>}
                   <span className="hint"><When at={n.at} /></span>
                 </span>
               </Link>

@@ -6,9 +6,11 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { blockAuthor, chatAccess, deleteMessage, editMessage, modMessage, postMessage, react, reportMessage, votePoll } from "@/app/room-actions";
 import { splitMentions, typingName } from "@/lib/mentions";
 import type { Message, RoomInfo } from "@/lib/rooms";
+import { coverSpoilers, splitSpoilers } from "@/lib/spoilers";
 import { bellChanged } from "./bell";
 import { Icon } from "./icon";
 import { Poll, PollForm } from "./poll";
+import { Hidden } from "./review-text";
 import { localDay, useHere, When } from "./when";
 
 const PAGE = 50;
@@ -278,7 +280,18 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     setTyping(null);
     setTimeout(() => { el.focus(); el.setSelectionRange(before.length, before.length); });
   };
-  const words = (body: string) => splitMentions(body, known).map((p, i) => (p.name ? <Link key={i} href={`/user/${p.name}`} className="mention" data-me={p.name === me.username}>{p.text}</Link> : p.text));
+  const plain = (body: string) => splitMentions(body, known).map((p, i) => (p.name ? <Link key={i} href={`/user/${p.name}`} className="mention" data-me={p.name === me.username}>{p.text}</Link> : p.text));
+  const words = (body: string) => splitSpoilers(body).map((p, i) => (p.spoiler ? <Hidden key={i}>{p.text}</Hidden> : <Fragment key={i}>{plain(p.text)}</Fragment>));
+  /** Covers the words they've selected, as in reviews. */
+  const hide = () => {
+    const el = box.current!, from = el.selectionStart, to = el.selectionEnd;
+    el.focus();
+    if (!text.slice(from, to).trim()) return setNote("Select the words you want to hide first, then press this.");
+    if (text.length > 496) return setNote("There's no room left to hide anything. Make it shorter.");
+    setNote("Those words are blurred until someone taps them.");
+    setText(`${text.slice(0, from)}>!${text.slice(from, to)}!<${text.slice(to)}`);
+    setTimeout(() => el.setSelectionRange(to + 4, to + 4));
+  };
 
   const why = info.muted_until ? <>A moderator has muted you until <When at={info.muted_until} />. You can still read.</>
     : info.state === "locked" ? "A moderator has locked this room. You can read it but not post."
@@ -309,7 +322,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
                   <div className="line">
                     <div className="bubble" data-poll={!!m.poll}>
                       {m.reply_to && (m.reply_name && m.reply_body && !hiddenNames.includes(m.reply_name)
-                        ? <button type="button" className="quote" onClick={() => show(m.reply_to!)}><b><span className="sr">In reply to </span>{m.reply_name}<span className="sr">: </span></b><span>{m.reply_body}</span></button>
+                        ? <button type="button" className="quote" onClick={() => show(m.reply_to!)}><b><span className="sr">In reply to </span>{m.reply_name}<span className="sr">: </span></b><span>{coverSpoilers(m.reply_body)}</span></button>
                         : <span className="quote">A message that isn&apos;t here any more</span>)}
                       <p>{words(m.body)}<span className="at"> <When at={m.created_at} only="time" />{m.edited && ", edited"}</span></p>
                       {m.poll && <Poll m={m} seen={info.seen} stopped={!!why} vote={(choice) => void vote(m, choice)} />}
@@ -358,11 +371,12 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         <p role="alert" className="error">{error}</p>
         {why ? <p className="closed-note">{why}</p> : asking ? <PollForm busy={sending} post={(q, c) => void send(q, c)} cancel={() => { setAsking(false); setError(""); }} /> : (
           <>
-          {fixing && <div className="answering"><p><b>Editing your message</b><span>{fixing.body}</span></p><button type="button" className="dots" aria-label="Stop editing" onClick={stopFixing}>×</button></div>}
-          {answering && <div className="answering"><p><b>Replying to {answering.username === me.username ? "yourself" : answering.username}</b><span>{answering.body}</span></p><button type="button" className="dots" aria-label="Cancel reply" onClick={() => { setAnswering(null); box.current?.focus(); }}>×</button></div>}
+          {fixing && <div className="answering"><p><b>Editing your message</b><span>{coverSpoilers(fixing.body)}</span></p><button type="button" className="dots" aria-label="Stop editing" onClick={stopFixing}>×</button></div>}
+          {answering && <div className="answering"><p><b>Replying to {answering.username === me.username ? "yourself" : answering.username}</b><span>{coverSpoilers(answering.body)}</span></p><button type="button" className="dots" aria-label="Cancel reply" onClick={() => { setAnswering(null); box.current?.focus(); }}>×</button></div>}
           {matches.length > 0 && <div className="names" id="names" role="listbox" aria-label="Mention someone">{matches.map((n, i) => <button key={n} type="button" id={`name-${i}`} role="option" tabIndex={-1} aria-selected={i === chosen} onPointerDown={(e) => e.preventDefault()} onClick={() => pick(n)}>@{n}</button>)}</div>}
           <form className="row" onSubmit={(e) => { e.preventDefault(); void (fixing ? saveFix() : send()); }}>
-            {info.seen && !fixing && <button type="button" className="button quiet poll-start" aria-label="Start a poll" title="Start a poll" onClick={() => { setAsking(true); setAnswering(null); setError(""); setNote(""); }}><Icon name="poll" /></button>}
+            {info.seen && !fixing && !text ? <button type="button" className="button quiet poll-start" aria-label="Start a poll" title="Start a poll" onClick={() => { setAsking(true); setAnswering(null); setError(""); setNote(""); }}><Icon name="poll" /></button>
+              : <button type="button" className="button quiet poll-start" aria-label="Hide selected words" title="Hide selected words" onPointerDown={(e) => e.preventDefault()} onClick={hide}><Icon name="hide" /></button>}
             <textarea ref={box} aria-label="Your message" aria-autocomplete="list" aria-controls={matches.length ? "names" : undefined} aria-activedescendant={matches.length ? `name-${chosen}` : undefined} placeholder="Say something" rows={1} maxLength={500} value={text} onChange={(e) => { setText(e.target.value); setTyping(typingName(e.target.value, e.target.selectionStart)); setChosen(0); }} onBlur={() => setTyping(null)}
               onKeyDown={(e) => {
                 if (matches.length && !e.nativeEvent.isComposing) {

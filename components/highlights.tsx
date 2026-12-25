@@ -4,6 +4,8 @@ import type { MediaType } from "@/lib/filters";
 import { highlights } from "@/lib/rooms";
 import { ActButton } from "./act-button";
 import { Report } from "./report";
+import { splitSpoilers, withoutMarks } from "@/lib/spoilers";
+import { Hidden } from "./review-text";
 import { Spoiler } from "./spoiler";
 import { When } from "./when";
 
@@ -22,7 +24,7 @@ export async function Highlights({ type, id, season }: { type: MediaType; id: nu
           <ul>
             {said.map((m) => (
               <li key={m.id}>
-                {m.seen || m.mine ? <blockquote>{m.body}</blockquote> : <Spoiler label={`message by ${m.username}`}>{m.body}</Spoiler>}
+                {m.seen || m.mine ? <blockquote>{splitSpoilers(m.body).map((p, i) => (p.spoiler ? <Hidden key={i}>{p.text}</Hidden> : p.text))}</blockquote> : <Spoiler label={`message by ${m.username}`}>{withoutMarks(m.body)}</Spoiler>}
                 <p className="meta"><Link href={`/user/${m.username}`}><b>{m.username}</b></Link><When at={m.created_at} only="date" />
                   <span>{Object.entries(m.reactions).sort((a, b) => b[1] - a[1]).map(([e, n]) => <span key={e} className="count">{e} {n}</span>)}</span></p>
                 <div className="row">

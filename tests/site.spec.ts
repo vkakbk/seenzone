@@ -544,6 +544,28 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await expect(said(page, "never mind this one")).toHaveCount(0);
   await expect(said(bob, "never mind this one")).toHaveCount(0);
 
+  // Bob blurs part of a message, and Ann has to tap to read it
+  const typed = bob.getByLabel("Your message", { exact: true });
+  await typed.fill("wait until the driver turns round");
+  await bob.getByRole("button", { name: "Hide selected words" }).click();
+  await expect(bob.getByText("Select the words you want to hide first")).toBeVisible();
+  await typed.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(11, 33));
+  await bob.getByRole("button", { name: "Hide selected words" }).click();
+  await expect(typed).toHaveValue("wait until >!the driver turns round!<");
+  await typed.press("Enter");
+  await expect(said(page, "wait until")).not.toContainText(">!", { timeout: 3000 });
+  await passesRules(page);
+  await said(page, "wait until").getByRole("button", { name: "Show spoiler" }).click();
+  await expect(said(page, "wait until").locator('.hidden-bit[data-open="true"]')).toHaveText("the driver turns round");
+  await page.getByRole("button", { name: `Options for ${bobName}'s message` }).last().click();
+  await page.getByRole("button", { name: "Reply" }).click();
+  await expect(page.locator(".answering")).toContainText("wait until [spoiler]");
+  await page.getByRole("button", { name: "Cancel reply" }).click();
+  bob.once("dialog", (d) => d.accept());
+  await bob.getByRole("button", { name: "Options for your message" }).last().click();
+  await bob.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(said(page, "wait until")).toHaveCount(0);
+
   // Ann reacts and replies; both of them see it, and the count of people
   await expect(page.getByText("2 people here now")).toBeVisible();
   await page.getByRole("button", { name: `Options for ${bobName}'s message` }).click();

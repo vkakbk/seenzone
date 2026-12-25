@@ -7,6 +7,7 @@ import { chatOrigin } from "@/lib/policy";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { getSeason, getTitle } from "@/lib/tmdb";
 import { clean } from "@/lib/clean";
+import { withoutMarks } from "@/lib/spoilers";
 import { holdReason } from "@/lib/word-filter";
 
 export type Spot = { type: MediaType; id: number; season: number | null; episode: number | null };
@@ -29,6 +30,8 @@ const MESSAGES: Record<string, string> = {
   staff_target: "You can't mute a moderator.",
   not_found: "That isn't there any more. Refresh the page.",
 };
+/** Marks that hide a spoiler can't be used to split up a word. */
+const hold = (text: string) => holdReason(withoutMarks(text)) ?? holdReason(text);
 const FAILED = "That didn't work. Try again.";
 const SIGN_IN = "Your sign-in has expired. Sign in again to do that.";
 
@@ -98,7 +101,7 @@ export async function postMessage(room: number, body: string, replyTo: number | 
     if (poll.length < 2 || poll.some((c) => c.length > 80) || text.length > 200) return { error: MESSAGES.bad_poll };
   }
   if (text.length > 500) return { error: "That's over 500 characters. Split it in two." };
-  const { data, error } = await adminClient().rpc("post_message", { p_user: viewer.id, p_room: room, p_body: text, p_hold_reason: holdReason([text, ...(poll ?? [])].join("\n")), p_reply_to: replyTo, p_poll: poll }).single();
+  const { data, error } = await adminClient().rpc("post_message", { p_user: viewer.id, p_room: room, p_body: text, p_hold_reason: hold([text, ...(poll ?? [])].join("\n")), p_reply_to: replyTo, p_poll: poll }).single();
   return error ? explain(error, "post_message") : (data as { id: number; held: boolean; created_at: string });
 }
 
@@ -109,7 +112,7 @@ export async function editMessage(message: number, body: string): Promise<Result
   const text = clean(body);
   if (!whole(message, 1) || !text) return { error: "Write something first." };
   if (text.length > 500) return { error: "That's over 500 characters. Make it shorter." };
-  const { data, error } = await adminClient().rpc("edit_message", { p_user: viewer.id, p_message: message, p_body: text, p_hold_reason: holdReason(text) }).single();
+  const { data, error } = await adminClient().rpc("edit_message", { p_user: viewer.id, p_message: message, p_body: text, p_hold_reason: hold(text) }).single();
   return error ? explain(error, "edit_message") : (data as { body: string; held: boolean });
 }
 

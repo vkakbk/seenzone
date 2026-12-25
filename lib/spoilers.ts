@@ -13,4 +13,7 @@ export function splitSpoilers(text: string): Piece[] {
   return pieces;
 }
 
+/** For quotes and previews, which may be cut off before the closing mark. */
+export const coverSpoilers = (text: string) => text.replace(/>![\s\S]*?(!<|$)/g, "[spoiler]");
+
 export const withoutMarks = (text: string) => splitSpoilers(text).map((p) => p.text).join("");

@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { splitSpoilers, withoutMarks } from "../lib/spoilers.ts";
+import { coverSpoilers, splitSpoilers, withoutMarks } from "../lib/spoilers.ts";
 import { holdReason } from "../lib/word-filter.ts";
 
 test("spoiler marks", () => {
   assert.deepEqual(splitSpoilers("He dies >!in the tunnel!< sadly"), [{ text: "He dies ", spoiler: false }, { text: "in the tunnel", spoiler: true }, { text: " sadly", spoiler: false }]);
   assert.deepEqual(splitSpoilers("no marks >! left open"), [{ text: "no marks >! left open", spoiler: false }]);
   assert.equal(withoutMarks(">!a!<b>!c!<"), "abc");
+  assert.equal(coverSpoilers("So >!she did it!< and >!cut off he"), "So [spoiler] and [spoiler]");
 });
 test("swearing and ordinary film talk go straight up", () => {
   for (const fine of [

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { splitSpoilers, withoutMarks } from "@/lib/spoilers";
 import { Spoiler } from "./spoiler";
 
-function Hidden({ children }: { children: string }) {
+export function Hidden({ children }: { children: string }) {
   const [open, setOpen] = useState(false);
   if (open) return <span className="hidden-bit" data-open="true">{children}</span>;
   return (

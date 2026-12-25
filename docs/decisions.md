@@ -218,6 +218,12 @@ Still to do before a public launch:
 - **Right after marking a film or episode as seen**, a box on the spot leads to its room, or says how many more people are needed and offers to ask. Marking a whole season points at its last episode.
 - **"For what you've seen"** at the top of Rooms, and first in the row on the home page: open rooms, then the ones closest to opening. Rooms you've already asked for stay in their own list.
 
+## Hidden words in chat
+
+- **Same marks as reviews:** select words, press the crossed-out eye, and they're blurred until tapped. It matters most in episode rooms, when talk drifts to later ones.
+- Quotes, reply previews and the bell show "[spoiler]" instead of the words. The word filter reads what's under the blur, and so do moderators.
+- The button takes the poll button's place once there's something typed, so the box stays wide on a phone.
+
 ## Fixing your own messages
 
 - **Edit:** for 15 minutes, from the message's menu or by pressing the up arrow in an empty box. It says "edited" next to the time. Polls can't be edited, because people have already voted on the words.
