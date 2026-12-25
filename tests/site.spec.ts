@@ -1289,6 +1289,47 @@ test("a room night: plan it, others join, and the room opens for it", async ({ p
   await expect(page.locator(".night:visible")).toContainText("On now");
 });
 
+test("a room opens where you left off", async ({ page }) => {
+  const admin = database(), film = 500_000_000 + Math.floor(Math.random() * 400_000_000), username = unique();
+  const { data } = await admin.auth.admin.createUser({ email: `${username}@example.com`, email_confirm: true, user_metadata: { username, adult_confirmed: true } });
+  const spot = { p_type: "movie", p_tmdb_id: film, p_season: null, p_episode: null };
+  await admin.rpc("mark_seen", { p_user: data.user!.id, p_type: "movie", p_tmdb_id: film, p_name: `Night Bus ${film}`, p_poster: null, p_year: 2026, p_season: null, p_episodes: null });
+  await admin.rpc("ask_for_room", { p_user: data.user!.id, ...spot });
+  const { data: r } = await admin.from("rooms").select("id, titles!inner(tmdb_id)").eq("titles.tmdb_id", film).single();
+  sql(`update public.rooms set status = 'open', opened_at = now() where id = ${r!.id};`);
+  const say = (from: number, to: number) => sql(`insert into public.messages (room_id, user_id, body) select ${r!.id}, '${data.user!.id}', 'line ' || n || ' of the night' from generate_series(${from}, ${to}) n;`);
+  say(1, 3);
+  await join(page, `/join?next=/room/${r!.id}`);
+  await page.getByRole("button", { name: "Spoil it, let me in" }).click();
+  const line = page.getByText("New since you were here"), card = page.locator(".room-card:visible", { hasText: `Night Bus ${film}` }).first();
+  await expect(page.locator(".msg:visible")).toHaveCount(3);
+  await expect(line).toHaveCount(0); // a first visit has nothing to catch up on
+  await expect.poll(async () => (await admin.from("room_reads").select("last_id").eq("room_id", r!.id)).data?.length).toBe(1);
+  await page.goto("/rooms");
+  await expect(card).toContainText("You're all caught up");
+  say(4, 33);
+  await page.goto("/rooms");
+  await expect(card).toContainText("30 new");
+  await passesRules(page);
+  await card.click();
+  await expect(line).toBeInViewport();
+  await expect(page.locator(".msg:visible", { hasText: "line 4 of" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "30 new messages" })).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("button", { name: "30 new messages" }).click();
+  await expect(page.locator(".msg:visible").last()).toBeInViewport();
+  await expect(async () => { await page.goto("/rooms"); await expect(card).toContainText("all caught up", { timeout: 500 }); }).toPass({ timeout: 10_000 });
+
+  // More than a page behind
+  say(34, 160);
+  await page.goto(`/room/${r!.id}`);
+  await page.getByRole("button", { name: "Go to where you left off" }).click();
+  await expect(page.locator(".msg:visible", { hasText: "line 34 of" })).toBeInViewport();
+  await expect(line).toHaveCount(1);
+  await page.locator(".log:visible").press("Home");
+  await expect(page.getByRole("button", { name: "Earlier messages" }).or(page.locator(".msg:visible", { hasText: "line 1 of" })).first()).toBeVisible();
+});
+
 test("highlights: a quiet room's best-liked messages, covered if you haven't seen it", async ({ page }) => {
   const admin = database(), film = 500_000_000 + Math.floor(Math.random() * 400_000_000);
   const people = await Promise.all([1, 2, 3].map(async () => {

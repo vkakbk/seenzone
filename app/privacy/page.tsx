@@ -19,7 +19,7 @@ export default function Privacy() {
         <div><dt>Notifications</dt><dd>When someone replies to you or mentions you, follows you, asks to pick together, plans a night for a room you asked for, or a moderator decides on something you made, we note it and whether you&apos;ve looked at it.</dd></div>
         <div><dt>Moderation</dt><dd>Any strikes, mutes and bans, with the reason and a copy of what was posted.</dd></div>
         <div><dt>Sign-ins</dt><dd>The internet address and browser used for each sign-in, to keep accounts secure.</dd></div>
-        <div><dt>Being in a room</dt><dd>While you have a room open we note that you&apos;re there, so we can show how many people are. The note is cleared after about ten minutes, the next time anyone opens a room.</dd></div>
+        <div><dt>Being in a room</dt><dd>While you have a room open we note that you&apos;re there, so we can show how many people are. The note is cleared after about ten minutes, the next time anyone opens a room. We also note the last message you read in each room and when, so it can open where you left off. Nobody else can see that.</dd></div>
         <div><dt>Recent activity</dt><dd>A short record of when you post, vote or report, used to stop spam. Entries over a day old are cleared the next time you do one of those things.</dd></div>
       </dl>
 

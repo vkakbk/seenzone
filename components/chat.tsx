@@ -59,7 +59,8 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const [list, setList] = useState<Message[]>(() => initial.toReversed());
   const [more, setMore] = useState(initial.length === PAGE);
   const [live, setLive] = useState<"starting" | "yes" | "no">("starting");
-  const [unread, setUnread] = useState(0);
+  const [unread, setUnread] = useState(first.unread);
+  const [since, setSince] = useState(first.last_read); // the last message read before this visit
   const [menu, setMenu] = useState<number | null>(null);
   const [hiddenNames, setHiddenNames] = useState(first.blocked); // the same list as below, for drawing
   const [reporting, setReporting] = useState(false);
@@ -80,9 +81,11 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const keep = useRef<number | null>(null); // distance from the bottom to hold while older messages load
   const hidden = useRef(new Set(first.blocked));
   const lastSent = useRef(0);
-  const newest = useRef(0);
+  const newest = useRef(0), firstId = useRef(0);
   const gone = useRef(new Set<number>());
   const arrived = useRef(new Map<number, number>()); // when each live message came in
+  const marked = useRef(first.last_read ?? 0); // how far they've read, as far as the server knows
+  const placed = useRef(false); // whether the room has been scrolled to where they left off
   const touched = useRef(new Map<number, number>()); // when each message's votes or reactions last changed
   const draft = useRef(""); // what was half typed when they started fixing another message
   const box = useRef<HTMLTextAreaElement>(null);
@@ -108,6 +111,15 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     update(id, () => ({ body, held, edited: true }));
     setList((old) => old.map((m) => (m.reply_to === id && m.reply_body ? { ...m, reply_body: body.slice(0, 140) } : m)));
   }, [update]);
+
+  /** Notes how far they've read, once the newest message is really on their screen. */
+  const markRead = useCallback(() => {
+    const id = newest.current;
+    if (!db.current || !placed.current || !atEnd.current || id <= marked.current || document.visibilityState !== "visible") return;
+    const before = marked.current;
+    marked.current = id;
+    void db.current.rpc("read_room", { p_room: room, p_last: id }).then(({ error: failed }) => { if (failed) marked.current = before; }); // tried again with the next check
+  }, [room]);
 
   const catchUp = useCallback(async () => {
     const client = db.current;
@@ -159,23 +171,29 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
           if (ended) return;
           setLive(status === "SUBSCRIBED" ? "yes" : "no");
           if (status !== "SUBSCRIBED") return;
-          void catchUp(); // anything said while we were away
+          void catchUp().then(markRead); // anything said while we were away
           void client.rpc("room_names", { p_room: room }).then(({ data }) => { if (data && !ended) setNames(data as string[]); });
         });
     };
     void start();
     // A safety net, in case a live message goes missing.
-    const again = () => { if (document.visibilityState === "visible") void catchUp(); };
+    const again = () => { if (document.visibilityState === "visible") void catchUp().then(markRead); };
+    const looked = () => {
+      if (document.visibilityState !== "visible") { if (atEnd.current) setSince(marked.current); return; } // looking away: what comes next is new
+      if (atEnd.current) placed.current = false; // back: start from the first new one
+      again();
+    };
     const timer = setInterval(again, 30_000);
-    document.addEventListener("visibilitychange", again);
+    document.addEventListener("visibilitychange", looked);
     return () => {
       ended = true;
       clearTimeout(retry); clearInterval(timer);
-      document.removeEventListener("visibilitychange", again);
+      document.removeEventListener("visibilitychange", looked);
+      if (atEnd.current) { setSince(marked.current); placed.current = false; } // this page is sometimes kept, and shown again later
       void db.current?.removeAllChannels();
       db.current = null;
     };
-  }, [add, catchUp, drop, me.username, reword, room, update]);
+  }, [add, catchUp, drop, markRead, me.username, reword, room, update]);
 
   useLayoutEffect(() => {
     document.body.classList.add("in-room");
@@ -184,26 +202,50 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
 
   useLayoutEffect(() => {
     newest.current = list.at(-1)?.id ?? 0;
-    const el = log.current!;
-    if (keep.current !== null) { el.scrollTop = el.scrollHeight - keep.current; keep.current = null; }
+    firstId.current = list[0]?.id ?? 0;
+    const el = log.current!, line = el.querySelector<HTMLElement>("[data-new]");
+    if (!placed.current) {
+      if (line) el.scrollTop = line.dataset.new === "0" ? 0 : line.offsetTop - 12; else el.scrollTop = el.scrollHeight;
+      atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+      placed.current = here; // the days are only written in once the browser is here, and they take up room
+      const missed = line ? list.length - Number(line.dataset.new) : 0;
+      requestAnimationFrame(() => setUnread((n) => (atEnd.current ? 0 : Math.max(n, missed))));
+    } else if (keep.current !== null) { el.scrollTop = el.scrollHeight - keep.current; keep.current = null; }
     else if (atEnd.current) el.scrollTop = el.scrollHeight;
-  }, [list, here]);
+    const timer = setTimeout(markRead, 400); // a busy room is noted once, not once a message
+    return () => clearTimeout(timer);
+  }, [list, here, markRead]);
+  // Stays at the newest message when the box below grows, the phone turns or its keyboard opens.
+  useEffect(() => {
+    const el = log.current!;
+    const watch = new ResizeObserver(() => { if (placed.current && atEnd.current) el.scrollTop = el.scrollHeight; });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
 
   const toEnd = () => { const el = log.current!; atEnd.current = true; el.scrollTop = el.scrollHeight; setUnread(0); };
+
+  /** Loads back to where they left off, when that's more than a page ago. */
+  const toWhereILeftOff = async () => {
+    for (let i = 0; i < 10 && firstId.current > since!; i++) if (!(await older())) break;
+    setTimeout(() => log.current?.querySelector("[data-new]")?.scrollIntoView({ block: "start" }));
+  };
 
   const older = async () => {
     // Pressed before the chat has finished connecting: give it a moment.
     for (let i = 0; !db.current && i < 50; i++) await new Promise((done) => setTimeout(done, 100));
     const client = db.current;
-    if (!client) return setError(OOPS);
+    if (!client) { setError(OOPS); return false; }
     setError("");
-    const { data, error: failed } = await client.rpc("list_messages", { p_room: room, p_before: list[0]?.id ?? null });
-    if (failed) return setError(OOPS);
+    const { data, error: failed } = await client.rpc("list_messages", { p_room: room, p_before: firstId.current || null });
+    if (failed) { setError(OOPS); return false; }
     const page = (data as Message[]).toReversed();
     const el = log.current!;
     keep.current = el.scrollHeight - el.scrollTop;
     setMore(page.length === PAGE);
+    firstId.current = page[0]?.id ?? firstId.current;
     setList((old) => merge(old, page, true));
+    return page.length === PAGE;
   };
 
   const send = async (question?: string, poll?: string[]) => {
@@ -281,6 +323,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     setTimeout(() => { el.focus(); el.setSelectionRange(before.length, before.length); });
   };
   const plain = (body: string) => splitMentions(body, known).map((p, i) => (p.name ? <Link key={i} href={`/user/${p.name}`} className="mention" data-me={p.name === me.username}>{p.text}</Link> : p.text));
+  const firstNew = since === null ? -1 : list.findIndex((m) => m.id > since && m.username !== me.username);
   const words = (body: string) => splitSpoilers(body).map((p, i) => (p.spoiler ? <Hidden key={i}>{p.text}</Hidden> : <Fragment key={i}>{plain(p.text)}</Fragment>));
   /** Covers the words they've selected, as in reviews. */
   const hide = () => {
@@ -306,17 +349,19 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
           const el = e.currentTarget;
           atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
           if (atEnd.current && unread) setUnread(0);
+          if (atEnd.current) markRead();
         }}>
-          {more && <div className="centre"><button type="button" className="button quiet" onClick={older}>Earlier messages</button></div>}
+          {more && <div className="centre">{firstNew === 0 && list[0].id > since! ? <button type="button" className="button quiet" onClick={toWhereILeftOff}>Go to where you left off</button> : <button type="button" className="button quiet" onClick={older}>Earlier messages</button>}</div>}
           {!list.length && <div className="centre">Nobody has said anything yet. Go first.</div>}
           {list.map((m, i) => {
             const before = list[i - 1];
             const mine = m.username === me.username;
             const newDay = here && (!before || localDay(before.created_at) !== localDay(m.created_at));
-            const follows = !newDay && before?.username === m.username && Date.parse(m.created_at) - Date.parse(before.created_at) < 300_000;
+            const follows = !newDay && i !== firstNew && before?.username === m.username && Date.parse(m.created_at) - Date.parse(before.created_at) < 300_000;
             return (
               <Fragment key={m.id}>
                 {newDay && <div className="centre day">{localDay(m.created_at)}</div>}
+                {i === firstNew && <div className="new-line" data-new={i}><span>New since you were here</span></div>}
                 <div className="msg" data-mine={mine} data-follows={follows} data-id={m.id} tabIndex={-1}>
                   {!follows && !mine && <p className="by"><Link href={`/user/${m.username}`}><b>{m.username}</b></Link>{m.staff && <span className="mod">Moderator</span>}</p>}
                   <div className="line">

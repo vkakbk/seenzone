@@ -577,6 +577,8 @@ blockquote { margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; backgroun
 .log p { margin: 0; }
 .centre { text-align: center; color: var(--soft); padding: 8px 0; }
 .day { font-size: 15px; }
+.new-line { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--gold); font-size: 14px; font-weight: 700; }
+.new-line::before, .new-line::after { content: ""; flex: 1; height: 1px; background: currentColor; }
 .msg { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-start; }
 .msg[data-follows="true"] { margin-top: 4px; }
 .msg[data-mine="true"] { align-items: flex-end; }

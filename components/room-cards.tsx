@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { nights } from "@/lib/nights";
 import { placeName } from "@/lib/place";
-import { asksNeeded, filmRooms, myRooms, openRooms, type MyRoom, type OpenRoom } from "@/lib/rooms";
+import { asksNeeded, filmRooms, myRooms, openRooms, roomsBeen, type BeenRoom, type MyRoom, type OpenRoom } from "@/lib/rooms";
 import { trending, type Card } from "@/lib/tmdb";
 import { Nights } from "./nights";
 import { Poster } from "./poster";
@@ -15,6 +15,12 @@ const talking = (r: OpenRoom) => {
 };
 export const openCard = (r: OpenRoom): RoomCard => ({
   key: `room:${r.id}`, href: `/room/${r.id}`, name: placeName(r), poster: r.poster_path, state: "Open now", line: talking(r), open: true,
+});
+
+/** A room you've been in, and how much was said since. */
+export const beenCard = (r: BeenRoom): RoomCard => ({
+  key: `room:${r.id}`, href: `/room/${r.id}`, name: placeName(r), poster: r.poster_path, open: true,
+  state: r.unread ? `${r.unread > 99 ? "99+" : r.unread} new` : "Open now", line: r.unread ? "Since you were last here" : "You're all caught up",
 });
 
 /** A room for something you've seen. One that isn't open yet leads to the page where you can ask. */
@@ -56,10 +62,10 @@ export function RoomCards({ cards, shelf, label }: { cards: RoomCard[]; shelf?: 
 
 /** "People are talking", for the home page. */
 export async function RoomShelf() {
-  const [open, mine, planned] = await Promise.all([openRooms(), myRooms(), nights()]);
-  // What you've seen comes first, then whatever is busiest.
+  const [open, mine, planned, been] = await Promise.all([openRooms(), myRooms(), nights(), roomsBeen()]);
+  // Rooms with something new for you come first, then what you've seen, then whatever is busiest.
   const used = new Set<string>(), once = (c: RoomCard) => { const at = c.open ? c.href : `${c.name}`; return !used.has(at) && !!used.add(at); };
-  const cards = [...mine.slice(0, 4).map(seenCard), ...open.map(openCard), ...(await worldwide(open))].filter(once).slice(0, 10);
+  const cards = [...been.filter((r) => r.unread).slice(0, 4).map(beenCard), ...mine.slice(0, 4).map(seenCard), ...open.map(openCard), ...(await worldwide(open))].filter(once).slice(0, 10);
   if (!cards.length) return null;
   return (
     <section>

@@ -218,6 +218,14 @@ Still to do before a public launch:
 - **Right after marking a film or episode as seen**, a box on the spot leads to its room, or says how many more people are needed and offers to ask. Marking a whole season points at its last episode.
 - **"For what you've seen"** at the top of Rooms, and first in the row on the home page: open rooms, then the ones closest to opening. Rooms you've already asked for stay in their own list.
 
+## Where you left off
+
+- **A room opens at the first message you haven't read,** under a line that says "New since you were here". Your own messages never count as new, and on a first visit there's no line.
+- **"Your rooms"** at the top of Rooms lists the open rooms you've been in, with how many new messages each has, up to 99+. Those with something new also come first on the home page.
+- A message counts as read once the newest one is on your screen and the tab is in front. Looking away starts a new line.
+- More than 50 behind, a button goes back to where you left off, up to 500 messages.
+- Only you can see this. Nobody is told what somebody else has read.
+
 ## Hidden words in chat
 
 - **Same marks as reviews:** select words, press the crossed-out eye, and they're blurred until tapped. It matters most in episode rooms, when talk drifts to later ones.

@@ -3,12 +3,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Nights } from "@/components/nights";
-import { openCard, RoomCards, seenCard, worldwide } from "@/components/room-cards";
+import { beenCard, openCard, RoomCards, seenCard, worldwide } from "@/components/room-cards";
 import { Unblock } from "@/components/unblock";
 import { browseOnly } from "@/lib/env";
 import { nights } from "@/lib/nights";
 import { placeName } from "@/lib/place";
-import { myAsks, myBlocks, myRooms, openRooms, type Ask, type OpenRoom } from "@/lib/rooms";
+import { myAsks, myBlocks, myRooms, openRooms, roomsBeen, type Ask, type OpenRoom } from "@/lib/rooms";
 import { TmdbError } from "@/lib/tmdb";
 
 export const metadata: Metadata = { title: "Rooms" };
@@ -45,11 +45,13 @@ async function Worldwide({ open }: { open: OpenRoom[] }) {
 
 export default async function RoomsPage() {
   if (browseOnly()) redirect("/");
-  const [open, asks, blocks, mine, planned] = await Promise.all([openRooms(), myAsks(), myBlocks(), myRooms(), nights()]);
+  const [open, asks, blocks, seen, planned, been] = await Promise.all([openRooms(), myAsks(), myBlocks(), myRooms(), nights(), roomsBeen()]);
+  const mine = seen.filter((r) => !been.some((b) => b.id === r.id));
   return (
     <div className="wrap stack">
       <h1>Rooms</h1>
       {planned.length > 0 && <section><h2>Room nights</h2><p>A time to talk about something together. The room opens for it if enough people are coming.</p><Nights list={planned} named /></section>}
+      {been.length > 0 && <section><h2>Your rooms</h2><RoomCards cards={been.map(beenCard)} /></section>}
       {mine.length > 0 && <section><h2>For what you&apos;ve seen</h2><RoomCards cards={mine.map(seenCard)} /></section>}
       <section>
         <h2>Trending now</h2>
