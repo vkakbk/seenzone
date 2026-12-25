@@ -999,3 +999,99 @@ test("tonight: a few questions, then picks, starting with the want list", async 
   await page.goto("/browse?time=90");
   await expect(page.locator(".card:visible")).toHaveCount(1);
 });
+
+test("pick together: ask, agree, see what's on both lists, and stop", async ({ page, browser }) => {
+  const ann = await join(page, "/join?next=/movie/2");
+  const other = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+  const bob = await join(other, "/join?next=/movie/2");
+  const press = async (p: Page, name: string | RegExp) => {
+    const saved = p.waitForResponse((r) => r.request().method() === "POST");
+    await p.getByRole("button", { name }).first().click();
+    await (await saved).finished();
+  };
+  for (const p of [page, other]) await press(p, "Want to watch Monsoon Heist");
+  await page.goto(`/user/${bob.name}`);
+  await press(page, `Follow ${bob.name}`);
+  await page.goto(`/user/${bob.name}/together`);
+  await expect(page.getByText("doesn't follow you yet")).toBeVisible();
+  await other.goto(`/user/${ann.name}`);
+  await press(other, `Follow ${ann.name}`);
+  await page.goto(`/user/${bob.name}`);
+  await page.getByRole("link", { name: "Pick together" }).click();
+  await expect(page.getByRole("heading", { name: `Pick something with ${bob.name}` })).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("button", { name: `Ask ${bob.name}` }).click();
+  await expect(page.getByText(`It starts when ${bob.name} says yes`)).toBeVisible();
+
+  await other.goto("/notifications");
+  await other.getByRole("link", { name: new RegExp(`${ann.name} wants to pick something`) }).click();
+  await expect(other.getByRole("heading", { name: `Pick something with ${ann.name}` })).toBeVisible();
+  await passesRules(other);
+  await other.getByRole("button", { name: "Yes, let's pick" }).click();
+  await expect(other.getByRole("heading", { name: `You and ${ann.name} both want to watch` })).toBeVisible();
+  await expect(other.getByRole("link", { name: /Monsoon Heist/ })).toBeVisible();
+  await passesRules(other);
+  expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.goto("/movie/1");
+  await press(page, "Want to watch The Last Local Train");
+  await other.goto("/movie/1");
+  await press(other, "Want to watch The Last Local Train");
+  await page.goto("/following?show=together");
+  await expect(page.getByText("2 titles")).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("link", { name: `Open ${bob.name}` }).click();
+  await page.getByRole("link", { name: "Pick one for us" }).click();
+  const first = await page.locator(".tonight-pick h2").textContent();
+  await page.getByRole("link", { name: "Pick another" }).click();
+  await expect(page.locator(".tonight-pick h2")).not.toHaveText(first!);
+  await passesRules(page);
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Stop picking together" }).click();
+  await expect(page.getByRole("button", { name: `Ask ${bob.name}` })).toBeVisible();
+  await other.goto(`/user/${ann.name}/together`);
+  await expect(other.getByText("Monsoon Heist")).toHaveCount(0);
+});
+
+test("a poll in a room: ask, vote, change it, and only if you've seen it", async ({ page, browser }) => {
+  const admin = database();
+  const film = 500_000_000 + Math.floor(Math.random() * 400_000_000);
+  const { name } = await join(page, `/join?next=/movie/${film}`);
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(page.getByRole("button", { name: "✓ Seen" })).toBeVisible();
+  await admin.from("profiles").update({ role: "superadmin" }).eq("username", name);
+  await page.goto(`/movie/${film}`);
+  await page.getByRole("button", { name: "Open it now" }).click();
+  await page.getByRole("button", { name: "Start a poll" }).click();
+  await page.getByLabel("Ask the room").fill("Was the ending earned?");
+  await page.getByLabel("Choice 1").fill("Yes");
+  await page.getByLabel("Choice 2").fill("yes");
+  await expect(page.getByText("Two of those are the same.")).toBeVisible();
+  await page.getByLabel("Choice 2").fill("No");
+  await page.getByRole("button", { name: "Add a choice" }).click();
+  await page.getByLabel("Choice 3").fill("I need to see it again");
+  await passesRules(page);
+  await page.getByRole("button", { name: "Post poll" }).click();
+  await expect(page.locator(".poll:visible")).toContainText("Vote to see how it's going");
+
+  // Someone who hasn't seen it watches but can't vote
+  const other = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+  await join(other, `/join?next=${new URL(page.url()).pathname}`);
+  await other.getByRole("button", { name: "Spoil it, let me in" }).click();
+  await expect(other.locator(".poll:visible")).toContainText("Only people who've seen it can vote");
+  await expect(other.getByRole("button", { name: "Start a poll" })).toHaveCount(0);
+  await expect(async () => { await page.locator(".poll:visible").getByRole("button", { name: /^(No|I need)/ }).first().click(); await expect(other.locator(".poll:visible")).toContainText("100%", { timeout: 1500 }); }).toPass({ timeout: 15_000 });
+  const room = other.url();
+  await other.goto(`/movie/${film}`);
+  await other.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(other.getByRole("button", { name: "✓ Seen" })).toBeVisible();
+  await other.goto(room);
+  await other.locator(".poll:visible").getByRole("button", { name: "Yes" }).click();
+  await expect(page.locator(".poll:visible")).toContainText("2 votes");
+  await expect(other.locator(".poll:visible").getByRole("button", { name: /Yes/ })).toContainText("50%");
+  await page.locator(".poll:visible").getByRole("button", { name: /Yes/ }).click();
+  await expect(other.locator(".poll:visible").getByRole("button", { name: /Yes/ })).toContainText("100%");
+  await passesRules(page);
+  await passesRules(other);
+  expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

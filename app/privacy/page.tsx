@@ -15,8 +15,8 @@ export default function Privacy() {
       <dl className="rules">
         <div><dt>Your account</dt><dd>Your email address, your username, when you joined, when you confirmed you&apos;re 18 or older, and the invite you used, if any. There&apos;s no password.</dd></div>
         <div><dt>What you&apos;ve seen</dt><dd>The films and episodes you mark, when you marked them, the days you watched them, any star ratings you give, your favourites, what you want to watch, shows you&apos;ve stopped, and suggestions you&apos;ve turned down. If you bring in a file from another site, your browser reads it. We get only the titles, years, ratings and dates, and look the titles up on TMDB without your name.</dd></div>
-        <div><dt>What you write and do</dt><dd>Your reviews, votes, chat messages, replies and reactions, your lists, the people you follow, the rooms you ask for or enter, the people you block, and the reports and appeals you send.</dd></div>
-        <div><dt>Notifications</dt><dd>When someone replies to you, follows you, or a moderator decides on something you made, we note it and whether you&apos;ve looked at it.</dd></div>
+        <div><dt>What you write and do</dt><dd>Your reviews, votes, chat messages, replies, reactions and poll votes, your lists, the people you follow, who you pick films with, the rooms you ask for or enter, the people you block, and the reports and appeals you send.</dd></div>
+        <div><dt>Notifications</dt><dd>When someone replies to you, follows you, asks to pick together, or a moderator decides on something you made, we note it and whether you&apos;ve looked at it.</dd></div>
         <div><dt>Moderation</dt><dd>Any strikes, mutes and bans, with the reason and a copy of what was posted.</dd></div>
         <div><dt>Sign-ins</dt><dd>The internet address and browser used for each sign-in, to keep accounts secure.</dd></div>
         <div><dt>Being in a room</dt><dd>While you have a room open we note that you&apos;re there, so we can show how many people are. The note is cleared after about ten minutes, the next time anyone opens a room.</dd></div>
@@ -26,8 +26,9 @@ export default function Privacy() {
       <h2 className="small">Who can see it</h2>
       <ul className="ladder">
         <li><b>Anyone:</b> your profile page, with your username, colour or picture, when you joined, your favourites, your reviews with the star rating you gave, and any lists you make public. If you turn it on in your account, also what you&apos;ve seen and all your ratings. That&apos;s off unless you choose it.</li>
-        <li><b>Signed-in members:</b> your messages in the rooms. Reactions show as numbers, not names, and so does how many people are in a room.</li>
+        <li><b>Signed-in members:</b> your messages in the rooms. Reactions and poll votes show as numbers, not names, and so does how many people are in a room.</li>
         <li><b>People who follow you:</b> your new reviews, favourites and public lists, gathered on their Following page. Nothing that isn&apos;t already on your profile.</li>
+        <li><b>A friend you agree to pick with:</b> the titles that are on both your want lists, and nothing else from yours. You both have to say yes, and either of you can stop it.</li>
         <li><b>Moderators:</b> your recent reviews and messages, public lists that are reported or held, including held and removed ones, plus your strikes, mutes, bans and appeals. The moderator pages don&apos;t show your email address.</li>
         <li><b>Only you, on the site:</b> your notifications, what you want to watch, shows you&apos;ve stopped, your suggestions, how you voted, your private lists, your year in review, who you follow, who follows you, and who you&apos;ve blocked. When you follow someone, they&apos;re told it&apos;s you.</li>
       </ul>
@@ -46,7 +47,7 @@ export default function Privacy() {
 
       <h2 className="small">How long we keep it</h2>
       <p>We keep your account and what you post until you delete them. If you delete a single review, it disappears from the site at once, but a copy stays in the database until you delete your account.</p>
-      <p>Deleting your account removes your email address, username, sign-ins, profile, lists, ratings, reviews, votes, messages, reactions, follows, blocks and appeals straight away. Four things stay:</p>
+      <p>Deleting your account removes your email address, username, sign-ins, profile, lists, ratings, reviews, votes, messages, reactions, poll votes, follows, blocks and appeals straight away. Four things stay:</p>
       <ul className="ladder">
         <li>An empty account under a random name, with any strikes, bans and mutes it had, but not the copies of what you posted.</li>
         <li>Reports you sent, without what you wrote in them.</li>

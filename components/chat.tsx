@@ -3,9 +3,11 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { blockAuthor, chatAccess, modMessage, postMessage, react, reportMessage } from "@/app/room-actions";
+import { blockAuthor, chatAccess, modMessage, postMessage, react, reportMessage, votePoll } from "@/app/room-actions";
 import type { Message, RoomInfo } from "@/lib/rooms";
 import { bellChanged } from "./bell";
+import { Icon } from "./icon";
+import { Poll, PollForm } from "./poll";
 import { localDay, useHere, When } from "./when";
 
 const PAGE = 50;
@@ -57,6 +59,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const [reporting, setReporting] = useState(false);
   const [answering, setAnswering] = useState<Message | null>(null);
   const [text, setText] = useState("");
+  const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -112,6 +115,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         })
         .on("broadcast", { event: "remove" }, ({ payload }) => { gone.current.add(payload.id); setList((old) => old.filter((m) => m.id !== payload.id).map((m) => (m.reply_to === payload.id ? { ...m, reply_name: null, reply_body: null } : m))); })
         .on("broadcast", { event: "reaction" }, ({ payload }) => setList((old) => old.map((m) => (m.id === payload.id ? { ...m, reactions: payload.reactions } : m))))
+        .on("broadcast", { event: "poll" }, ({ payload }) => setList((old) => old.map((m) => (m.id === payload.id ? { ...m, votes: payload.votes } : m))))
         .on("broadcast", { event: "people" }, ({ payload }) => setInfo((old) => ({ ...old, people_here: payload.n })))
         .on("broadcast", { event: "room" }, () => void catchUp())
         .subscribe((status) => {
@@ -163,21 +167,22 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     setList((old) => merge(old, page, true));
   };
 
-  const send = async () => {
-    const body = text.trim();
+  const send = async (question?: string, poll?: string[]) => {
+    const body = question ?? text.trim();
+    const to = poll ? null : answering;
     if (!body || sending) return;
     setSending(true); setError(""); setNote("");
     // The normal two-second gap is waited out quietly. Longer slow modes explain themselves.
     const gap = info.slow_seconds <= 2 ? lastSent.current + info.slow_seconds * 1000 + 50 - Date.now() : 0;
     if (gap > 0) await new Promise((done) => setTimeout(done, gap));
-    const r = await postMessage(room, body, answering?.id ?? null).catch(() => ({ error: "That didn't send. Check your connection and try again." }) as Awaited<ReturnType<typeof postMessage>>);
+    const r = await postMessage(room, body, to?.id ?? null, poll ?? null).catch(() => ({ error: "That didn't send. Check your connection and try again." }) as Awaited<ReturnType<typeof postMessage>>);
     setSending(false);
-    if (r.error) { if (answering && r.error.includes("has gone")) setAnswering(null); return setError(r.error); } // what they typed stays put
+    if (r.error) { if (to && r.error.includes("has gone")) setAnswering(null); return setError(r.error); } // what they typed stays put
     lastSent.current = Date.now();
-    setText("");
+    if (poll) setAsking(false); else setText("");
     atEnd.current = true;
-    add({ id: r.id!, username: me.username, staff: me.staff, body, held: r.held, mine: true, created_at: r.created_at!, reply_to: answering?.id, reply_name: answering?.username, reply_body: answering?.body.slice(0, 140) });
-    setAnswering(null);
+    add({ id: r.id!, username: me.username, staff: me.staff, body, held: r.held, mine: true, created_at: r.created_at!, reply_to: to?.id, reply_name: to?.username, reply_body: to?.body.slice(0, 140), poll, votes: poll?.map(() => 0) });
+    if (!poll) setAnswering(null);
   };
 
   const run = async (act: Promise<{ error?: string }>, done: string, then?: () => void) => {
@@ -194,6 +199,12 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     if (r.error) return setError(r.error);
     const mine = (had: string[] = []) => (on ? [...new Set([...had, emoji])] : had.filter((e) => e !== emoji));
     setList((old) => old.map((o) => (o.id === m.id ? { ...o, reactions: r.reactions, my_reactions: mine(o.my_reactions) } : o)));
+  };
+  const vote = async (m: Message, choice: number) => {
+    setError("");
+    const r = await votePoll(m.id, choice).catch(() => ({ error: OOPS }) as Awaited<ReturnType<typeof votePoll>>);
+    if (r.error) return setError(r.error);
+    setList((old) => old.map((o) => (o.id === m.id ? { ...o, votes: r.votes, my_vote: choice } : o)));
   };
   const answer = (m: Message) => { setAnswering(m); setMenu(null); box.current?.focus(); };
   const show = (id: number) => {
@@ -230,11 +241,12 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
                 <div className="msg" data-mine={mine} data-follows={follows} data-id={m.id} tabIndex={-1}>
                   {!follows && !mine && <p className="by"><Link href={`/user/${m.username}`}><b>{m.username}</b></Link>{m.staff && <span className="mod">Moderator</span>}</p>}
                   <div className="line">
-                    <div className="bubble">
+                    <div className="bubble" data-poll={!!m.poll}>
                       {m.reply_to && (m.reply_name && m.reply_body && !hiddenNames.includes(m.reply_name)
                         ? <button type="button" className="quote" onClick={() => show(m.reply_to!)}><b><span className="sr">In reply to </span>{m.reply_name}<span className="sr">: </span></b><span>{m.reply_body}</span></button>
                         : <span className="quote">A message that isn&apos;t here any more</span>)}
                       <p>{m.body}<span className="at"> <When at={m.created_at} only="time" /></span></p>
+                      {m.poll && <Poll m={m} seen={info.seen} stopped={!!why} vote={(choice) => void vote(m, choice)} />}
                     </div>
                     {!m.held && <button type="button" className="dots" aria-label={mine ? "Options for your message" : `Options for ${m.username}'s message`} aria-expanded={menu === m.id} onClick={() => { setReporting(false); setMenu(menu === m.id ? null : m.id); }}>⋯</button>}
                   </div>
@@ -276,17 +288,18 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       <div className="composer">
         <p role="status" className="hint">{live === "no" ? "Reconnecting. New messages will show up when you're back." : note}</p>
         <p role="alert" className="error">{error}</p>
-        {why ? <p className="closed-note">{why}</p> : (
+        {why ? <p className="closed-note">{why}</p> : asking ? <PollForm busy={sending} post={(q, c) => void send(q, c)} cancel={() => { setAsking(false); setError(""); }} /> : (
           <>
           {answering && <div className="answering"><p><b>Replying to {answering.username === me.username ? "yourself" : answering.username}</b><span>{answering.body}</span></p><button type="button" className="dots" aria-label="Cancel reply" onClick={() => { setAnswering(null); box.current?.focus(); }}>×</button></div>}
           <form className="row" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+            {info.seen && <button type="button" className="button quiet poll-start" aria-label="Start a poll" title="Start a poll" onClick={() => { setAsking(true); setAnswering(null); setError(""); setNote(""); }}><Icon name="poll" /></button>}
             <textarea ref={box} aria-label="Your message" placeholder="Say something" rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") setAnswering(null); if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
             <button className="button" disabled={sending || !text.trim()}>Send</button>
           </form>
           </>
         )}
-        {!why && (info.slow_seconds > 2 || text.length > 400) && (
+        {!why && !asking && (info.slow_seconds > 2 || text.length > 400) && (
           <p className="hint">{[info.slow_seconds > 2 && `Slow mode: one message every ${info.slow_seconds} seconds.`, text.length > 400 && `${500 - text.length} characters left.`].filter(Boolean).join(" ")}</p>
         )}
       </div>

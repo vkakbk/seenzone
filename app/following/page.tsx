@@ -9,7 +9,7 @@ import { FollowButton } from "@/components/follow-button";
 import { StepPager } from "@/components/grid";
 import { browseOnly } from "@/lib/env";
 import { parsePage } from "@/lib/filters";
-import { myFeed, myPeople } from "@/lib/follows";
+import { myFeed, myMatches, myPeople } from "@/lib/follows";
 import { profile } from "@/lib/profiles";
 import { getViewer } from "@/lib/supabase";
 
@@ -20,10 +20,10 @@ export default async function FollowingPage({ searchParams }: PageProps<"/follow
   if (browseOnly()) redirect("/");
   if (!(await getViewer())) redirect("/signin?next=/following");
   const query = await searchParams;
-  const page = parsePage(query), show = query.show === "people" || query.show === "followers" ? query.show : "";
+  const page = parsePage(query), show = ["people", "followers", "together"].includes(String(query.show)) ? query.show : "";
   const find = String(query.find ?? "").trim().toLowerCase().replace(/^@/, "").slice(0, 20);
   if (/^[a-z0-9_]{3,20}$/.test(find) && (await profile(find))) redirect(`/user/${find}`);
-  const [people, followers, feed] = await Promise.all([myPeople(false), myPeople(true), show ? [] : myFeed(SIZE + 1, (page - 1) * SIZE)]);
+  const [people, followers, matches, feed] = await Promise.all([myPeople(false), myPeople(true), myMatches(), show ? [] : myFeed(SIZE + 1, (page - 1) * SIZE)]);
   const list = show === "people" ? people : followers;
   return (
     <div className="wrap">
@@ -36,12 +36,28 @@ export default async function FollowingPage({ searchParams }: PageProps<"/follow
         <Link href="/following" aria-current={show ? undefined : "page"}>Latest</Link>
         <Link href="/following?show=people" aria-current={show === "people" ? "page" : undefined}>You follow {people.length}</Link>
         <Link href="/following?show=followers" aria-current={show === "followers" ? "page" : undefined}>Follow you {followers.length}</Link>
+        <Link href="/following?show=together" aria-current={show === "together" ? "page" : undefined}>Pick together{matches.length ? ` ${matches.length}` : ""}</Link>
       </nav>
       {!show ? (
         <>
           {feed.length ? <Feed items={feed.slice(0, SIZE)} />
             : <p>{page > 1 ? "That's everything." : people.length ? "Nothing from them yet. Their new reviews, favourites and public lists show up here." : "You don't follow anyone yet. Open someone's profile from a review, and press Follow."}</p>}
           <StepPager page={page} more={feed.length > SIZE} href={(p) => `/following?page=${p}`} />
+        </>
+      ) : show === "together" ? (
+        <>
+          <p>Choose something to watch with a friend, from what&apos;s on both your want lists.{!matches.length && " Open the profile of someone you follow who follows you back, and press Pick together."}</p>
+          {matches.length > 0 && (
+            <ul className="plain-list">
+              {matches.map((m) => (
+                <li key={m.username}>
+                  <Link className="by-line" href={`/user/${m.username}`}><Avatar name={m.username} colour={m.colour} picture={m.picture} /><b>{m.username}</b></Link>
+                  <span className="row"><span className="soft">{m.state === "asked" ? "Waiting for them" : m.state === "asks_me" ? "Asked you" : m.titles === 1 ? "1 title" : `${m.titles} titles`}</span>
+                    <Link className={m.state === "asks_me" ? "button" : "button quiet"} href={`/user/${m.username}/together`}>{m.state === "asks_me" ? "Answer" : "Open"}<span className="sr"> {m.username}</span></Link></span>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       ) : list.length ? (
         <ul className="plain-list">

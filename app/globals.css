@@ -530,6 +530,20 @@ button.quote:hover { background: rgb(11 14 26 / .5); }
 .pick { display: flex; flex-wrap: wrap; gap: 4px; }
 .pick button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; font-size: 24px; line-height: 1; cursor: pointer; }
 .pick button:hover, .pick button[aria-pressed="true"] { background: var(--field); }
+/* A poll keeps the dark bubble even when it's yours, so its bars stay readable */
+.msg .bubble[data-poll="true"] { width: min(380px, 78vw); background: var(--field); color: var(--ink); }
+.poll ul { display: grid; gap: 6px; margin: 10px 0 8px; padding: 0; list-style: none; }
+.poll button, .poll .choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(rgb(255 217 26 / .2), rgb(255 217 26 / .2)) 0 0 / 0 100% no-repeat, var(--deep); color: var(--ink); font: inherit; text-align: left; white-space: normal; transition: background-size .3s, border-color .15s; }
+.poll button b, .poll .choice b { flex: none; white-space: nowrap; }
+.poll button { cursor: pointer; }
+.poll button:hover, .poll [aria-pressed="true"], .poll [data-mine="true"] { border-color: var(--pop); }
+.poll .icon { vertical-align: -3px; color: var(--pop); }
+.log .poll-foot { font-size: 14px; color: var(--soft); }
+.composer .poll-start { flex: none; padding: 0 14px; }
+.composer .poll-form { display: block; max-height: 60dvh; margin: 0; padding: 14px; overflow-y: auto; border-radius: 12px; background: var(--deep); }
+.poll-form label { display: block; font-weight: 700; }
+.poll-form input { display: block; width: 100%; min-height: 46px; margin: 4px 0 10px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: #fff; font: inherit; }
+.poll-form .hint { margin: 10px 0 0; }
 .answering { display: flex; align-items: center; gap: 10px; padding: 6px 0 6px 14px; border-left: 3px solid var(--pop); }
 .answering p { flex: 1; margin: 0; font-size: 15px; line-height: 1.35; }
 .answering p span { display: block; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

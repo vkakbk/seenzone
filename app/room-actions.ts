@@ -17,6 +17,9 @@ const MESSAGES: Record<string, string> = {
   room_closed: "This room isn't taking messages right now.",
   muted: "A moderator has muted you for now. You can still read.",
   no_links_yet: "New accounts can't post links for the first day.",
+  not_seen_poll: "Polls are for people who've seen it. Mark it as seen first.",
+  bad_poll: "A poll needs a question and 2 to 4 different choices.",
+  poll_over: "That poll has closed.",
   reply_gone: "The message you're replying to has gone. Send it without the reply?",
   slow_mode: "Slow mode is on. Wait a few seconds between messages.",
   own_message: "You can't do that to your own message.",
@@ -80,14 +83,19 @@ export async function acceptWarning(room: number): Promise<Result> {
   return {};
 }
 
-export async function postMessage(room: number, body: string, replyTo: number | null = null): Promise<Result & { id?: number; held?: boolean; created_at?: string }> {
+export async function postMessage(room: number, body: string, replyTo: number | null = null, poll: string[] | null = null): Promise<Result & { id?: number; held?: boolean; created_at?: string }> {
   const viewer = await getViewer();
   if (!viewer) return { error: SIGN_IN };
   const text = String(body ?? "").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   if (replyTo !== null && !whole(replyTo, 1)) return { error: FAILED };
   if (!whole(room, 1) || !text) return { error: "Write something first." };
+  if (poll !== null) {
+    if (!Array.isArray(poll) || poll.length > 4) return { error: MESSAGES.bad_poll };
+    poll = poll.map((c) => String(c ?? "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    if (poll.length < 2 || poll.some((c) => c.length > 80) || text.length > 200) return { error: MESSAGES.bad_poll };
+  }
   if (text.length > 500) return { error: "That's over 500 characters. Split it in two." };
-  const { data, error } = await adminClient().rpc("post_message", { p_user: viewer.id, p_room: room, p_body: text, p_hold_reason: holdReason(text), p_reply_to: replyTo }).single();
+  const { data, error } = await adminClient().rpc("post_message", { p_user: viewer.id, p_room: room, p_body: text, p_hold_reason: holdReason([text, ...(poll ?? [])].join("\n")), p_reply_to: replyTo, p_poll: poll }).single();
   return error ? explain(error, "post_message") : (data as { id: number; held: boolean; created_at: string });
 }
 
@@ -97,6 +105,14 @@ export async function react(message: number, emoji: string, on: boolean): Promis
   if (!whole(message, 1)) return { error: FAILED };
   const { data, error } = await adminClient().rpc("react", { p_user: viewer.id, p_message: message, p_emoji: String(emoji), p_on: on === true });
   return error ? explain(error, "react") : { reactions: data as Record<string, number> };
+}
+
+export async function votePoll(message: number, choice: number): Promise<Result & { votes?: number[] }> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  if (!whole(message, 1) || !small(choice, 1)) return { error: FAILED };
+  const { data, error } = await adminClient().rpc("vote_in_poll", { p_user: viewer.id, p_message: message, p_choice: choice });
+  return error ? explain(error, "vote_in_poll") : { votes: data as number[] };
 }
 
 export async function reportMessage(message: number, reason: string): Promise<Result> {

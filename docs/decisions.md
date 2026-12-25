@@ -194,6 +194,22 @@ Still to do before a public launch:
 - **Streaming on, length, and hide what I've seen.** They're off with "In cinemas in", because a film in cinemas isn't streaming.
 - **Hiding** joins three of TMDB's pages into one, so a page doesn't come out nearly empty.
 
+## Pick together
+
+- **Both must follow each other, and both must say yes.** Want lists are private, so nothing is shared by default.
+- **Only the overlap shows.** Neither person sees the rest of the other's list, not even how long it is.
+- **Saying no is silent**, and so is stopping. Being asked again after a no doesn't ring a second time.
+- Unfollowing, removing a follower, blocking and deleting an account all end it. This hangs off the follow itself being removed, so no path can miss it.
+- "Pick another" goes through every title once before it repeats, and both people see the same order.
+
+## Polls in rooms
+
+- **A poll is a chat message with 2 to 4 choices.** So holding, reporting, removing, blocking, replying and account deletion all work the way they do for messages. Moderators see the choices as well as the question.
+- **Only people who've marked it as seen** can start one or vote. People who came in past the spoiler warning can watch the result.
+- One vote each, changeable, open for a day. Five polls an hour each.
+- **How it's going is hidden until you vote**, so early votes don't sway later ones.
+- Votes are counted without names, to everyone including moderators.
+
 ## Following
 
 - **What you see** is what's already on someone's profile: new reviews, favourites and public lists. What they've marked as seen isn't in it, even if they show that on their profile, because a busy week would bury everything else.

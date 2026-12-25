@@ -6,6 +6,7 @@ const MESSAGES: Record<string, string> = {
   blocked: "You can't do that while you're banned.",
   cant_follow: "You can't follow this person.",
   follow_full: "You follow 1,000 people already. Stop following someone first.",
+  not_mutual: "You both need to follow each other first.",
   too_fast: "You're going a bit fast. Take a break and try again later.",
   not_found: "That person isn't here any more. Refresh the page.",
 };
@@ -28,4 +29,12 @@ export async function dropFollower(username: string): Promise<Result> {
 }
 export async function blockPerson(username: string): Promise<Result> {
   return finish((await (await userClient()).rpc("block_person", { p_username: String(username) })).error, "block_person");
+}
+export async function askMatch(username: string): Promise<Result> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Your sign-in has expired. Sign in again to do that." };
+  return finish((await adminClient().rpc("ask_match", { p_user: viewer.id, p_username: String(username) })).error, "ask_match");
+}
+export async function endMatch(username: string): Promise<Result> {
+  return finish((await (await userClient()).rpc("end_match", { p_username: String(username) })).error, "end_match");
 }
