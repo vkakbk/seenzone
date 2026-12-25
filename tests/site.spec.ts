@@ -534,6 +534,17 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await page.getByRole("button", { name: "Reply" }).click();
   await expect(page.getByText(`Replying to ${bobName}`)).toBeVisible();
   await say(page, "I knew it");
+
+  // Typing @ offers the people who have talked here. Bob is rung, and the name is a link.
+  const box = page.getByLabel("Your message", { exact: true });
+  await box.fill("over to @");
+  await expect(page.getByRole("option", { name: `@${bobName}` })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(box).toHaveValue(`over to @${bobName} `);
+  await page.keyboard.type("now");
+  await page.keyboard.press("Enter");
+  await expect(said(page, "over to").getByRole("link", { name: `@${bobName}` })).toHaveAttribute("href", `/user/${bobName}`);
+  await expect(said(bob, "over to").locator('.mention[data-me="true"]')).toBeVisible();
   await expect(page.getByText(`Replying to ${bobName}`)).toHaveCount(0);
   await expect(said(bob, "I knew it").getByRole("button", { name: new RegExp(`In reply to ${bobName}\\s*:\\s*the bus was empty all along`) })).toBeVisible();
   await page.getByRole("button", { name: `Options for ${bobName}'s message` }).click();

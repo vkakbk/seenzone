@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { blockAuthor, chatAccess, modMessage, postMessage, react, reportMessage, votePoll } from "@/app/room-actions";
+import { splitMentions, typingName } from "@/lib/mentions";
 import type { Message, RoomInfo } from "@/lib/rooms";
 import { bellChanged } from "./bell";
 import { Icon } from "./icon";
@@ -59,6 +60,9 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const [reporting, setReporting] = useState(false);
   const [answering, setAnswering] = useState<Message | null>(null);
   const [text, setText] = useState("");
+  const [names, setNames] = useState<string[]>([]); // who has talked here, the latest first
+  const [typing, setTyping] = useState<{ from: number; start: string } | null>(null);
+  const [chosen, setChosen] = useState(0);
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
@@ -111,7 +115,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         .on("broadcast", { event: "message" }, ({ payload }) => {
           add(payload as Message);
           // Asking about the room marks its replies as read, so one you watch arrive doesn't ring later.
-          if (payload.reply_name === me.username && document.visibilityState === "visible") void catchUp();
+          if ((payload.reply_name === me.username || String(payload.body).toLowerCase().includes(`@${me.username}`)) && document.visibilityState === "visible") void catchUp();
         })
         .on("broadcast", { event: "remove" }, ({ payload }) => { gone.current.add(payload.id); setList((old) => old.filter((m) => m.id !== payload.id).map((m) => (m.reply_to === payload.id ? { ...m, reply_name: null, reply_body: null } : m))); })
         .on("broadcast", { event: "reaction" }, ({ payload }) => setList((old) => old.map((m) => (m.id === payload.id ? { ...m, reactions: payload.reactions } : m))))
@@ -121,7 +125,9 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         .subscribe((status) => {
           if (ended) return;
           setLive(status === "SUBSCRIBED" ? "yes" : "no");
-          if (status === "SUBSCRIBED") void catchUp(); // anything said while we were away
+          if (status !== "SUBSCRIBED") return;
+          void catchUp(); // anything said while we were away
+          void client.rpc("room_names", { p_room: room }).then(({ data }) => { if (data && !ended) setNames(data as string[]); });
         });
     };
     void start();
@@ -214,6 +220,17 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     el.focus();
   };
 
+  const talkers = [...new Set([...list.toReversed().map((m) => m.username), ...names])].filter((n) => n !== me.username && !hiddenNames.includes(n));
+  const known = new Set([...talkers, me.username]);
+  const matches = typing ? talkers.filter((n) => n.startsWith(typing.start) && n !== typing.start).slice(0, 5) : [];
+  const pick = (name: string) => {
+    const el = box.current!, before = `${text.slice(0, typing!.from)}@${name} `;
+    setText(before + text.slice(el.selectionStart).trimStart());
+    setTyping(null);
+    setTimeout(() => { el.focus(); el.setSelectionRange(before.length, before.length); });
+  };
+  const words = (body: string) => splitMentions(body, known).map((p, i) => (p.name ? <Link key={i} href={`/user/${p.name}`} className="mention" data-me={p.name === me.username}>{p.text}</Link> : p.text));
+
   const why = info.muted_until ? <>A moderator has muted you until <When at={info.muted_until} />. You can still read.</>
     : info.state === "locked" ? "A moderator has locked this room. You can read it but not post."
     : info.state === "quiet" ? "This room went quiet, so it's read-only. Ask for it again on the title's page to reopen it."
@@ -245,7 +262,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
                       {m.reply_to && (m.reply_name && m.reply_body && !hiddenNames.includes(m.reply_name)
                         ? <button type="button" className="quote" onClick={() => show(m.reply_to!)}><b><span className="sr">In reply to </span>{m.reply_name}<span className="sr">: </span></b><span>{m.reply_body}</span></button>
                         : <span className="quote">A message that isn&apos;t here any more</span>)}
-                      <p>{m.body}<span className="at"> <When at={m.created_at} only="time" /></span></p>
+                      <p>{words(m.body)}<span className="at"> <When at={m.created_at} only="time" /></span></p>
                       {m.poll && <Poll m={m} seen={info.seen} stopped={!!why} vote={(choice) => void vote(m, choice)} />}
                     </div>
                     {!m.held && <button type="button" className="dots" aria-label={mine ? "Options for your message" : `Options for ${m.username}'s message`} aria-expanded={menu === m.id} onClick={() => { setReporting(false); setMenu(menu === m.id ? null : m.id); }}>⋯</button>}
@@ -291,10 +308,17 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         {why ? <p className="closed-note">{why}</p> : asking ? <PollForm busy={sending} post={(q, c) => void send(q, c)} cancel={() => { setAsking(false); setError(""); }} /> : (
           <>
           {answering && <div className="answering"><p><b>Replying to {answering.username === me.username ? "yourself" : answering.username}</b><span>{answering.body}</span></p><button type="button" className="dots" aria-label="Cancel reply" onClick={() => { setAnswering(null); box.current?.focus(); }}>×</button></div>}
+          {matches.length > 0 && <div className="names" id="names" role="listbox" aria-label="Mention someone">{matches.map((n, i) => <button key={n} type="button" id={`name-${i}`} role="option" tabIndex={-1} aria-selected={i === chosen} onPointerDown={(e) => e.preventDefault()} onClick={() => pick(n)}>@{n}</button>)}</div>}
           <form className="row" onSubmit={(e) => { e.preventDefault(); void send(); }}>
             {info.seen && <button type="button" className="button quiet poll-start" aria-label="Start a poll" title="Start a poll" onClick={() => { setAsking(true); setAnswering(null); setError(""); setNote(""); }}><Icon name="poll" /></button>}
-            <textarea ref={box} aria-label="Your message" placeholder="Say something" rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Escape") setAnswering(null); if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
+            <textarea ref={box} aria-label="Your message" aria-autocomplete="list" aria-controls={matches.length ? "names" : undefined} aria-activedescendant={matches.length ? `name-${chosen}` : undefined} placeholder="Say something" rows={1} maxLength={500} value={text} onChange={(e) => { setText(e.target.value); setTyping(typingName(e.target.value, e.target.selectionStart)); setChosen(0); }} onBlur={() => setTyping(null)}
+              onKeyDown={(e) => {
+                if (matches.length && !e.nativeEvent.isComposing) {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return setChosen((chosen + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length); }
+                  if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); return pick(matches[chosen]); }
+                  if (e.key === "Escape") return setTyping(null);
+                }
+                if (e.key === "Escape") setAnswering(null); if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
             <button className="button" disabled={sending || !text.trim()}>Send</button>
           </form>
           </>

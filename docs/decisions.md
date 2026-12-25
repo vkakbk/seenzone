@@ -227,6 +227,12 @@ Still to do before a public launch:
 - **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
 - The person who planned it can call it off until it starts, and so can moderators.
 
+## Mentions
+
+- **`@name` rings the bell** for someone who has already said something in that room. Anyone else's name stays plain text, so a mention can't be used to pester a stranger or to check whether somebody exists.
+- Up to 5 people a message. A reply that also names the same person rings once. Blocking, either way, silences it.
+- Typing `@` offers names from the room, whoever spoke last first. A message held for a moderator only rings once it's approved.
+
 ## Highlights from a room
 
 - **When a room goes quiet or is locked,** up to 3 of its best-liked messages show on the title's page, so a good conversation leaves something behind. While a room is open, nothing from it is shown outside.
