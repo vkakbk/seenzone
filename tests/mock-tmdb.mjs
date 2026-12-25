@@ -35,10 +35,12 @@ createServer((req, res) => {
   else if (p === "/trending/tv/week") body = page([show]);
   else if (p === "/trending/all/day") body = page([films[1], show, films[0]]);
   else if (p === "/search/multi") body = page([...films, show, { id: 9, name: "Train Person", media_type: "person", profile_path: null, known_for_department: "Acting", known_for: [films[0]] }, { id: 66, name: "Adult Train", media_type: "person", adult: true }].filter((x) => (x.title ?? x.name).toLowerCase().includes(q.get("query").toLowerCase())));
+  else if (p === "/search/movie") body = page(films.filter((f) => f.title.toLowerCase().includes(q.get("query").toLowerCase()) && (!q.has("year") || f.release_date.startsWith(q.get("year")))));
+  else if (p.startsWith("/find/")) body = { movie_results: p.endsWith("tt0000002") ? [films[1]] : [], tv_results: [], tv_episode_results: p.endsWith("tt0000050") ? [{ show_id: 50, season_number: 1, episode_number: 2, air_date: "2024-02-01" }] : [] };
   else if (p.startsWith("/genre/")) body = { genres: [genre, { id: 99, name: "Western" }] };
   else if (p === "/configuration/languages") body = [["en", "English"], ["te", "Telugu"], ["hi", "Hindi"]].map(([a, b]) => ({ iso_639_1: a, english_name: b }));
   else if (p === "/configuration/countries") body = [["IN", "India"], ["US", "United States of America"]].map(([a, b]) => ({ iso_3166_1: a, english_name: b }));
-  else if (/^\/movie\/\d+$/.test(p) && films[id - 1]) body = { ...films[id - 1], ...more, credits, runtime: 128 };
+  else if (/^\/movie\/\d+$/.test(p) && films[id - 1]) body = { ...films[id - 1], ...more, credits, runtime: 128, ...(id === 2 && { recommendations: page([films[0], films[2]]) }) };
   else if (p === "/person/9") body = { id: 9, name: "Train Person", known_for_department: "Acting", biography: "First part.\n\nSecond part.", birthday: "1980-06-15", deathday: null, place_of_birth: "Hyderabad, India", profile_path: null,
     combined_credits: { cast: [{ ...films[0], character: "Driver", genre_ids: [] }, { ...films[1], character: "Guard", genre_ids: [] }, { ...show, character: "Sailor" }, { ...films[2], character: "Self" }], crew: [{ ...films[0], job: "Director", department: "Directing" }, { ...films[0], job: "Producer", department: "Production" }] } };
   // Any big number is a film of its own, so chat tests start with a fresh room every run.

@@ -155,6 +155,22 @@ Still to do before a public launch:
 - **Links that stand alone are buttons.** Underlined links are kept for words inside a sentence, names and titles.
 - **Hover:** a tile lifts and gets a yellow ring, buttons and menu lines lighten, and text links turn yellow. Nothing lifts on touch screens, and nothing animates if the device asks for less motion.
 
+## Bringing in a history
+
+- **Letterboxd and IMDb.** Letterboxd's whole .zip, or IMDb's .csv files. The browser reads the file; only titles, years, ratings and dates reach the server, 25 at a time.
+- **Nothing is saved until you've checked it.** Same name and a year at most one apart counts as sure. Anything else is listed on its own, unticked.
+- **What you already have always wins:** no rating, date or entry is overwritten, so bringing the same file in twice changes nothing.
+- **Dates:** the day you watched it if the file has it, otherwise the day you logged or rated it.
+- **Shows:** IMDb's rating for a whole show doesn't say which episodes were watched, so those are listed for you to mark yourself. Single rated episodes are marked as seen.
+- **Reviews aren't brought in.** They'd skip the rule that a review is written here, and flood the word filter.
+- **Limits:** 5,000 titles a file, 600 batches an hour.
+
+## Suggestions
+
+- **Based on** favourites (which count most) and anything rated 8 or more, using TMDB's "similar" lists. Titles that several of them point to come first. Nothing is worked out from other people's lists.
+- **Left out:** what you've seen, already want, or pressed the cross on.
+- **The home page** shows one row, "Because you liked…", with a different favourite each day. The full list is under My list, For you.
+
 ## The bell and "Up next"
 
 - **The bell** covers replies to your messages, rooms you asked for opening, and moderator decisions. It only shows inside the site: no emails. It looks again on every page, when you come back to the tab, and once a minute.

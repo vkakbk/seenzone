@@ -760,12 +760,50 @@ test("up next: the following episode, one press to move on, then its date", asyn
   await expect(page.locator(".coming:visible li")).toContainText(["Season 1, episode 3"]);
   await expect(page.locator(".coming:visible")).toContainText("1 Jan 2099");
   await page.goto("/movie/4"); // not out until 2099
+  // The button changes at once, so wait for the save itself before leaving the page.
+  const saved = page.waitForResponse((r) => r.request().method() === "POST");
   await page.getByRole("button", { name: "Want to watch Not Out Yet" }).click();
-  await expect(page.getByRole("button", { name: "Want to watch Not Out Yet" })).toHaveAttribute("aria-pressed", "true");
+  await (await saved).finished();
   await page.goto("/seen?show=next");
   await expect(page.locator(".coming:visible li")).toHaveCount(2);
   await passesRules(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await passesRules(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test("import a history, check it first, then get suggestions from it", async ({ page }) => {
+  await join(page, "/join?next=/import");
+  await page.goto("/import");
+  await expect(page.getByRole("heading", { name: "Bring in your history" })).toBeVisible();
+  const choose = page.getByLabel("Choose your file");
+  await choose.setInputFiles({ name: "x.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2") });
+  await expect(page.locator(".drop .error")).toContainText("isn't a Letterboxd or IMDb export");
+  await choose.setInputFiles([
+    { name: "watched.csv", mimeType: "text/csv", buffer: Buffer.from("Date,Name,Year,Letterboxd URI\n2024-05-05,Monsoon,2026,x\n2024-05-05,Quiet Orbit,2026,x\n2024-05-05,Not Out Yet,2099,x\n2024-05-05,Lost Reel,1931,x") },
+    { name: "ratings.csv", mimeType: "text/csv", buffer: Buffer.from("Const,Your Rating,Date Rated,Title,Title Type,Year\ntt0000002,9,2024-02-03,Monsoon Heist,Movie,2026\ntt0000050,8,2024-02-03,Part 2,TV Episode,2024\ntt0000051,8,2024-02-03,Harbour Nights,TV Series,2024") },
+  ]);
+  await expect(page.getByRole("heading", { name: /^Check your/ })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Are these right? 1" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Found", exact: true }).getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByText("Season 1, episode 2")).toBeVisible();
+  for (const title of ["We couldn't find these: 1", "Not out yet: 1", "Shows you rated: 1"]) await expect(page.getByText(title)).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("button", { name: "Add 3 titles" }).click();
+  await expect(page.getByText("Added 3 titles to your seen list, 1 rating, and 0 titles to your want list.")).toBeVisible();
+  await page.getByRole("link", { name: "See your list" }).click();
+  await expect(page.locator(".grid li")).toHaveCount(3);
+
+  // Rated 9, so its similar titles are suggested, minus the ones already seen
+  await page.goto("/");
+  const row = page.locator("section", { has: page.getByRole("heading", { name: "Because you liked Monsoon Heist" }) });
+  await expect(row.getByRole("link", { name: /The Last Local Train/ })).toBeVisible();
+  await expect(row.getByRole("link", { name: /Quiet Orbit/ })).toHaveCount(0);
+  await row.getByRole("link", { name: "More for you" }).click();
+  await expect(page.getByText("Because of Monsoon Heist")).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("button", { name: "Not for me: The Last Local Train" }).click();
+  await expect(page.getByText("No suggestions right now")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Because you liked/ })).toHaveCount(0);
 });

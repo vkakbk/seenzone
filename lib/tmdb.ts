@@ -2,6 +2,7 @@ import "server-only";
 import { io } from "next/cache";
 import { castOf, crewOf, type Person, type RawPerson } from "./credits";
 import { worksOf, type RawCredit } from "./filmography";
+import { bestMatch } from "./match";
 import { officialSite, pickTrailer, type RawPlace, type RawVideo } from "./watch";
 import { discoverQuery, type Filters, type MediaType } from "./filters";
 
@@ -103,6 +104,29 @@ export async function search(query: string, page: number): Promise<CardPage & { 
     return r.media_type === "person" ? [{ kind: "person", person: { id: r.id, name: r.name ?? "", photo: r.profile_path ?? null, role: role || r.known_for_department || "", episodes: null } }] : [];
   });
   return { ...toPage(raw, all.flatMap((h) => (h.kind === "title" ? [h.card] : []))), all };
+}
+
+/** The film with this name and year, for bringing in a list from another site. */
+export async function findFilm(name: string, year: number | null): Promise<{ card: Card; released: string | null; sure: boolean } | null> {
+  type Hit = RawCard & { original_title?: string };
+  const look = async (extra: Record<string, string>) => {
+    const raw = await tmdb<{ results: Hit[] }>("/search/movie", { query: name, include_adult: "false", ...extra }, 24 * HOUR);
+    return bestMatch(name, year, raw.results.filter((r) => !r.adult && !r.softcore));
+  };
+  let found = await look(year ? { year: String(year) } : {});
+  // The two sites can disagree on the year.
+  if (!found?.sure && year) found = (await look({})) ?? found;
+  return found && { card: toCard(found.hit, "movie"), released: found.hit.release_date || null, sure: found.sure };
+}
+
+type RawFind = { movie_results: RawCard[]; tv_results: RawCard[]; tv_episode_results: { show_id: number; season_number: number; episode_number: number; air_date: string | null }[] };
+export async function findImdb(id: string) {
+  const raw = await tmdb<RawFind>(`/find/${id}`, { external_source: "imdb_id" }, 24 * HOUR);
+  const film = raw.movie_results[0], show = raw.tv_results[0], ep = raw.tv_episode_results?.[0];
+  if (film?.adult || show?.adult) return null;
+  if (film) return { kind: "title" as const, card: toCard(film, "movie"), released: film.release_date || null };
+  if (show) return { kind: "title" as const, card: toCard(show, "tv"), released: show.first_air_date || null };
+  return ep ? { kind: "episode" as const, show: ep.show_id, season: ep.season_number, episode: ep.episode_number, airDate: ep.air_date } : null;
 }
 
 /** What the whole world is looking at. */

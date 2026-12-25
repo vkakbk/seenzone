@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
-import { setFavourite, setWant } from "@/app/list-actions";
+import { setFavourite, setWant, skipTitle } from "@/app/list-actions";
 import type { MediaType } from "@/lib/filters";
 import { Icon } from "./icon";
 
@@ -25,6 +25,18 @@ export function WantMark({ type, id, name, on }: Props) {
   return (
     <>
       <button type="button" className="want-mark" aria-pressed={shown} aria-label={`Want to watch ${name}`} title={shown ? "On your list" : "Want to watch"} disabled={busy} onClick={toggle}><span><Icon name="list" size={19} /></span></button>
+      <span role="alert" className="want-error">{error}</span>
+    </>
+  );
+}
+
+/** The cross on a suggestion. */
+export function SkipMark({ type, id, name }: Omit<Props, "on">) {
+  const [error, setError] = useState("");
+  const [busy, start] = useTransition();
+  return (
+    <>
+      <button type="button" className="want-mark skip-mark" aria-label={`Not for me: ${name}`} title="Not for me" disabled={busy} onClick={() => start(async () => setError((await skipTitle(type, id).catch(() => ({ error: "That didn't save. Check your connection." }))).error ?? ""))}><span><Icon name="cross" size={17} /></span></button>
       <span role="alert" className="want-error">{error}</span>
     </>
   );

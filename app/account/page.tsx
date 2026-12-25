@@ -71,6 +71,8 @@ export default async function AccountPage() {
       </section>
       <section className="part">
         <h2 className="small">Your data</h2>
+        <p>Been using Letterboxd or IMDb? Bring your films and ratings with you.</p>
+        <p><Link className="button quiet" href="/import">Bring in your history</Link></p>
         <p>Get a copy of everything Seenzone has about you: your list, ratings, reviews, messages and more. It downloads as a text file.</p>
         <p><a className="button quiet" href="/account/data" download>Download my data</a></p>
       </section>
