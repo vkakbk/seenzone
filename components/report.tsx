@@ -1,19 +1,19 @@
 "use client";
 import { useState, useTransition } from "react";
-import { reportReview } from "@/app/review-actions";
 
 const REASONS = [["spoiler", "Spoiler that isn't hidden"], ["abuse", "Abuse or hate"], ["spam", "Spam or a dodgy link"], ["other", "Something else"]] as const;
 
-export function Report({ id, by }: { id: number; by: string }) {
+/** `send` is a server action that already knows what's being reported. */
+export function Report({ what, send }: { what: string; send: (reason: string, details: string) => Promise<{ error?: string }> }) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   if (done) return <p role="status" className="hint">Reported. A moderator will look at it.</p>;
-  if (!open) return <button type="button" className="plain" aria-label={`Report ${by}'s review`} onClick={() => setOpen(true)}>Report</button>;
+  if (!open) return <button type="button" className="plain" aria-label={`Report ${what}`} onClick={() => setOpen(true)}>Report</button>;
   return (
     <form className="report" action={(form) => start(async () => {
-      const result = await reportReview(id, String(form.get("reason") ?? ""), String(form.get("details") ?? "")).catch(() => ({ error: "That didn't send. Try again." }));
+      const result = await send(String(form.get("reason") ?? ""), String(form.get("details") ?? "")).catch(() => ({ error: "That didn't send. Try again." }));
       if (result.error) setError(result.error); else setDone(true);
     })}>
       <fieldset>

@@ -7,6 +7,8 @@ const SHAPES = {
   right: <path d="M9 5l7 7-7 7" />,
   bell: <><path d="M6 16.5V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15z" /><path d="M10 21h4" /></>,
   flag: <path d="M6 21V4h11l-2.500 4L17 12H6" />,
+  rows: <path d="M4 6h16M4 12h10M4 18h10M18 12v7M14.500 15.500h7" />,
+  person: <><circle cx="12" cy="8" r="4" /><path d="M4.500 20.500c1-4 4-6 7.500-6s6.500 2 7.500 6" /></>,
   cross: <path d="M6 6l12 12M18 6L6 18" />,
   check: <path d="M5 12.5l4.500 4.500L19 7.500" />,
   filter: <path d="M4 7h16M7 12h10M10 17h4" />,

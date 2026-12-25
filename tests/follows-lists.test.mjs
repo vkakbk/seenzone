@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import { before, test } from "node:test";
+import { admin, fails, ok, person, visitor } from "./helpers.mjs";
+
+const BASE = 710_000_000 + Math.floor(Math.random() * 80_000_000);
+let mod, boss;
+const nameOf = async (p) => ok(await admin.from("profiles").select("username").eq("id", p.id).single()).username;
+const film = (n) => admin.rpc("ensure_title", { p_type: "movie", p_tmdb_id: BASE + n, p_name: `Listed ${n}`, p_poster: `/p${n}.jpg`, p_year: 2020 }).then(ok);
+const see = (p, n) => admin.rpc("mark_seen", { p_user: p.id, p_type: "movie", p_tmdb_id: BASE + n, p_name: `Listed ${n}`, p_poster: `/p${n}.jpg`, p_year: 2020, p_season: null, p_episodes: null }).then(ok);
+const follow = (a, name, on = true) => admin.rpc("set_follow", { p_user: a.id, p_username: name, p_on: on });
+const save = (p, x) => admin.rpc("save_list", { p_user: p.id, p_id: null, p_name: "Heists", p_about: "", p_public: true, p_hold_reason: null, ...x });
+const put = (p, id, n, on = true) => admin.rpc("put_on_list", { p_user: p.id, p_id: id, p_type: "movie", p_tmdb_id: BASE + n, p_on: on });
+const feed = async (p) => ok(await p.db.rpc("my_feed", { p_limit: 50, p_offset: 0 }));
+const get = async (p, id) => ok(await p.db.rpc("get_list", { p_id: id }));
+before(async () => {
+  [mod, boss] = await Promise.all([person("flmod"), person("flboss")]);
+  ok(await admin.from("profiles").update({ role: "moderator" }).eq("id", mod.id));
+  ok(await admin.from("profiles").update({ role: "admin" }).eq("id", boss.id));
+  await Promise.all([1, 2, 3].map(film));
+});
+
+test("following: a feed of public things only, one ring, and it's private", async () => {
+  const [a, b] = await Promise.all([person("fa"), person("fb")]);
+  const [an, bn] = [await nameOf(a), await nameOf(b)];
+  await see(b, 1); await see(b, 2);
+  ok(await admin.rpc("save_review", { p_user: b.id, p_type: "movie", p_tmdb_id: BASE + 1, p_season: null, p_body: "a tidy little film", p_spoiler: false, p_hold_reason: null }));
+  ok(await admin.rpc("set_favourite", { p_user: b.id, p_type: "movie", p_tmdb_id: BASE + 2, p_on: true }));
+  const open = ok(await save(b)), secret = ok(await save(b, { p_name: "Secret", p_public: false })), empty = ok(await save(b, { p_name: "Empty" }));
+  ok(await put(b, open, 1)); ok(await put(b, secret, 2));
+  assert.deepEqual(await feed(a), []);
+  ok(await follow(a, bn)); ok(await follow(a, bn));
+  assert.deepEqual((await feed(a)).map((f) => f.kind).sort(), ["favourite", "list", "review"]);
+  assert.equal((await feed(a)).some((f) => f.list_id === empty || f.list_id === secret), false);
+  assert.deepEqual(ok(await b.db.rpc("my_bell")).map((n) => [n.kind, n.who]), [["follow", an]]);
+  assert.deepEqual(ok(await b.db.rpc("my_people", { p_followers: true })).map((p) => p.username), [an]);
+  assert.deepEqual(ok(await a.db.rpc("how_we_stand", { p_username: bn })), [{ following: true, follows_me: false, blocked: false }]);
+  // A held review leaves the feed
+  ok(await admin.rpc("save_review", { p_user: b.id, p_type: "movie", p_tmdb_id: BASE + 1, p_season: null, p_body: "a tidy little film", p_spoiler: false, p_hold_reason: "Link" }));
+  assert.equal((await feed(a)).some((f) => f.kind === "review"), false);
+  const copy = ok(await a.db.rpc("my_data"));
+  assert.equal(copy.people_you_follow[0].username, bn);
+  ok(await follow(a, bn, false)); ok(await follow(a, bn));
+  assert.equal(ok(await b.db.rpc("my_bell")).length, 1);
+  await fails(follow(a, an), "not_found");
+  await fails(follow(a, "nobody_at_all"), "not_found");
+  for (const who of [visitor(), a.db]) assert.ok((await who.rpc("set_follow", { p_user: b.id, p_username: an, p_on: true })).error);
+  assert.ok((await visitor().rpc("my_feed", { p_limit: 5, p_offset: 0 })).error);
+  assert.ok((await a.db.from("follows").select("*")).error);
+});
+
+test("blocking ends following both ways and stops it coming back; a follower can be dropped", async () => {
+  const [a, b] = await Promise.all([person("fc"), person("fd")]);
+  const [an, bn] = [await nameOf(a), await nameOf(b)];
+  ok(await follow(a, bn)); ok(await follow(b, an));
+  ok(await b.db.rpc("drop_follower", { p_username: an }));
+  assert.equal(ok(await a.db.rpc("my_people", { p_followers: false })).length, 0);
+  ok(await follow(a, bn));
+  ok(await b.db.rpc("block_person", { p_username: an }));
+  assert.equal(ok(await admin.from("follows").select("follower_id").in("follower_id", [a.id, b.id])).length, 0);
+  await fails(follow(a, bn), "cant_follow"); await fails(follow(b, an), "cant_follow");
+  assert.equal(ok(await b.db.rpc("my_bell")).length, 0);
+  ok(await b.db.rpc("unblock", { p_username: an }));
+  ok(await follow(a, bn));
+});
+
+test("lists: order, limits, whose they are, and what others can see", async () => {
+  const [a, b] = await Promise.all([person("fe"), person("ff")]);
+  const an = await nameOf(a);
+  const id = ok(await save(a, { p_public: false }));
+  for (const n of [1, 2, 3, 2]) ok(await put(a, id, n));
+  const order = async () => (await get(a, id)).items.map((i) => i.id - BASE);
+  const move = (n, to, who = a) => admin.rpc("move_on_list", { p_user: who.id, p_id: id, p_type: "movie", p_tmdb_id: BASE + n, p_to: to });
+  assert.deepEqual(await order(), [1, 2, 3]);
+  ok(await move(3, "up")); assert.deepEqual(await order(), [1, 3, 2]);
+  ok(await move(1, "down")); assert.deepEqual(await order(), [3, 1, 2]);
+  ok(await move(2, "top")); ok(await move(2, "up")); assert.deepEqual(await order(), [2, 3, 1]);
+  await fails(move(1, "top", b), "not_found"); await fails(put(b, id, 1), "not_found");
+  await fails(save(b, { p_id: id }), "not_found"); await fails(admin.rpc("delete_list", { p_user: b.id, p_id: id }), "not_found");
+  assert.equal(await get(b, id), null);
+  assert.deepEqual(ok(await visitor().rpc("lists_of", { p_username: an })), []);
+  ok(await save(a, { p_id: id, p_about: "Clever ones" }));
+  assert.deepEqual([(await get(b, id)).about, (await get(b, id)).mine], ["Clever ones", false]);
+  assert.equal(ok(await visitor().rpc("lists_of", { p_username: an })).length, 1);
+  assert.deepEqual(ok(await a.db.rpc("lists_for", { p_type: "movie", p_tmdb_id: BASE + 1 })), [{ id, name: "Heists", has: true }]);
+  ok(await put(a, id, 1, false)); assert.deepEqual(await order(), [2, 3]);
+  assert.equal(ok(await a.db.rpc("my_data")).lists[0].titles.length, 2);
+});
+
+test("public lists: held, reported, removed, appealed, erased", async () => {
+  const [a, b] = await Promise.all([person("fg"), person("fh")]);
+  const an = await nameOf(a), queue = async (id) => ok(await mod.db.rpc("mod_lists")).find((l) => l.id === id);
+  const id = ok(await save(a, { p_hold_reason: "Link" }));
+  ok(await put(a, id, 1));
+  assert.equal(await get(b, id), null);
+  assert.equal((await get(mod, id)).status, "held");
+  assert.equal((await queue(id)).hold_reason, "Link");
+  ok(await mod.db.rpc("mod_list", { p_id: id, p_remove: false }));
+  assert.deepEqual(ok(await a.db.rpc("my_bell")).map((n) => [n.kind, n.title]), [["list_ok", "Heists"]]);
+  const report = (p) => admin.rpc("report_list", { p_user: p.id, p_id: id, p_reason: "abuse", p_details: "rude" });
+  await fails(report(a), "own_list");
+  ok(await report(b)); ok(await report(b));
+  assert.deepEqual((await queue(id)).reports, [{ reason: "abuse", details: "rude" }]);
+  assert.ok(ok(await mod.db.rpc("mod_overview"))[0].lists >= 1);
+  await fails(b.db.rpc("mod_list", { p_id: id, p_remove: true }), "blocked");
+  ok(await mod.db.rpc("give_strike", { p_username: an, p_rule: "abuse", p_note: "Rude list", p_from: `list:${id}` }));
+  ok(await mod.db.rpc("mod_list", { p_id: id, p_remove: true }));
+  assert.equal(await get(b, id), null);
+  await fails(save(a, { p_id: id }), "removed");
+  const mine = ok(await a.db.rpc("my_standing"));
+  assert.deepEqual(mine.map((s) => s.kind).sort(), ["list", "strike"]);
+  assert.equal(mine.find((s) => s.kind === "strike").evidence, "Heists");
+  ok(await a.db.rpc("make_appeal", { p_type: "list", p_id: id, p_body: "it was only a joke" }));
+  const appeal = ok(await boss.db.rpc("mod_appeals")).find((x) => x.username === an);
+  assert.deepEqual([appeal.kind, appeal.judge, appeal.evidence], ["list", await nameOf(mod), "Heists"]);
+  await fails(mod.db.rpc("decide_appeal", { p_id: appeal.id, p_overturn: true, p_reply: "" }), "own_decision");
+  ok(await boss.db.rpc("decide_appeal", { p_id: appeal.id, p_overturn: true, p_reply: "" }));
+  assert.equal((await get(b, id)).name, "Heists");
+  const hush = ok(await save(a, { p_name: "Hush", p_public: false }));
+  ok(await admin.rpc("delete_list", { p_user: a.id, p_id: hush }));
+  assert.equal(ok(await admin.from("audit_log").select("id").eq("target_table", "lists").eq("target_id", String(hush))).length, 0);
+  ok(await follow(b, an));
+  ok(await admin.rpc("delete_account", { p_user: a.id, p_username: an }));
+  assert.deepEqual([ok(await admin.from("lists").select("id").eq("user_id", a.id)).length, ok(await admin.from("follows").select("follower_id").eq("follower_id", b.id)).length], [0, 0]);
+});

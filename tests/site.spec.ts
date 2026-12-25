@@ -807,3 +807,79 @@ test("import a history, check it first, then get suggestions from it", async ({ 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Because you liked/ })).toHaveCount(0);
 });
+
+test("make a list, share it, follow its maker, report it, and a moderator decides", async ({ page, browser }) => {
+  const maker = await join(page, "/join?next=/movie/1");
+  await page.goto("/movie/1");
+  await page.getByRole("button", { name: "Add to a list" }).click();
+  await page.getByLabel("New list").fill("Trains at night");
+  await page.getByRole("button", { name: "Make it and add The Last Local Train" }).click();
+  await expect(page.getByRole("checkbox", { name: "Trains at night" })).toBeChecked();
+  await passesRules(page);
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.goto("/seen?show=lists");
+  await expect(page.getByText("1 title, only you")).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("link", { name: /Trains at night/ }).click();
+  await page.getByRole("link", { name: "Edit list" }).click();
+  await page.getByLabel("Add a film or show").fill("monsoon");
+  await page.getByRole("button", { name: "Add Monsoon Heist" }).click();
+  const rows = page.getByRole("list", { name: "On this list" }).getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await page.getByRole("button", { name: "Move Monsoon Heist up" }).click();
+  await expect(rows.first()).toContainText("Monsoon Heist");
+  await passesRules(page);
+  await page.getByLabel(/Public/).check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Public", { exact: true })).toBeVisible();
+  const at = new URL(page.url()).pathname;
+
+  const other = await (await browser.newContext()).newPage();
+  const fan = await join(other, `/join?next=/user/${maker.name}`);
+  await other.goto(`/user/${maker.name}`);
+  const saved = other.waitForResponse((r) => r.request().method() === "POST");
+  await other.getByRole("button", { name: `Follow ${maker.name}`, exact: true }).click();
+  await (await saved).finished();
+  await expect(other.getByRole("button", { name: `Following ${maker.name}` })).toBeVisible();
+  await other.getByRole("link", { name: "Lists 1" }).click();
+  await expect(other.getByRole("link", { name: /Trains at night/ })).toBeVisible();
+  await passesRules(other);
+  await other.goto("/following");
+  await expect(other.locator(".feed")).toContainText("shared a list of 2");
+  await passesRules(other);
+  await other.getByRole("heading", { name: "Trains at night" }).getByRole("link").click();
+  await expect(other.getByText("You've seen 0")).toBeVisible();
+  await other.getByRole("button", { name: `Report ${maker.name}'s list` }).click();
+  await other.getByLabel("Something else").check();
+  await other.getByRole("button", { name: "Send report" }).click();
+  await expect(other.getByText("A moderator will look at it")).toBeVisible();
+  await passesRules(other);
+
+  await page.goto("/notifications");
+  await expect(page.getByText(`${fan.name} started following you`)).toBeVisible();
+  await page.goto("/following?show=followers");
+  await expect(page.getByRole("link", { name: fan.name })).toBeVisible();
+  await passesRules(page);
+
+  // The fan becomes a moderator and takes it down
+  const db = database();
+  await db.from("profiles").update({ role: "moderator" }).eq("username", fan.name);
+  await other.goto("/mod?show=lists");
+  const item = other.locator(".queue > li", { has: other.getByRole("link", { name: maker.name }) });
+  await expect(item).toContainText("On it: Monsoon Heist, The Last Local Train");
+  await passesRules(other);
+  await item.getByRole("button", { name: "Remove" }).click();
+  await expect(item).toHaveCount(0);
+  await page.goto(at);
+  await expect(page.getByText("A moderator removed this list.")).toBeVisible();
+  await page.getByRole("link", { name: "See why, or appeal" }).click();
+  await expect(page.getByRole("heading", { name: "List removed: Trains at night" })).toBeVisible();
+
+  // Blocking from a profile
+  await page.goto(`/user/${fan.name}`);
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: `Block ${fan.name}` }).click();
+  await expect(page.getByText("You've blocked them.")).toBeVisible();
+  await page.goto("/following?show=followers");
+  await expect(page.getByText("Nobody follows you yet.")).toBeVisible();
+});

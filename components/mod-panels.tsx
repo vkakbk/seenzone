@@ -11,13 +11,13 @@ const personHref = (name: string) => `/mod/people/${name}`;
 
 export async function Overview() {
   const o = await overview();
-  const waiting = [["reviews", "Reviews", o.reviews], ["messages", "Messages", o.messages], ["appeals", "Appeals", o.appeals]] as const;
+  const waiting = [["reviews", "Reviews", o.reviews], ["messages", "Messages", o.messages], ["lists", "Lists", o.lists], ["appeals", "Appeals", o.appeals]] as const;
   const week = [["Joined", o.new_members], ["Took part", o.active], ["Reviews", o.reviews_week], ["Messages", o.messages_week]] as const;
   return (
     <>
       <section className="part">
         <h2>Waiting for you</h2>
-        {o.reviews + o.messages + o.appeals === 0 ? <p>Nothing. All clear.</p> : (
+        {o.reviews + o.messages + o.lists + o.appeals === 0 ? <p>Nothing. All clear.</p> : (
           <>
             <ul className="tiles">{waiting.map(([show, label, n]) => <li key={show}><Link href={`/mod?show=${show}`} data-busy={n > 0}><b>{n}</b>{label}</Link></li>)}</ul>
             {o.oldest && <p>The oldest has been waiting since <When at={o.oldest} />.</p>}
@@ -45,7 +45,7 @@ export async function Appeals() {
     <ul className="queue">
       {items.map((a) => (
         <li key={a.id} className="notice">
-          <p className="meta"><Link href={personHref(a.username)}>{a.username}</Link><span>{a.kind === "strike" ? `Strike: ${ruleName(a.rule)}` : a.kind === "ban" ? "Ban" : "Removed review"}</span><When at={a.created_at} /></p>
+          <p className="meta"><Link href={personHref(a.username)}>{a.username}</Link><span>{a.kind === "strike" ? `Strike: ${ruleName(a.rule)}` : a.kind === "ban" ? "Ban" : a.kind === "list" ? "Removed list" : "Removed review"}</span><When at={a.created_at} /></p>
           {a.note && <p><b>{a.judge ?? "A moderator"} said:</b> {a.note}</p>}
           {a.evidence && <blockquote className="review-text">{a.evidence}</blockquote>}
           <p className="review-text"><b>{a.username} says:</b> {a.body}</p>
@@ -113,6 +113,7 @@ function describe({ target_table: table, action, before, after, person }: LogRow
     case "profiles": return changed("role") ? `changed ${who} from ${before?.role} to ${after?.role}` : `updated ${who}`;
     case "reviews": return changed("status") ? `${after?.status === "removed" ? "removed" : "approved"} ${who}'s review` : changed("votes_frozen_at") ? `settled the votes on ${who}'s review` : `marked ${who}'s review as a spoiler`;
     case "messages": return `${after?.status === "removed" ? "removed" : "approved"} ${who}'s message`;
+    case "lists": return `${after?.status === "removed" ? "removed" : "approved"} ${who}'s list`;
     case "rooms": return changed("status") ? `changed a room from ${before?.status} to ${after?.status}` : changed("slow_seconds") ? `set a room's slow mode to ${after?.slow_seconds} seconds` : "updated a room";
     case "invites": return action === "insert" ? `made an invite${after?.note ? ` for ${after.note}` : ""}` : "cancelled an invite";
     case "featured_titles": return action === "insert" ? "put a title on the home page" : "took a title off the home page";
@@ -132,5 +133,5 @@ export async function Log({ before }: { before: number | null }) {
   );
 }
 
-export const tabsFor = (role: string) => [["", "Overview"], ["reviews", "Reviews"], ["messages", "Messages"], ["appeals", "Appeals"], ["people", "People"], ["rooms", "Rooms"],
+export const tabsFor = (role: string) => [["", "Overview"], ["reviews", "Reviews"], ["messages", "Messages"], ["lists", "Lists"], ["appeals", "Appeals"], ["people", "People"], ["rooms", "Rooms"],
   ...(isAdmin(role) ? [["invites", "Invites"]] : []), ["removed", "Removed reviews"], ["log", "Log"]];

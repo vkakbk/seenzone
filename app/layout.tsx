@@ -47,6 +47,7 @@ async function Account() {
     <>
     <Bell key={bell} first={bell} />
     <Menu name={viewer.username} colour={viewer.colour} picture={viewer.picture} news={waiting}>
+      <Link href="/following">Following</Link>
       <Link href="/account">Your account</Link>
       {isStaff(viewer.role) && <Link href="/mod">Moderate{waiting > 0 && <Badge n={waiting} what="waiting" />}</Link>}
       <form action={signOut}><button className="plain">Sign out</button></form>

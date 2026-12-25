@@ -1,0 +1,31 @@
+"use server";
+import { refresh } from "next/cache";
+import { adminClient, getViewer, userClient } from "@/lib/supabase";
+
+const MESSAGES: Record<string, string> = {
+  blocked: "You can't do that while you're banned.",
+  cant_follow: "You can't follow this person.",
+  follow_full: "You follow 1,000 people already. Stop following someone first.",
+  too_fast: "You're going a bit fast. Take a break and try again later.",
+  not_found: "That person isn't here any more. Refresh the page.",
+};
+type Result = { error?: string };
+
+function finish(error: { message: string } | null, where: string): Result {
+  if (!error) { refresh(); return {}; }
+  if (!MESSAGES[error.message]) console.error(`${where} failed`, error);
+  return { error: MESSAGES[error.message] ?? "That didn't work. Try again." };
+}
+
+export async function setFollow(username: string, on: boolean): Promise<Result> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Your sign-in has expired. Sign in again to do that." };
+  const { error } = await adminClient().rpc("set_follow", { p_user: viewer.id, p_username: String(username), p_on: on === true });
+  return finish(error, "set_follow");
+}
+export async function dropFollower(username: string): Promise<Result> {
+  return finish((await (await userClient()).rpc("drop_follower", { p_username: String(username) })).error, "drop_follower");
+}
+export async function blockPerson(username: string): Promise<Result> {
+  return finish((await (await userClient()).rpc("block_person", { p_username: String(username) })).error, "block_person");
+}

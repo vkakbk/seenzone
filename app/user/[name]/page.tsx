@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { blockPerson } from "@/app/follow-actions";
+import { ActButton } from "@/components/act-button";
 import { Avatar } from "@/components/avatar";
+import { FollowButton } from "@/components/follow-button";
 import { Grid, Pager, StepPager } from "@/components/grid";
 import { Icon } from "@/components/icon";
+import { ListTiles } from "@/components/list-tiles";
 import { Poster } from "@/components/poster";
 import { ReviewText } from "@/components/review-text";
+import { Unblock } from "@/components/unblock";
 import { When } from "@/components/when";
 import { browseOnly } from "@/lib/env";
 import { parsePage } from "@/lib/filters";
+import { howWeStand } from "@/lib/follows";
+import { listsOf } from "@/lib/lists";
 import { isStaff } from "@/lib/people";
 import { profile, profileReviews, profileSeen } from "@/lib/profiles";
 import { seenAmong } from "@/lib/seen";
@@ -28,7 +35,9 @@ export default async function UserPage({ params, searchParams }: PageProps<"/use
   if (!p) notFound();
   const page = parsePage(query);
   const canSee = p.mine || p.shows_seen;
-  const tab = canSee && query.show === "seen" ? "seen" : "reviews";
+  
+  const [lists, stand] = await Promise.all([listsOf(name), p.mine ? null : howWeStand(name)]);
+  const tab = canSee && query.show === "seen" ? "seen" : lists.length && query.show === "lists" ? "lists" : "reviews";
   const [reviews, seen] = await Promise.all([
     tab === "reviews" ? profileReviews(name, REVIEWS, (page - 1) * REVIEWS) : [], tab === "seen" ? profileSeen(name, SEEN + 1, (page - 1) * SEEN) : [],
   ]);
@@ -44,7 +53,11 @@ export default async function UserPage({ params, searchParams }: PageProps<"/use
         <div>
           <h1>{p.username}</h1>
           <p className="meta">{p.staff && <span className="mod">Moderator</span>}<span>Joined <When at={p.joined} only="date" /></span></p>
-          <p className="row">{p.mine && <Link className="button quiet" href="/account#profile">Edit profile</Link>}{!p.mine && isStaff(viewer?.role) && <Link className="button quiet" href={`/mod/people/${name}`}>Moderate</Link>}</p>
+          <div className="row">
+            {!p.mine && !viewer && <Link className="button" href={`/signin?next=/user/${name}`}>Follow</Link>}
+            {stand && (stand.blocked ? <><span>You&apos;ve blocked them.</span><Unblock username={name} /></> : <><FollowButton name={name} on={stand.following} /><ActButton className="plain" act={blockPerson.bind(null, name)} label={`Block ${name}`} sure={`Block ${name}? You won't see their messages in rooms, and neither of you can follow the other. They won't be told.`}>Block</ActButton></>)}
+            {p.mine && <Link className="button quiet" href="/account#profile">Edit profile</Link>}{!p.mine && isStaff(viewer?.role) && <Link className="button quiet" href={`/mod/people/${name}`}>Moderate</Link>}</div>
+          {stand?.follows_me && <p className="hint">Follows you</p>}
         </div>
       </header>
       {s && (
@@ -58,14 +71,15 @@ export default async function UserPage({ params, searchParams }: PageProps<"/use
       )}
       {favourites.length > 0 && <section><h2>Favourites</h2><Grid cards={favourites} seen={marks} shelf /></section>}
       <section>
-        <h2 className={canSee ? "sr" : undefined}>{tab === "seen" ? "Seen" : "Reviews"}</h2>
-        {canSee && (
+        <h2 className={canSee || lists.length ? "sr" : undefined}>{tab === "seen" ? "Seen" : tab === "lists" ? "Lists" : "Reviews"}</h2>
+        {(canSee || lists.length > 0) && (
           <nav className="seasons" aria-label="Show">
             <Link href={`/user/${name}`} scroll={false} aria-current={tab === "reviews" ? "page" : undefined}>Reviews {p.reviews}</Link>
-            <Link href={`/user/${name}?show=seen`} scroll={false} aria-current={tab === "seen" ? "page" : undefined}>Seen</Link>
+            {lists.length > 0 && <Link href={`/user/${name}?show=lists`} scroll={false} aria-current={tab === "lists" ? "page" : undefined}>Lists {lists.length}</Link>}
+            {canSee && <Link href={`/user/${name}?show=seen`} scroll={false} aria-current={tab === "seen" ? "page" : undefined}>Seen</Link>}
           </nav>
         )}
-        {tab === "reviews" ? (
+        {tab === "lists" ? <ListTiles lists={lists} mine={p.mine} /> : tab === "reviews" ? (
           <>
             {!reviews.length && <p>{page > 1 ? "No more reviews." : "No reviews yet."}</p>}
             <ul className="review-list with-posters">

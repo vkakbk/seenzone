@@ -15,7 +15,7 @@ export default function RulesPage() {
       <ol className="ladder">{LADDER.map((step) => <li key={step}>{step}</li>)}</ol>
       <p>Something serious, like a threat, can mean a ban straight away.</p>
       <h2 className="small">If we got it wrong</h2>
-      <p>You can appeal each strike, ban or removed review once, from <Link href="/account">your account page</Link>. You can do that even while you&apos;re banned. A different moderator looks at it whenever there is one, and you&apos;ll get the answer on the same page.</p>
+      <p>You can appeal each strike, ban, removed review or removed list once, from <Link href="/account">your account page</Link>. You can do that even while you&apos;re banned. A different moderator looks at it whenever there is one, and you&apos;ll get the answer on the same page.</p>
     </div>
   );
 }

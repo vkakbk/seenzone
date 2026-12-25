@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cache, Fragment } from "react";
 import { feature } from "@/app/people-actions";
 import { ActForm } from "@/components/act-form";
+import { AddToList } from "@/components/add-to-list";
 import { Episodes } from "@/components/episodes";
 import { Grid } from "@/components/grid";
 import { Hero } from "@/components/hero";
@@ -23,6 +24,7 @@ import { myCountry } from "@/lib/country";
 import { isOut, type MediaType, type Params } from "@/lib/filters";
 import { featured, isAdmin } from "@/lib/people";
 import { isFavourite, myWants } from "@/lib/profiles";
+import { listsFor } from "@/lib/lists";
 import { titleScore } from "@/lib/ratings";
 import { roomStates } from "@/lib/rooms";
 import { seenAmong, seenEpisodes } from "@/lib/seen";
@@ -85,9 +87,9 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
 
   const { title: t, options } = data;
   const film = t.type === "movie";
-  const [viewer, seen, rooms, query, country, ours, wants, favourite] = await Promise.all([
+  const [viewer, seen, rooms, query, country, ours, wants, favourite, lists] = await Promise.all([
     getViewer(), seenAmong([t, ...t.similar]), film && !browseOnly() ? roomStates("movie", t.id, null) : null, searchParams as Promise<Params>, myCountry(), browseOnly() ? null : titleScore(t.type, t.id, null),
-    browseOnly() ? null : myWants(), browseOnly() ? false : isFavourite(t.type, t.id),
+    browseOnly() ? null : myWants(), browseOnly() ? false : isFavourite(t.type, t.id), browseOnly() ? [] : listsFor(t.type, t.id),
   ]);
   await io();
   const onHome = isAdmin(viewer?.role) ? (await featured()).some((f) => f.media_type === t.type && f.tmdb_id === t.id) : null;
@@ -111,6 +113,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
             <div className="actions">
               {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={seenIt} signedIn={!!viewer} out={isOut(t.released, new Date())} />}
               {!browseOnly() && (seenIt ? <FavouriteButton type={t.type} id={t.id} name={t.name} on={favourite} /> : <WantButton type={t.type} id={t.id} name={t.name} on={!!wants?.has(`${t.type}:${t.id}`)} signedIn={!!viewer} />)}
+              {viewer && <AddToList type={t.type} id={t.id} name={t.name} lists={lists} />}
               {room?.state === "open" ? <Link className="button quiet" href={`/room/${room.room_id}`}><Icon name="chat" />Join the chat</Link>
                 : rooms && room?.state !== "closed" && <a className="button quiet" href="#room"><Icon name="chat" />Chat room</a>}
               {t.trailer && <Trailer video={t.trailer} title={t.name} />}

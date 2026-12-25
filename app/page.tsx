@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CountryPicker } from "@/components/country-picker";
 import { BigOne } from "@/components/featured";
 import { BecauseYouLiked } from "@/components/for-you";
+import { FollowingShelf } from "@/components/feed";
 import { Grid } from "@/components/grid";
 import { RoomShelf } from "@/components/room-cards";
 import { UpNextShelf } from "@/components/up-next";
@@ -20,8 +21,8 @@ async function load() {
     const [films, shows, cinemas, options] = await Promise.all([
       trending("movie", "week"), trending("tv", "week"), browse(parseFilters({ region: country })), filterOptions(),
     ]);
-    const [big, rooms, next, liked] = await Promise.all([BigOne({ hottest: films[0] }), browseOnly() ? null : RoomShelf(), browseOnly() ? null : UpNextShelf(), browseOnly() ? null : BecauseYouLiked()]);
-    return { country, films, shows, cinemas: cinemas.cards, options, big, rooms, next, liked };
+    const [big, rooms, next, liked, following] = await Promise.all([BigOne({ hottest: films[0] }), browseOnly() ? null : RoomShelf(), browseOnly() ? null : UpNextShelf(), browseOnly() ? null : BecauseYouLiked(), browseOnly() ? null : FollowingShelf()]);
+    return { country, films, shows, cinemas: cinemas.cards, options, big, rooms, next, liked, following };
   } catch (error) {
     if (!(error instanceof TmdbError)) throw error;
     return { error };
@@ -40,6 +41,7 @@ export default async function Home() {
       <div className="wrap stack">
         {data.next}
         {data.rooms}
+        {data.following}
         {data.liked}
         <section>
           <div className="head">

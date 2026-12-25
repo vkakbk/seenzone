@@ -15,12 +15,15 @@ export const metadata: Metadata = { title: "Notifications" };
 const where = (n: Notice) => placeName({ title: n.title ?? "", season_number: n.season, episode_number: n.episode });
 const reviewOf = (n: Notice) => (n.season === null ? n.title : `${n.title}, season ${n.season}`);
 
-function describe(n: Notice): { icon: "chat" | "check" | "flag"; href: string; text: React.ReactNode } {
+function describe(n: Notice): { icon: "chat" | "check" | "flag" | "person"; href: string; text: React.ReactNode } {
   switch (n.kind) {
     case "reply": return { icon: "chat", href: `/room/${n.room_id}`, text: <><b>{n.who}</b> replied to you in <b>{where(n)}</b></> };
     case "room": return { icon: "chat", href: `/room/${n.room_id}`, text: <>The room you asked for is open: <b>{where(n)}</b></> };
     case "review_ok": return { icon: "check", href: "/account", text: <>A moderator checked your review of <b>{reviewOf(n)}</b>, and it&apos;s up</> };
     case "review_removed": return { icon: "flag", href: "/account", text: <>A moderator removed your review of <b>{reviewOf(n)}</b></> };
+    case "follow": return { icon: "person", href: `/user/${n.who}`, text: <><b>{n.who}</b> started following you</> };
+    case "list_ok": return { icon: "check", href: "/seen?show=lists", text: <>A moderator checked your list <b>{n.title}</b>, and it&apos;s up</> };
+    case "list_removed": return { icon: "flag", href: "/account", text: <>A moderator removed your list <b>{n.title}</b></> };
     case "strike": return { icon: "flag", href: "/account", text: <>You got a strike: <b>{ruleName(n.words)}</b></> };
     case "appeal_yes": return { icon: "check", href: "/account", text: <>Your appeal was accepted, and the {n.words} was undone</> };
     case "appeal_no": return { icon: "flag", href: "/account", text: <>Your appeal about a {n.words} was turned down</> };
@@ -36,7 +39,7 @@ export default async function NotificationsPage() {
     <div className="wrap">
       <h1>Notifications</h1>
       {newest && <ReadBell until={newest} />}
-      {!list.length && <p>Nothing yet. Replies to your messages, rooms you asked for and moderator decisions show up here.</p>}
+      {!list.length && <p>Nothing yet. Replies to your messages, new followers, rooms you asked for and moderator decisions show up here.</p>}
       <ul className="notes">
         {list.map((n, i) => {
           const d = describe(n);

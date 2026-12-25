@@ -6,6 +6,7 @@ import { ActForm } from "@/components/act-form";
 import { ROLE } from "@/components/mod-panels";
 import { When } from "@/components/when";
 import { browseOnly } from "@/lib/env";
+import { getList } from "@/lib/lists";
 import { isAdmin, isStaff, pastNames, person } from "@/lib/people";
 import { LADDER, ruleName, RULES } from "@/lib/rules";
 import { getViewer } from "@/lib/supabase";
@@ -26,7 +27,8 @@ export default async function PersonPage({ params, searchParams }: PageProps<"/m
   if (!p) notFound();
   const from = String((await searchParams).from ?? "");
   const [kind, id] = from.split(":");
-  const about = kind === "message" ? p.messages.find((m) => String(m.id) === id) : kind === "review" ? p.reviews.find((r) => String(r.id) === id) : undefined;
+  const list = kind === "list" && /^\d{1,15}$/.test(id ?? "") ? await getList(Number(id)) : null;
+  const about = list?.owner === name ? { body: [list.name, list.about].filter(Boolean).join("\n") } : kind === "message" ? p.messages.find((m) => String(m.id) === id) : kind === "review" ? p.reviews.find((r) => String(r.id) === id) : undefined;
   const admin = isAdmin(viewer!.role), boss = viewer!.role === "superadmin";
   const canAct = p.username !== viewer!.username && p.role !== "superadmin" && (p.role === "member" || boss);
   const active = p.bans.find((b) => b.active);

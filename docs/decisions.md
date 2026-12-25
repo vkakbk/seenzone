@@ -171,6 +171,20 @@ Still to do before a public launch:
 - **Left out:** what you've seen, already want, or pressed the cross on.
 - **The home page** shows one row, "Because you liked…", with a different favourite each day. The full list is under My list, For you.
 
+## Following
+
+- **What you see** is what's already on someone's profile: new reviews, favourites and public lists. What they've marked as seen isn't in it, even if they show that on their profile, because a busy week would bury everything else.
+- **Who sees what:** who you follow and who follows you is private to you. Nobody's profile shows a follower count, so it doesn't turn into a contest. The person is told once, by name, when you follow them.
+- **Blocking** is now on profiles as well as in rooms. It ends any following between the two of you, both ways, and stops it starting again. Removing a follower is quieter: they aren't told, and could follow again.
+- **Limits:** 1,000 people, 60 new follows an hour.
+
+## Lists
+
+- **Private unless you choose.** A list is only yours until you tick Public. 100 lists each, 200 titles a list.
+- **Public lists** go through the same checks as reviews: the word filter reads the name and description, anyone signed in can report one, moderators approve or remove it, and a removal can be appealed once.
+- **The moderation log** only notes public lists and changes of status, so private lists never end up in it.
+- **Order** is yours: move titles up or down. New ones go to the end.
+
 ## The bell and "Up next"
 
 - **The bell** covers replies to your messages, rooms you asked for opening, and moderator decisions. It only shows inside the site: no emails. It looks again on every page, when you come back to the tab, and once a minute.

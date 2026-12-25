@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { reportReview } from "@/app/review-actions";
 import { parsePage, type MediaType, type Params } from "@/lib/filters";
 import { listReviews, myReview, REVIEWS_PER_PAGE } from "@/lib/reviews";
 import { titleScore } from "@/lib/ratings";
@@ -51,7 +52,7 @@ export async function Reviews({ type, id, season, name, seen, query }: {
             <ReviewText key={r.body} body={r.body} spoiler={r.spoiler} by={r.username} />
             <div className="row">
               <Vote key={`${viewer?.id}-${r.score}-${r.my_vote}-${r.frozen}`} id={r.id} by={r.username} score={r.score} frozen={r.frozen} mine={r.mine} initial={r.my_vote} signIn={signIn} />
-              {viewer && !r.mine && <Report id={r.id} by={r.username} />}
+              {viewer && !r.mine && <Report what={`${r.username}'s review`} send={reportReview.bind(null, r.id)} />}
             </div>
           </li>
         ))}
