@@ -47,15 +47,18 @@ test("bans block marking, are logged, and lifting one restores access", async ()
   const log = ok(await admin.from("audit_log").select("action").eq("target_table", "bans").eq("target_id", String(ban.id)).order("id"));
   assert.deepEqual(log.map((l) => l.action), ["insert", "update"]);
 });
-test("staff can read the log, members can't, nobody can edit it", async () => {
+test("nobody reads the log directly, and nobody can edit it", async () => {
   ok(await admin.from("profiles").update({ role: "moderator" }).eq("id", b.id));
-  assert.ok(ok(await b.db.from("audit_log").select("id").limit(1)).length);
-  assert.deepEqual(ok(await a.db.from("audit_log").select("id")), []);
+  for (const p of [a, b]) assert.ok((await p.db.from("audit_log").select("id")).error);
+  assert.ok(ok(await b.db.rpc("mod_log", { p_before: null })).length); // staff see it through the moderator page
+  assert.ok((await a.db.rpc("mod_log", { p_before: null })).error);
   assert.ok((await admin.from("audit_log").delete().gt("id", 0)).error);
   assert.ok((await b.db.from("bans").insert({ user_id: a.id, reason: "x" })).error);
 });
-test("username check lets the same email retry", async () => {
-  const taken = (e) => admin.rpc("username_taken", { p_username: `ann_${tag}`, p_email: e }).then(ok);
-  assert.equal(await taken(a.email), false);
-  assert.equal(await taken("other@example.com"), true);
+test("username check lets an unfinished sign-up retry, without showing whose name it is", async () => {
+  const taken = (name, e) => admin.rpc("username_taken", { p_username: name, p_email: e }).then(ok);
+  const email = `half_${tag}@example.com`, half = `half_${tag}`.slice(0, 20);
+  ok(await visitor().auth.signInWithOtp({ email, options: { data: { username: half, adult_confirmed: true } } }));
+  assert.deepEqual([await taken(half, email), await taken(half, "other@example.com")], [false, true]);
+  assert.deepEqual([await taken(`ann_${tag}`, a.email), await taken(`ann_${tag}`, "other@example.com")], [true, true]);
 });

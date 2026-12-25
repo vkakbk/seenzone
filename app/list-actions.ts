@@ -3,6 +3,8 @@ import { refresh } from "next/cache";
 import type { Outcome } from "@/app/people-actions";
 import type { MediaType } from "@/lib/filters";
 import { adminClient, getViewer } from "@/lib/supabase";
+import { redirect } from "next/navigation";
+import { isOut } from "@/lib/filters";
 import { getTitle } from "@/lib/tmdb";
 
 const FAILED = "That didn't work. Try again.";
@@ -68,4 +70,28 @@ export async function saveProfile(form: FormData): Promise<Outcome> {
   if (!Number.isInteger(colour) || colour < 0 || colour > 7) return { error: "Pick a colour." };
   const r = await run("save_profile", { p_user: viewer.id, p_colour: colour, p_type: picture?.[1] ?? null, p_tmdb_id: picture ? Number(picture[2]) : null, p_show_seen: form.get("show") === "on" });
   return r.error ? r : { done: "Profile saved." };
+}
+
+/** The welcome page: films they love become seen, with no date, and favourites. */
+export async function saveLoved(ids: number[]): Promise<{ error?: string }> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  if (!Array.isArray(ids) || !ids.length || ids.length > 6 || !ids.every((id) => real("movie", id))) return { error: "Pick up to 6 films." };
+  const titles = await Promise.all(ids.map((id) => getTitle("movie", id).catch(() => null)));
+  if (titles.includes(null)) return { error: "TMDB isn't answering. Try again." };
+  const films = titles.filter((t) => t !== null).filter((t) => isOut(t.released, new Date()));
+  const server = adminClient();
+  for (const [name, args] of [
+    ["may_import", { p_user: viewer.id }],
+    ["import_titles", { p_user: viewer.id, p_items: films.map((t) => ({ type: "movie", id: t.id, name: t.name, poster: t.poster, year: t.year, want: false, seen_on: null, rating: null, season: null, episode: null })) }],
+    ...films.map((t) => ["set_favourite", { p_user: viewer.id, p_type: "movie", p_tmdb_id: t.id, p_on: true }] as const),
+  ] as const) {
+    const { error } = await server.rpc(name, args);
+    if (error?.message === "six_favourites") break; // they had some already
+    if (error) {
+      if (!MESSAGES[error.message]) console.error(`${name} failed`, error);
+      return { error: MESSAGES[error.message] ?? FAILED };
+    }
+  }
+  redirect("/welcome?done=1");
 }

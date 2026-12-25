@@ -1095,3 +1095,76 @@ test("a poll in a room: ask, vote, change it, and only if you've seen it", async
   await passesRules(other);
   expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test("welcome: pick films you love, get suggestions, and the nudge goes away", async ({ page }) => {
+  const { name } = await join(page);
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByRole("button", { name: "See suggestions" })).toBeDisabled();
+  await page.goto("/");
+  await page.getByRole("link", { name: /Tell us a few films you love/ }).click();
+  await page.getByLabel("Not here? Search for it").fill("monsoon");
+  await expect(page.locator(".welcome-grid .card")).toHaveCount(1);
+  await page.getByRole("button", { name: /Monsoon Heist/ }).click();
+  await page.getByLabel("Not here? Search for it").fill("");
+  await expect(page.getByRole("button", { name: /Monsoon Heist/ })).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 360, height: 480 }); // short, so the bar has to stay clear of the tabs
+  await passesRules(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.getByRole("button", { name: "See suggestions" }).click();
+  await expect(page.getByRole("heading", { name: "You might like these" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /The Last Local Train/ })).toBeVisible();
+  await passesRules(page);
+  await page.goto(`/user/${name}`);
+  await expect(page.getByRole("link", { name: /Monsoon Heist/ })).toBeVisible();
+  await page.goto("/seen?show=diary"); // no day was given, so the diary doesn't make one up
+  await expect(page.getByRole("link", { name: /Monsoon Heist/ })).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Because you liked Monsoon Heist" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Tell us a few films/ })).toHaveCount(0);
+});
+
+test("an attacker's tricks: framing, stolen cookies, scripts in words, bad links, other sites", async ({ page, browser, request, baseURL }) => {
+  const refused: string[] = [];
+  page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) refused.push(m.text()); });
+  for (const path of ["/", "/movie/1", "/signin", "/search/suggest?q=train"]) {
+    const h = (await request.get(path)).headers();
+    expect(h["content-security-policy"], path).toContain("frame-ancestors 'none'");
+    expect(h["x-frame-options"], path).toBe("DENY");
+    expect(h["x-content-type-options"], path).toBe("nosniff");
+    expect(h["x-powered-by"], path).toBeUndefined();
+  }
+  // Joining by way of a link to another site ends up on ours
+  const { name } = await join(page, "/join?next=//evil.example/x");
+  expect(new URL(page.url()).origin).toBe(baseURL);
+  const saved = (await page.context().cookies()).filter((c) => c.name.startsWith("sb-"));
+  expect(saved.length).toBeGreaterThan(0);
+  expect(saved.every((c) => c.httpOnly && c.sameSite === "Lax")).toBe(true);
+  expect(await page.evaluate(() => document.cookie)).not.toContain("sb-");
+
+  // Code in a review and a username search is only ever words
+  const nasty = `<img src=x onerror="document.title='owned'"><script>document.title='owned'</script> [x](javascript:alert(1))`;
+  await page.goto("/movie/1");
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await page.getByLabel("Review The Last Local Train").fill(`${nasty}\u202e\u200b flipped`);
+  await page.getByRole("button", { name: "Post review" }).click();
+  await expect(page.locator(".review-list, .reviews").getByText("onerror=").first()).toBeVisible();
+  await page.goto(`/user/${name}`);
+  const shown = await page.locator(".review-list").textContent();
+  expect(shown).toContain("<script>");
+  expect(shown).not.toMatch(/[\u202e\u200b]/);
+  await page.goto(`/search?q=${encodeURIComponent(nasty)}`);
+  await expect(page.locator("h1")).toContainText("<img");
+  expect(await page.title()).not.toBe("owned");
+
+  expect((await request.get("/movie/%E0%A4%A")).status()).toBe(404);
+
+  // Every ordinary page loads without the browser having to refuse anything, trailer included
+  for (const path of ["/", "/browse", "/tonight", "/rooms", "/seen", "/welcome", "/account", "/person/9"]) { await page.goto(path); await expect(page.locator("main h1:visible, main h2:visible").first()).toBeVisible(); }
+  expect(refused).toEqual([]);
+
+  // Another site can't press our buttons with your sign-in, and somebody else can't get your copy
+  const action = await page.context().request.post("/account", { headers: { origin: "https://evil.example", "next-action": "0".repeat(42), "content-type": "text/plain" }, data: "[]" });
+  expect(action.status()).toBeGreaterThanOrEqual(400);
+  expect((await page.context().request.get("/account/data")).status()).toBe(200);
+  expect((await (await browser.newContext()).request.get("/account/data")).status()).toBe(401);
+});

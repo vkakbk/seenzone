@@ -1,3 +1,4 @@
+import { bare } from "./clean.ts";
 import { englishDataset, englishRecommendedTransformers, RegExpMatcher } from "obscenity";
 
 // Swearing is welcome here. Slurs wait for a moderator.
@@ -14,7 +15,8 @@ const LINK = /https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(com|net|org|xyz|info|site|onlin
 const CONTACT = /\S+@\S+\.\S+|\+\d[\d\s-]{8,}/;
 
 /** Why a review should wait for a moderator, or null if it can go straight up. */
-export function holdReason(text: string): string | null {
+export function holdReason(written: string): string | null {
+  const text = bare(written);
   if (slurs.hasMatch(text.replace(/\bretardants?\b/gi, ""))) return "Possible slur";
   if (THREAT.test(text)) return "Possible threat or harassment";
   if (CONTACT.test(text)) return "Contact details";

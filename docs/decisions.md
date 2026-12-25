@@ -27,6 +27,9 @@ The full plan is the "Seenzone Build Plan" artifact. This file records what was 
 - TMDB data can't be cached for more than 6 months. `titles.refreshed_at` tracks this, but nothing refreshes old rows yet.
 - Sign-in requests all reach Supabase from the site's own address, so its per-address limits would be shared by everyone. Add per-visitor limits.
 - `supabase/config.jsonc` has raised limits for local testing. Don't copy them to a live project.
+- One address can be sent a sign-in code every 5 seconds here. Make that 60 seconds on a live project, and allow far fewer guesses at a code.
+- Set the live chat service to private channels only.
+- Search suggestions, Browse and Tonight ask TMDB on a visitor's behalf with no limit per visitor. Use the host's firewall for that.
 - Turn on invite only (Moderate, Invites) before anyone else can reach the site. It's off by default.
 
 ## Non-commercial rule
@@ -209,6 +212,30 @@ Still to do before a public launch:
 - One vote each, changeable, open for a day. Five polls an hour each.
 - **How it's going is hidden until you vote**, so early votes don't sway later ones.
 - Votes are counted without names, to everyone including moderators.
+
+## Welcome
+
+- New people land on it after joining, unless they were on their way to a page. Everyone else who hasn't marked anything yet sees a link to it on the home page.
+- **The films picked become favourites, marked as seen with no date.** The page says so, because favourites show on your profile. No star rating is made up for them.
+- Up to 6, the same as favourites. The films offered are half from everywhere and half from your country.
+
+## Going through the site like an attacker
+
+What it turned up, all fixed:
+
+- **No rules about framing or outside scripts.** Pages now tell the browser what may load, and that no other site may show them inside its own. Set in `proxy.ts` and `next.config.ts`.
+- **Page scripts could read the sign-in cookies.** They can't now.
+- **The join form gave things away:** whether an address went with a username, and whether an address was banned. Both now get the ordinary answer.
+- **A name could be held for ever** by asking to join and never entering the code. It's free again after a day.
+- **Moderators could read who reported whom, and a banned person which moderator it was,** by asking the database directly. Those tables are closed, and the moderator pages use their own questions.
+- **Invisible characters** could post a blank message, slip past the word filter, or flip the text around them. They're taken out. Emoji and Indian scripts keep the joining marks they need.
+- **A broken address** like `/movie/%E0%A4%A` was a server error. It's "not found" now.
+
+What held: reading or changing other people's things, promoting yourself, acting as staff, going around the join rules, listening in on a room, code in reviews and searches, links that lead off the site, and other sites pressing buttons for you.
+
+`tests/attack.test.mjs` lists every database function that's open and to whom, so a new one can't be opened by accident.
+
+One known limit: inline scripts are allowed, because pages are partly built ahead of time. React already turns anything people write into plain text.
 
 ## Following
 

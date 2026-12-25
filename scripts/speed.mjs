@@ -3,7 +3,7 @@
 import { chromium } from "@playwright/test";
 
 const [site = "http://localhost:3100", ...given] = process.argv.slice(2);
-const pages = given.length ? given : ["/", "/movie/693134", "/tv/1396", "/tv/1399", "/browse", "/rooms", "/search?q=dune"];
+const pages = given.length ? given : ["/", "/movie/693134", "/tv/1396", "/tv/1399", "/browse", "/rooms", "/tonight?go=1", "/search?q=dune"];
 const LIMITS = { shown: 2500, jump: 0.1 }; // what Google calls "good"
 const browser = await chromium.launch();
 let bad = 0;

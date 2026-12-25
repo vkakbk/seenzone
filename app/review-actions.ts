@@ -1,6 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
 import type { MediaType } from "@/lib/filters";
+import { clean } from "@/lib/clean";
 import { withoutMarks } from "@/lib/spoilers";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { holdReason } from "@/lib/word-filter";
@@ -27,7 +28,7 @@ export async function saveReview(input: { type: MediaType; id: number; season: n
   const { type, id, season, body } = input ?? {};
   if ((type !== "movie" && type !== "tv") || !whole(id, 1) || (type === "tv" ? !whole(season, 0) : season !== null) || typeof body !== "string")
     return { error: FAILED };
-  const text = body.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const text = clean(body);
   if (withoutMarks(text).trim().length < 10) return { error: "Write a little more. Ten characters is enough." };
   if (text.length > 4000) return { error: "That's over 4,000 characters. Trim it a little." };
   const viewer = await getViewer();
@@ -67,7 +68,7 @@ export async function reportReview(review: number, reason: string, details: stri
   const viewer = await getViewer();
   if (!viewer) return { error: SIGN_IN };
   if (!whole(review, 1) || !["spoiler", "abuse", "spam", "other"].includes(reason)) return { error: "Pick a reason." };
-  const { error } = await adminClient().rpc("report_review", { p_user: viewer.id, p_review: review, p_reason: reason, p_details: String(details ?? "").slice(0, 500) });
+  const { error } = await adminClient().rpc("report_review", { p_user: viewer.id, p_review: review, p_reason: reason, p_details: clean(details).slice(0, 500) });
   return error ? { error: explain(error, "report_review") } : {};
 }
 

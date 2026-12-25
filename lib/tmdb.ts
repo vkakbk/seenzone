@@ -114,6 +114,14 @@ export async function discoverTonight(ask: Ask, country: string, now: Date): Pro
   return (page === 1 ? first : await get(page)).results.map((r) => toCard(r, ask.type));
 }
 
+/** Films most people have heard of: half from everywhere, half from one country. For the welcome page. */
+export async function wellKnown(country: string): Promise<Card[]> {
+  const get = (extra: Record<string, string>) => tmdb<RawPage>("/discover/movie", { include_adult: "false", sort_by: "vote_count.desc", ...extra }, 24 * HOUR).then((r) => r.results.map((c) => toCard(c, "movie")));
+  const [all, more, near] = await Promise.all([get({}), get({ page: "2" }), get({ with_origin_country: country })]);
+  const mixed = [...all, ...more].flatMap((c, i) => [c, near[i]]).filter((c) => c !== undefined);
+  return [...new Map(mixed.map((c) => [c.id, c])).values()].slice(0, 36);
+}
+
 type RawService = { provider_id: number; provider_name: string; logo_path: string | null; display_priorities?: Record<string, number> };
 export type StreamingService = { id: string; name: string; logo: string | null };
 /** The main streaming services in a country, biggest first. Shops, channels inside other services and doubles are left out. */

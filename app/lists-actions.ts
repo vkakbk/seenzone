@@ -1,5 +1,6 @@
 "use server";
 import { refresh } from "next/cache";
+import { clean } from "@/lib/clean";
 import type { MediaType } from "@/lib/filters";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { getTitle } from "@/lib/tmdb";
@@ -30,7 +31,7 @@ export async function saveList(input: { id: number | null; name: string; about: 
   const viewer = await getViewer();
   if (!viewer) return { error: SIGN_IN };
   if (!input || typeof input.name !== "string" || typeof input.about !== "string" || (input.id !== null && !whole(input.id))) return { error: FAILED };
-  const name = input.name.replace(/\s+/g, " ").trim(), about = input.about.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const name = clean(input.name).replace(/\s+/g, " "), about = clean(input.about);
   if (!name) return { error: "Give it a name." };
   if (name.length > 80) return { error: "Keep the name under 80 characters." };
   if (about.length > 500) return { error: "Keep the description under 500 characters." };
@@ -71,7 +72,7 @@ export async function reportList(list: number, reason: string, details: string):
   const viewer = await getViewer();
   if (!viewer) return { error: SIGN_IN };
   if (!whole(list) || !["spoiler", "abuse", "spam", "other"].includes(reason)) return { error: "Pick a reason." };
-  const { error } = await adminClient().rpc("report_list", { p_user: viewer.id, p_id: list, p_reason: reason, p_details: String(details ?? "").slice(0, 500) });
+  const { error } = await adminClient().rpc("report_list", { p_user: viewer.id, p_id: list, p_reason: reason, p_details: clean(details).slice(0, 500) });
   return error ? finish(error, "report_list") : {};
 }
 

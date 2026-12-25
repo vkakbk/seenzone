@@ -77,7 +77,8 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
     const { error } = await db.auth.verifyOtp({ email, token: code, type: "email" });
     if (error?.status === 429) return { ...back, error: "Too many tries. Wait a few minutes." };
     if (error) return { ...back, error: "That code is wrong or has expired. Check it, or start again for a new one." };
-    redirect(safeNext(form.get("next")));
+    const next = safeNext(form.get("next"));
+    redirect(prev.username && next === "/" ? "/welcome" : next); // someone new, who wasn't on their way anywhere
   }
 
   const joining = intent === "join";
@@ -99,7 +100,6 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
       return { ...again, error: "Sign-up isn't working right now. Try again soon." };
     }
     const { data: banned } = await adminClient().rpc("email_banned", { p_email: email });
-    if (banned) return { ...again, error: "That address can't be used to join right now." };
     if (blocked) return { ...again, error: "Temporary email addresses don't work here. Use your regular one." };
     const { data: required, error: unsure } = await adminClient().rpc("invite_works", { p_code: invite ?? "" }).then(async (r) => (r.error || r.data ? { data: false, error: r.error } : await db.rpc("invite_required")));
     if (unsure) {
@@ -108,6 +108,7 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
     }
     if (required) return { ...again, error: "Seenzone is invite only for now. Check your invite code, or ask for a new one." };
     if (taken) return { ...again, error: "That username is taken. Pick another." };
+    if (banned) return { step: "code", email, username, invite }; // looks like anyone else's answer, so nobody can test who's banned
   }
 
   const { error } = await db.auth.signInWithOtp({

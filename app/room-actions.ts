@@ -3,8 +3,10 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { browseOnly, env } from "@/lib/env";
 import type { MediaType } from "@/lib/filters";
+import { chatOrigin } from "@/lib/policy";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { getSeason, getTitle } from "@/lib/tmdb";
+import { clean } from "@/lib/clean";
 import { holdReason } from "@/lib/word-filter";
 
 export type Spot = { type: MediaType; id: number; season: number | null; episode: number | null };
@@ -86,12 +88,12 @@ export async function acceptWarning(room: number): Promise<Result> {
 export async function postMessage(room: number, body: string, replyTo: number | null = null, poll: string[] | null = null): Promise<Result & { id?: number; held?: boolean; created_at?: string }> {
   const viewer = await getViewer();
   if (!viewer) return { error: SIGN_IN };
-  const text = String(body ?? "").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const text = clean(body);
   if (replyTo !== null && !whole(replyTo, 1)) return { error: FAILED };
   if (!whole(room, 1) || !text) return { error: "Write something first." };
   if (poll !== null) {
     if (!Array.isArray(poll) || poll.length > 4) return { error: MESSAGES.bad_poll };
-    poll = poll.map((c) => String(c ?? "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    poll = poll.map((c) => clean(c).replace(/\s+/g, " ")).filter(Boolean);
     if (poll.length < 2 || poll.some((c) => c.length > 80) || text.length > 200) return { error: MESSAGES.bad_poll };
   }
   if (text.length > 500) return { error: "That's over 500 characters. Split it in two." };
@@ -159,9 +161,5 @@ export async function chatAccess(): Promise<{ url: string; key: string; token: s
   if (browseOnly() || !(await getViewer())) return null;
   const { data } = await (await userClient()).auth.getSession();
   if (!data.session) return null;
-  const url = new URL(env("SUPABASE_URL"));
-  // On this computer the database is at 127.0.0.1. A phone on the same Wi-Fi has to use this computer's address instead.
-  const host = (await headers()).get("host");
-  if (["127.0.0.1", "localhost"].includes(url.hostname) && host) url.hostname = new URL(`http://${host}`).hostname;
-  return { url: url.origin, key: env("SUPABASE_PUBLISHABLE_KEY"), token: data.session.access_token };
+  return { url: chatOrigin(env("SUPABASE_URL"), (await headers()).get("host")), key: env("SUPABASE_PUBLISHABLE_KEY"), token: data.session.access_token };
 }

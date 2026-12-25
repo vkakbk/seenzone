@@ -1,5 +1,6 @@
 "use server";
 import { refresh } from "next/cache";
+import { clean } from "@/lib/clean";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { getTitle } from "@/lib/tmdb";
 
@@ -15,7 +16,7 @@ const MESSAGES: Record<string, string> = {
   two_featured: "Two titles are featured already. Take one down first.",
   not_found: "That isn't there any more, or something is missing. Refresh the page and try again.",
 };
-const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+const text = (form: FormData, name: string) => clean(form.get(name));
 const id = (form: FormData) => { const n = Number(form.get("id")); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
 
 async function run(name: string, args: object, done = "Done."): Promise<Outcome & { data?: unknown }> {

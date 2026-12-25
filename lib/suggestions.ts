@@ -29,6 +29,14 @@ export async function known(cards: Card[]): Promise<Set<string>> {
   return new Set([...seen.keys(), ...(wants ?? []), ...(skips.data as string[])]);
 }
 
+/** Someone who hasn't told us anything yet, so there's nothing to suggest from. */
+export async function justStarting(): Promise<boolean> {
+  if (!(await getViewer()) || (await likes(1)).length) return false;
+  const { data, error } = await (await userClient()).rpc("my_seen", { p_limit: 1, p_offset: 0 });
+  if (error) throw error;
+  return !data.length;
+}
+
 /** One row for the home page. */
 export async function becauseYouLiked(): Promise<{ name: string; cards: Card[] } | null> {
   const list = await likes(12);

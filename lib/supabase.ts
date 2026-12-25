@@ -5,12 +5,14 @@ import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { browseOnly, env } from "./env";
+import { cookieOptions } from "./policy";
 
 /** Acts as the signed-in person. Row security applies. */
 export async function userClient() {
   await io(); // the session check reads the clock
   const jar = await cookies();
   return createServerClient(env("SUPABASE_URL"), env("SUPABASE_PUBLISHABLE_KEY"), {
+    cookieOptions: cookieOptions(env("SUPABASE_URL")),
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (list) => {

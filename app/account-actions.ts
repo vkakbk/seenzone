@@ -60,7 +60,8 @@ export async function askEmailChange(form: FormData): Promise<Outcome> {
   if (throwaway.error || banned.error || notices.error) return { error: FAILED };
   if (throwaway.data) return { error: "Temporary email addresses don't work here. Use your regular one." };
   if ((notices.data as { banned: boolean }).banned) return { error: MESSAGES.blocked };
-  if (banned.data) return { error: "That address can't be used here." };
+  const sent = { done: `Check both inboxes. If ${email} can be used here, there's a code in each.` };
+  if (banned.data) return sent; // the same answer as always, so nobody can test who's banned
   const { error } = await db.auth.updateUser({ email });
   if (error?.status === 429) return { error: "You just asked for codes. Wait a minute, then try again." };
   // Saying "someone already uses that address" would tell people who has an account.
@@ -69,7 +70,7 @@ export async function askEmailChange(form: FormData): Promise<Outcome> {
     return { error: "The codes couldn't be sent. Try again soon." };
   }
   refresh();
-  return { done: `Check both inboxes. If ${email} can be used here, there's a code in each.` };
+  return sent;
 }
 
 export async function confirmEmailChange(form: FormData): Promise<Outcome> {
