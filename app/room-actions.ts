@@ -21,6 +21,7 @@ const MESSAGES: Record<string, string> = {
   no_links_yet: "New accounts can't post links for the first day.",
   not_seen_poll: "Polls are for people who've seen it. Mark it as seen first.",
   bad_poll: "A poll needs a question and 2 to 4 different choices.",
+  edit_over: "You can only fix a message for 15 minutes. You can still delete it.",
   poll_over: "That poll has closed.",
   reply_gone: "The message you're replying to has gone. Send it without the reply?",
   slow_mode: "Slow mode is on. Wait a few seconds between messages.",
@@ -99,6 +100,23 @@ export async function postMessage(room: number, body: string, replyTo: number | 
   if (text.length > 500) return { error: "That's over 500 characters. Split it in two." };
   const { data, error } = await adminClient().rpc("post_message", { p_user: viewer.id, p_room: room, p_body: text, p_hold_reason: holdReason([text, ...(poll ?? [])].join("\n")), p_reply_to: replyTo, p_poll: poll }).single();
   return error ? explain(error, "post_message") : (data as { id: number; held: boolean; created_at: string });
+}
+
+/** Fixes your own message. The word filter looks at it again. */
+export async function editMessage(message: number, body: string): Promise<Result & { body?: string; held?: boolean }> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  const text = clean(body);
+  if (!whole(message, 1) || !text) return { error: "Write something first." };
+  if (text.length > 500) return { error: "That's over 500 characters. Make it shorter." };
+  const { data, error } = await adminClient().rpc("edit_message", { p_user: viewer.id, p_message: message, p_body: text, p_hold_reason: holdReason(text) }).single();
+  return error ? explain(error, "edit_message") : (data as { body: string; held: boolean });
+}
+
+export async function deleteMessage(message: number): Promise<Result> {
+  if (!whole(message, 1)) return { error: FAILED };
+  const { error } = await asViewer("delete_message", { p_message: message });
+  return { error };
 }
 
 export async function react(message: number, emoji: string, on: boolean): Promise<Result & { reactions?: Record<string, number> }> {

@@ -9,7 +9,7 @@ export type Place = { media_type: MediaType; tmdb_id: number; title: string; sea
 export type RoomInfo = Place & { id: number; state: RoomStatus; slow_seconds: number; can_read: boolean; muted_until: string | null; blocked: string[]; people_here: number; seen: boolean };
 export type Message = { id: number; username: string; staff: boolean; body: string; held?: boolean; mine?: boolean; created_at: string;
   reply_to?: number | null; reply_name?: string | null; reply_body?: string | null; reactions?: Record<string, number>; my_reactions?: string[];
-  poll?: string[] | null; votes?: number[] | null; my_vote?: number | null;
+  edited?: boolean; poll?: string[] | null; votes?: number[] | null; my_vote?: number | null;
 };
 export type OpenRoom = Place & { id: number; poster_path: string | null; last_message: string | null; people_today: number; messages_today: number };
 export type MyRoom = Place & { id: number; poster_path: string | null; state: RoomStatus; asks: number; needed: number; asked: boolean; people_today: number };

@@ -31,7 +31,7 @@ export default function Privacy() {
         <li><b>A friend you agree to pick with:</b> the titles that are on both your want lists, and nothing else from yours. You both have to say yes, and either of you can stop it.</li>
         <li><b>A friend you agree to compare taste with:</b> how you rated the titles you&apos;ve both rated, and how many that is. You both have to say yes, and either of you can stop it.</li>
         <li><b>People on a shared list:</b> its name and titles, who&apos;s on it, and who added what. If the list is public, anyone can see the names of the people on it, but not who added what. You&apos;re only on a list if you say yes, and you can leave whenever you like.</li>
-        <li><b>Moderators:</b> your recent reviews, replies and messages, public and shared lists that are reported or held, including held and removed ones, plus your strikes, mutes, bans and appeals. The moderator pages don&apos;t show your email address.</li>
+        <li><b>Moderators:</b> your recent reviews, replies and messages, public and shared lists that are reported or held, including held and removed ones, plus your strikes, mutes, bans and appeals. If you edit or delete a message somebody has reported, they can still see what it said until they&apos;ve decided. The moderator pages don&apos;t show your email address.</li>
         <li><b>Only you, on the site:</b> your notifications, what you want to watch, shows you&apos;ve stopped, your suggestions, how you voted, private lists you haven&apos;t invited anyone to, your year in review, who you follow (actors and directors too), who follows you, and who you&apos;ve blocked. When you follow someone, they&apos;re told it&apos;s you.</li>
       </ul>
       <p>Whoever runs Seenzone can reach everything in the database. We look only to fix a problem, keep people safe, answer you, or when the law requires it.</p>
@@ -48,7 +48,7 @@ export default function Privacy() {
       <p>Links to streaming services and official sites take you to their own pages, with their own rules.</p>
 
       <h2 className="small">How long we keep it</h2>
-      <p>We keep your account and what you post until you delete them. If you delete a single review, it disappears from the site at once, but a copy stays in the database until you delete your account.</p>
+      <p>We keep your account and what you post until you delete them. If you delete a single review, it disappears from the site at once, but a copy stays in the database until you delete your account. A room message you delete goes for good, unless somebody had reported it.</p>
       <p>Deleting your account removes your email address, username, sign-ins, profile, lists, ratings, reviews, replies, votes, messages, reactions, poll votes, follows, blocks and appeals straight away. Four things stay:</p>
       <ul className="ladder">
         <li>An empty account under a random name, with any strikes, bans and mutes it had, but not the copies of what you posted.</li>

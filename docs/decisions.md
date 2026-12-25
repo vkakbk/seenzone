@@ -218,6 +218,13 @@ Still to do before a public launch:
 - **Right after marking a film or episode as seen**, a box on the spot leads to its room, or says how many more people are needed and offers to ask. Marking a whole season points at its last episode.
 - **"For what you've seen"** at the top of Rooms, and first in the row on the home page: open rooms, then the ones closest to opening. Rooms you've already asked for stay in their own list.
 
+## Fixing your own messages
+
+- **Edit:** for 15 minutes, from the message's menu or by pressing the up arrow in an empty box. It says "edited" next to the time. Polls can't be edited, because people have already voted on the words.
+- **The word filter looks again**, so a clean message can't be turned into something else. An edit that names somebody new doesn't ring their bell.
+- **Delete:** any time, even in a locked room or while muted. The words leave the room, other people's quotes, the live copies and the log.
+- **If someone has reported it,** deleting takes it out of the room, but moderators can still see it until they've decided. They also see what an edited message said at first.
+
 ## Room nights
 
 - **Anyone who's seen it can pick a time**, from half an hour to a month away. Three planned per room at once, at least 3 hours apart, and three a day each. There's no title or note to write, so there's nothing to moderate.

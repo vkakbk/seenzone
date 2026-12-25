@@ -522,6 +522,28 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await say(bob, "the bus was empty all along");
   await expect(said(page, "the bus was empty all along")).toBeVisible({ timeout: 3000 });
 
+  // Bob fixes what he said, thinks better of a second message, and Ann sees both changes
+  await bob.getByRole("button", { name: "Options for your message" }).last().click();
+  await bob.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(bob.getByText("Editing your message")).toBeVisible();
+  await passesRules(bob);
+  await bob.getByLabel("Your message", { exact: true }).fill("the bus was empty the whole time");
+  await bob.getByRole("button", { name: "Save" }).click();
+  await expect(said(page, "the bus was empty the whole time")).toContainText("edited");
+  await expect(said(page, "all along")).toHaveCount(0);
+  await expect(bob.getByLabel("Your message", { exact: true })).toHaveValue("");
+  await bob.waitForTimeout(2100);
+  await say(bob, "never mind this one");
+  await expect(said(page, "never mind this one")).toBeVisible();
+  await bob.keyboard.press("ArrowUp"); // edits the last one, as in other chats
+  await expect(bob.getByLabel("Your message", { exact: true })).toHaveValue("never mind this one");
+  await bob.keyboard.press("Escape");
+  bob.once("dialog", (d) => d.accept());
+  await bob.getByRole("button", { name: "Options for your message" }).last().click();
+  await bob.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(said(page, "never mind this one")).toHaveCount(0);
+  await expect(said(bob, "never mind this one")).toHaveCount(0);
+
   // Ann reacts and replies; both of them see it, and the count of people
   await expect(page.getByText("2 people here now")).toBeVisible();
   await page.getByRole("button", { name: `Options for ${bobName}'s message` }).click();
@@ -547,7 +569,7 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await expect(said(page, "over to").getByRole("link", { name: `@${bobName}` })).toHaveAttribute("href", `/user/${bobName}`);
   await expect(said(bob, "over to").locator('.mention[data-me="true"]')).toBeVisible();
   await expect(page.getByText(`Replying to ${bobName}`)).toHaveCount(0);
-  await expect(said(bob, "I knew it").getByRole("button", { name: new RegExp(`In reply to ${bobName}\\s*:\\s*the bus was empty all along`) })).toBeVisible();
+  await expect(said(bob, "I knew it").getByRole("button", { name: new RegExp(`In reply to ${bobName}\\s*:\\s*the bus was empty the whole time`) })).toBeVisible();
   await page.getByRole("button", { name: `Options for ${bobName}'s message` }).click();
   await passesRules(page);
   await passesRules(bob);

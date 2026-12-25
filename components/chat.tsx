@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { blockAuthor, chatAccess, modMessage, postMessage, react, reportMessage, votePoll } from "@/app/room-actions";
+import { blockAuthor, chatAccess, deleteMessage, editMessage, modMessage, postMessage, react, reportMessage, votePoll } from "@/app/room-actions";
 import { splitMentions, typingName } from "@/lib/mentions";
 import type { Message, RoomInfo } from "@/lib/rooms";
 import { bellChanged } from "./bell";
@@ -14,9 +14,12 @@ import { localDay, useHere, When } from "./when";
 const PAGE = 50;
 const REASONS = [["spoiler", "Spoiler for something else"], ["abuse", "Abuse or hate"], ["spam", "Spam"], ["other", "Something else"]] as const;
 const EMOJI = [["👍", "Like"], ["❤️", "Love"], ["😂", "Funny"], ["😮", "Surprised"], ["😢", "Sad"], ["🔥", "Fire"]] as const;
+const FIXABLE = 15 * 60_000; // how long a message can be fixed, as in the database
 const OOPS = "That didn't work. Check your connection and try again.";
 
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
+
+const fixable = (m: Message, me: string) => m.username === me && !m.poll && Date.now() - Date.parse(m.created_at) < FIXABLE;
 
 /** Puts a fresh page from the server over what we have, so gaps fill in and removed messages go. */
 function merge(old: Message[], fresh: Message[], older = false, justIn: (id: number) => boolean = () => false): Message[] {
@@ -59,6 +62,8 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const [hiddenNames, setHiddenNames] = useState(first.blocked); // the same list as below, for drawing
   const [reporting, setReporting] = useState(false);
   const [answering, setAnswering] = useState<Message | null>(null);
+  const [canFix, setCanFix] = useState(false); // whether the open menu offers Edit
+  const [fixing, setFixing] = useState<Message | null>(null);
   const [text, setText] = useState("");
   const [names, setNames] = useState<string[]>([]); // who has talked here, the latest first
   const [typing, setTyping] = useState<{ from: number; start: string } | null>(null);
@@ -77,6 +82,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const gone = useRef(new Set<number>());
   const arrived = useRef(new Map<number, number>()); // when each live message came in
   const touched = useRef(new Map<number, number>()); // when each message's votes or reactions last changed
+  const draft = useRef(""); // what was half typed when they started fixing another message
   const box = useRef<HTMLTextAreaElement>(null);
 
   const add = useCallback((m: Message) => {
@@ -91,6 +97,15 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     touched.current.set(id, performance.now());
     setList((old) => old.map((m) => (m.id === id ? { ...m, ...change(m) } : m)));
   }, []);
+
+  const drop = useCallback((id: number) => {
+    gone.current.add(id);
+    setList((old) => old.filter((m) => m.id !== id).map((m) => (m.reply_to === id ? { ...m, reply_name: null, reply_body: null } : m)));
+  }, []);
+  const reword = useCallback((id: number, body: string, held = false) => {
+    update(id, () => ({ body, held, edited: true }));
+    setList((old) => old.map((m) => (m.reply_to === id && m.reply_body ? { ...m, reply_body: body.slice(0, 140) } : m)));
+  }, [update]);
 
   const catchUp = useCallback(async () => {
     const client = db.current;
@@ -110,7 +125,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       const newer = new Map(old.filter((m) => (touched.current.get(m.id) ?? 0) >= asked).map((m) => [m.id, m]));
       const fresh = (page as Message[]).toReversed().filter((m) => !gone.current.has(m.id)).map((m) => {
         const had = newer.get(m.id);
-        return had ? { ...m, votes: had.votes, my_vote: had.my_vote, reactions: had.reactions, my_reactions: had.my_reactions } : m;
+        return had ? { ...m, body: had.body, held: had.held, edited: had.edited, votes: had.votes, my_vote: had.my_vote, reactions: had.reactions, my_reactions: had.my_reactions } : m;
       });
       return merge(old, fresh, false, (id) => (arrived.current.get(id) ?? 0) >= asked);
     });
@@ -127,11 +142,13 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       db.current = client;
       client.channel(`room:${room}`, { config: { private: true } })
         .on("broadcast", { event: "message" }, ({ payload }) => {
+          gone.current.delete(payload.id); // held, then approved
           add(payload as Message);
           // Asking about the room marks its replies as read, so one you watch arrive doesn't ring later.
           if ((payload.reply_name === me.username || String(payload.body).toLowerCase().includes(`@${me.username}`)) && document.visibilityState === "visible") void catchUp();
         })
-        .on("broadcast", { event: "remove" }, ({ payload }) => { gone.current.add(payload.id); setList((old) => old.filter((m) => m.id !== payload.id).map((m) => (m.reply_to === payload.id ? { ...m, reply_name: null, reply_body: null } : m))); })
+        .on("broadcast", { event: "remove" }, ({ payload }) => { if (payload.held_for !== me.username) drop(payload.id); }) // your own stays on your screen while it waits
+        .on("broadcast", { event: "edit" }, ({ payload }) => reword(payload.id, payload.body))
         .on("broadcast", { event: "reaction" }, ({ payload }) => update(payload.id, () => ({ reactions: payload.reactions })))
         .on("broadcast", { event: "poll" }, ({ payload }) => update(payload.id, () => ({ votes: payload.votes })))
         .on("broadcast", { event: "people" }, ({ payload }) => setInfo((old) => ({ ...old, people_here: payload.n })))
@@ -156,7 +173,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       void db.current?.removeAllChannels();
       db.current = null;
     };
-  }, [add, catchUp, me.username, room, update]);
+  }, [add, catchUp, drop, me.username, reword, room, update]);
 
   useLayoutEffect(() => {
     document.body.classList.add("in-room");
@@ -226,7 +243,25 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     if (r.error) return setError(r.error);
     update(m.id, () => ({ votes: r.votes, my_vote: choice }));
   };
-  const answer = (m: Message) => { setAnswering(m); setMenu(null); box.current?.focus(); };
+  const fix = (m: Message) => {
+    if (!fixing) draft.current = text;
+    setFixing(m); setAnswering(null); setTyping(null); setMenu(null); setError(""); setNote(""); setText(m.body);
+    setTimeout(() => { box.current?.focus(); box.current?.setSelectionRange(m.body.length, m.body.length); });
+  };
+  const stopFixing = () => { setFixing(null); setText(draft.current); draft.current = ""; setError(""); box.current?.focus(); };
+  const saveFix = async () => {
+    const m = fixing!;
+    if (!text.trim() || sending) return;
+    if (text.trim() === m.body) return stopFixing();
+    setSending(true); setError("");
+    const r = await editMessage(m.id, text).catch(() => ({ error: OOPS }) as Awaited<ReturnType<typeof editMessage>>);
+    setSending(false);
+    if (r.error) return setError(r.error);
+    reword(m.id, r.body!, r.held);
+    stopFixing();
+    if (r.held) setNote("Saved. A moderator will check it before others see it.");
+  };
+  const answer = (m: Message) => { if (fixing) stopFixing(); setAnswering(m); setMenu(null); box.current?.focus(); };
   const show = (id: number) => {
     const el = log.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
     if (!el) return setNote("That message is further back. Press Earlier messages to find it.");
@@ -276,10 +311,10 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
                       {m.reply_to && (m.reply_name && m.reply_body && !hiddenNames.includes(m.reply_name)
                         ? <button type="button" className="quote" onClick={() => show(m.reply_to!)}><b><span className="sr">In reply to </span>{m.reply_name}<span className="sr">: </span></b><span>{m.reply_body}</span></button>
                         : <span className="quote">A message that isn&apos;t here any more</span>)}
-                      <p>{words(m.body)}<span className="at"> <When at={m.created_at} only="time" /></span></p>
+                      <p>{words(m.body)}<span className="at"> <When at={m.created_at} only="time" />{m.edited && ", edited"}</span></p>
                       {m.poll && <Poll m={m} seen={info.seen} stopped={!!why} vote={(choice) => void vote(m, choice)} />}
                     </div>
-                    {!m.held && <button type="button" className="dots" aria-label={mine ? "Options for your message" : `Options for ${m.username}'s message`} aria-expanded={menu === m.id} onClick={() => { setReporting(false); setMenu(menu === m.id ? null : m.id); }}>⋯</button>}
+                    {!m.held && <button type="button" className="dots" aria-label={mine ? "Options for your message" : `Options for ${m.username}'s message`} aria-expanded={menu === m.id} onClick={() => { setReporting(false); setCanFix(fixable(m, me.username)); setMenu(menu === m.id ? null : m.id); }}>⋯</button>}
                   </div>
                   {m.reactions && Object.keys(m.reactions).length > 0 && (
                     <div className="reactions">
@@ -296,6 +331,8 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
                       {reporting && <div className="row">{REASONS.map(([value, label]) => <button key={value} type="button" className="button quiet" onClick={() => run(reportMessage(m.id, value), "Reported. A moderator will look at it.")}>{label}</button>)}</div>}
                       <div className="row">
                         {!why && <button type="button" className="plain" onClick={() => answer(m)}>Reply</button>}
+                        {canFix && !why && <button type="button" className="plain" onClick={() => fix(m)}>Edit</button>}
+                        {mine && <button type="button" className="plain" onClick={() => { if (confirm("Delete this message for everyone?")) void run(deleteMessage(m.id), "Deleted.", () => { if (fixing?.id === m.id) stopFixing(); if (answering?.id === m.id) setAnswering(null); drop(m.id); }); }}>Delete</button>}
                         {!mine && !reporting && <button type="button" className="plain" onClick={() => setReporting(true)}>Report</button>}
                         {!mine && <button type="button" className="plain" onClick={() => run(blockAuthor(m.id), `You won't see messages from ${m.username} any more. You can undo that on the Rooms page.`, () => {
                           hidden.current.add(m.username);
@@ -321,10 +358,11 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         <p role="alert" className="error">{error}</p>
         {why ? <p className="closed-note">{why}</p> : asking ? <PollForm busy={sending} post={(q, c) => void send(q, c)} cancel={() => { setAsking(false); setError(""); }} /> : (
           <>
+          {fixing && <div className="answering"><p><b>Editing your message</b><span>{fixing.body}</span></p><button type="button" className="dots" aria-label="Stop editing" onClick={stopFixing}>×</button></div>}
           {answering && <div className="answering"><p><b>Replying to {answering.username === me.username ? "yourself" : answering.username}</b><span>{answering.body}</span></p><button type="button" className="dots" aria-label="Cancel reply" onClick={() => { setAnswering(null); box.current?.focus(); }}>×</button></div>}
           {matches.length > 0 && <div className="names" id="names" role="listbox" aria-label="Mention someone">{matches.map((n, i) => <button key={n} type="button" id={`name-${i}`} role="option" tabIndex={-1} aria-selected={i === chosen} onPointerDown={(e) => e.preventDefault()} onClick={() => pick(n)}>@{n}</button>)}</div>}
-          <form className="row" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-            {info.seen && <button type="button" className="button quiet poll-start" aria-label="Start a poll" title="Start a poll" onClick={() => { setAsking(true); setAnswering(null); setError(""); setNote(""); }}><Icon name="poll" /></button>}
+          <form className="row" onSubmit={(e) => { e.preventDefault(); void (fixing ? saveFix() : send()); }}>
+            {info.seen && !fixing && <button type="button" className="button quiet poll-start" aria-label="Start a poll" title="Start a poll" onClick={() => { setAsking(true); setAnswering(null); setError(""); setNote(""); }}><Icon name="poll" /></button>}
             <textarea ref={box} aria-label="Your message" aria-autocomplete="list" aria-controls={matches.length ? "names" : undefined} aria-activedescendant={matches.length ? `name-${chosen}` : undefined} placeholder="Say something" rows={1} maxLength={500} value={text} onChange={(e) => { setText(e.target.value); setTyping(typingName(e.target.value, e.target.selectionStart)); setChosen(0); }} onBlur={() => setTyping(null)}
               onKeyDown={(e) => {
                 if (matches.length && !e.nativeEvent.isComposing) {
@@ -332,8 +370,11 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
                   if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); return pick(matches[chosen]); }
                   if (e.key === "Escape") return setTyping(null);
                 }
-                if (e.key === "Escape") setAnswering(null); if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
-            <button className="button" disabled={sending || !text.trim()}>Send</button>
+                if (e.key === "Escape") { if (fixing) stopFixing(); else setAnswering(null); }
+                // Up in an empty box edits your last message, as in other chats.
+                if (e.key === "ArrowUp" && !text && !fixing) { const last = list.findLast((m) => fixable(m, me.username)); if (last) { e.preventDefault(); fix(last); } }
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void (fixing ? saveFix() : send()); } }} />
+            <button className="button" disabled={sending || !text.trim()}>{fixing ? "Save" : "Send"}</button>
           </form>
           </>
         )}
