@@ -67,8 +67,9 @@ export function discoverQuery(f: Filters, now: Date): Record<string, string> {
   if (f.language) q.with_original_language = f.language;
   if (f.genre) q.with_genres = f.genre;
   if (f.rating) q["vote_average.gte"] = f.rating;
-  // Without a floor, one 10/10 vote beats everything.
-  if (f.sort === "top") q["vote_count.gte"] = f.region ? "10" : "100";
+  // Without a floor, a few 10/10 votes beat everything. Smaller film industries get a lower one.
+  const narrowed = f.country || f.language;
+  if (f.sort === "top") q["vote_count.gte"] = f.region ? "10" : narrowed ? "50" : film ? "1000" : "500";
   else if (f.rating) q["vote_count.gte"] = "10";
   return q;
 }

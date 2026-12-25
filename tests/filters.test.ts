@@ -37,3 +37,7 @@ test("release check", () => {
   assert.equal(isOut("2026-12-28", now), false);
   assert.equal(isOut(null, now), false);
 });
+test("top rated needs enough votes, fewer for one language or region", () => {
+  const votes = (p: object) => discoverQuery(parseFilters({ sort: "top", ...p }), now)["vote_count.gte"];
+  assert.deepEqual([votes({}), votes({ type: "tv" }), votes({ language: "te" }), votes({ region: "IN" })], ["1000", "500", "50", "10"]);
+});

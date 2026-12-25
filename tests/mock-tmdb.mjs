@@ -8,7 +8,9 @@ const genre = { id: 53, name: "Thriller" };
 const more = { overview: "A driver finds out who is on the night train.", original_language: "te", origin_country: ["IN"], genres: [genre], credits: { cast: [{ id: 1, name: "Asha Rao", character: "Driver" }], crew: [{ name: "V. Kumar", job: "Director" }] } };
 const page = (results) => ({ page: 1, total_pages: 3, total_results: results.length, results });
 
+let dropped = false;
 createServer((req, res) => {
+  if (req.url.startsWith("/movie/3?") && !dropped) { dropped = true; req.socket.destroy(); return; }
   const url = new URL(req.url, "http://x"), p = url.pathname, q = url.searchParams;
   const id = Number(p.split("/")[2]);
   let body;

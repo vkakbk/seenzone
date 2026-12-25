@@ -128,3 +128,8 @@ test("fits a phone", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   }
 });
+
+test("a dropped connection to TMDB is retried", async ({ page }) => {
+  await page.goto("/movie/3");
+  await expect(page.getByRole("heading", { name: "Quiet Orbit" })).toBeVisible();
+});

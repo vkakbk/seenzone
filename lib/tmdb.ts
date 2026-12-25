@@ -31,20 +31,29 @@ type RawSeason = { episodes: { episode_number: number; name: string; overview: s
 
 const HOUR = 3600;
 
+/** Some networks drop the first connection to TMDB, so a failed one gets two more tries. */
+async function fetchWithRetry(url: string, token: string, revalidate: number): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(url, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        cache: "force-cache",
+        next: { revalidate },
+        // Without its own signal, a retry would be handed the first failure again.
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch {
+      if (attempt === 3) throw new TmdbError("down");
+      await new Promise((done) => setTimeout(done, 200 * attempt));
+    }
+  }
+}
+
 async function tmdb<T>(path: string, query: Record<string, string> = {}, revalidate = HOUR): Promise<T> {
   const token = process.env.TMDB_ACCESS_TOKEN;
   if (!token) throw new TmdbError("no-key");
   const url = `${process.env.TMDB_API_URL || "https://api.themoviedb.org/3"}${path}?${new URLSearchParams(query)}`;
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-      cache: "force-cache",
-      next: { revalidate },
-    });
-  } catch {
-    throw new TmdbError("down");
-  }
+  const res = await fetchWithRetry(url, token, revalidate);
   if (res.status === 401) throw new TmdbError("bad-key");
   if (res.status === 404) throw new TmdbError("missing");
   if (!res.ok) throw new TmdbError("down");
