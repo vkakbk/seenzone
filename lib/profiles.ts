@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { MediaType } from "./filters";
+import { parseList, type ListView } from "./my-list";
 import { getViewer, userClient } from "./supabase";
 import type { Card } from "./tmdb";
 
@@ -30,4 +31,7 @@ export const isFavourite = async (type: MediaType, id: number) => !!(await getVi
 /** Everything on your "want to watch" list, keyed "movie:12". Null when nobody is signed in. */
 export const myWants = cache(async (): Promise<Set<string> | null> =>
   (await getViewer()) ? new Set(await call<string[]>("my_wants")) : null);
-export const myWantList = async (limit: number, offset: number) => (await call<Row[]>("my_want_list", { p_limit: limit, p_offset: offset })).map(toCard);
+export async function myWantList(limit: number, offset: number, view: ListView = parseList({}, "want")): Promise<{ cards: Card[]; total: number }> {
+  const rows = await call<(Row & { total: number })[]>("my_want_list", { p_limit: limit, p_offset: offset, p_sort: view.sort, p_search: view.q || null, p_type: view.type ?? null });
+  return { cards: rows.map(toCard), total: rows[0]?.total ?? 0 };
+}

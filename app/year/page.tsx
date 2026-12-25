@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AllTimeStats } from "@/components/all-time";
 import { Grid } from "@/components/grid";
 import { Months, StillAdding, YearPicture } from "@/components/year";
 import { browseOnly } from "@/lib/env";
-import { myYear, myYears } from "@/lib/my-year";
+import { myAllTime, myYear, myYears } from "@/lib/my-year";
 import { getViewer } from "@/lib/supabase";
 import { addUp, hours } from "@/lib/year";
 
-export const metadata: Metadata = { title: "Your year" };
+export const metadata: Metadata = { title: "Your stats" };
 
 export default async function YearPage({ searchParams }: PageProps<"/year">) {
   if (browseOnly()) redirect("/");
@@ -19,8 +20,12 @@ export default async function YearPage({ searchParams }: PageProps<"/year">) {
   const now = new Date().getUTCFullYear();
   const [years, query] = await Promise.all([myYears(), searchParams]);
   const asked = Number(query.y), year = years.some((y) => y.year === asked) ? asked : years[0]?.year;
+  // Things without a date belong to no year, but they still count for all time.
+  const all = query.y === "all" || !year ? await myAllTime() : null;
+  const pills = <nav className="seasons" aria-label="Year"><Link href="/year?y=all" aria-current={all ? "page" : undefined}>All time</Link>{years.map((y) => <Link key={y.year} href={`/year?y=${y.year}`} aria-current={!all && y.year === year ? "page" : undefined}>{y.year}</Link>)}</nav>;
+  if (all && (all.films || all.shows)) return <div className="wrap"><h1>All time</h1>{pills}<div className="stack"><AllTimeStats all={all} /></div></div>;
   if (!year) return (
-    <div className="wrap"><h1>Your year</h1><p>Mark what you watch, and your year adds up here: films, hours, favourite kinds and directors.</p>
+    <div className="wrap"><h1>Your stats</h1><p>Mark what you watch, and it all adds up here: films, hours, favourite genres, directors and actors.</p>
       <p className="actions"><Link className="button" href="/browse">Find something you&apos;ve watched</Link><Link className="button quiet" href="/import">Bring in your history</Link></p></div>
   );
   const { rows, reviews, left } = await myYear(year);
@@ -31,7 +36,7 @@ export default async function YearPage({ searchParams }: PageProps<"/year">) {
   return (
     <div className="wrap">
       <h1>{year === now ? `${year} so far` : `Your ${year}`}</h1>
-      {years.length > 1 && <nav className="seasons" aria-label="Year">{years.map((y) => <Link key={y.year} href={`/year?y=${y.year}`} aria-current={y.year === year ? "page" : undefined}>{y.year}</Link>)}</nav>}
+      {pills}
       <div className="stack">
         <section>
           <p className="year-hours"><b>{hours(sum.minutes)}</b> in front of a screen</p>

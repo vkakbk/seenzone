@@ -378,6 +378,40 @@ test("want to watch: from a poster, from the title page, and gone once seen", as
   await expect(page.getByText("Nothing here yet.")).toBeVisible();
 });
 
+test("My list: search it, sort it, and show only films or TV", async ({ page }) => {
+  await join(page, "/join?next=/movie/3");
+  for (const path of ["/movie/3", "/movie/1", "/movie/2"]) {
+    await page.goto(path);
+    await page.getByRole("button", { name: "Mark as seen" }).click();
+    await expect(page.getByRole("button", { name: /^Favourite/ })).toBeVisible();
+  }
+  await page.goto("/seen");
+  const names = page.locator(".card:visible .name"), found = page.getByRole("status").filter({ hasText: /film|match/ }), sort = page.getByLabel("Sort by"), search = page.getByRole("searchbox", { name: "Search this list" });
+  await expect(names).toHaveCount(3);
+  await expect(found).toHaveText("3 films and shows");
+  await sort.focus();
+  await sort.selectOption("Title");
+  await expect(page).toHaveURL("/seen?sort=title");
+  await expect(names).toHaveText(["The Last Local Train", "Monsoon Heist", "Quiet Orbit"]); // "The" doesn't count
+  await expect(sort).toBeFocused();
+  await search.fill("ORBIT quiet");
+  await search.press("Enter");
+  await expect(names).toHaveText(["Quiet Orbit"]);
+  await expect(sort).toHaveValue("title");
+  await expect(found).toHaveText("1 title matching “ORBIT quiet”");
+  await passesRules(page);
+  await page.goBack();
+  await expect(names).toHaveCount(3);
+  await expect(search).toHaveValue("");
+  await page.getByRole("combobox", { name: "Show", exact: true }).selectOption("TV shows");
+  await expect(found).toContainText("Nothing on this list matches");
+  await page.getByRole("link", { name: "Clear" }).click();
+  await expect(names).toHaveCount(3);
+  await expect(sort).toHaveValue("title");
+  await page.goto("/seen?sort=title&page=9"); // past the end
+  await expect(names).toHaveCount(3);
+});
+
 test("profiles: reviews and favourites show, what you've seen only if you say so", async ({ page, browser }) => {
   const { name } = await join(page, "/join?next=/movie/3");
   const word = unique();
@@ -959,17 +993,27 @@ test("make a list, share it, follow its maker, report it, and a moderator decide
 test("your year: hours, months and a picture to save", async ({ page }) => {
   const me = await join(page, "/join?next=/year");
   await page.goto("/year");
-  await expect(page.getByText("your year adds up here")).toBeVisible();
+  await expect(page.getByText("it all adds up here")).toBeVisible();
   const db = database();
   const { data: user } = await db.from("profiles").select("id").eq("username", me.name).single();
   const day = `${new Date().getUTCFullYear()}-01-02`, film = (id: number, name: string, rating: number) => ({ type: "movie", id, name, poster: null, year: 2026, want: false, seen_on: day, rating, season: null, episode: null });
   await db.rpc("import_titles", { p_user: user!.id, p_items: [film(1, "The Last Local Train", 9), film(2, "Monsoon Heist", 6), { ...film(50, "Harbour Nights", 0), type: "tv", rating: null, season: 1, episode: 1 }] });
   await page.goto("/seen");
-  await page.getByRole("link", { name: "Your year" }).click();
+  await page.getByRole("link", { name: "Your stats" }).click();
+  // Everything first, then the year
+  await expect(page.getByRole("heading", { name: "All time" })).toBeVisible();
+  await expect(page.getByText("5 hours")).toBeVisible();
+  await expect(page.getByRole("listitem", { name: "9 out of 10: 1 time" })).toBeVisible();
+  const directors = page.locator("section div", { has: page.getByRole("heading", { name: "Most-watched directors" }) });
+  await expect(directors.getByRole("link", { name: /V\. Kumar/ })).toHaveAttribute("href", "/person/100");
+  await expect(directors).toContainText("2 films, your average 7.5");
+  await expect(page.getByRole("link", { name: "India" })).toHaveAttribute("href", "/browse?country=IN");
+  await passesRules(page);
+  await page.getByRole("link", { name: day.slice(0, 4) }).click();
   await expect(page.getByRole("heading", { name: /so far$/ })).toBeVisible();
   await expect(page.getByText("5 hours")).toBeVisible(); // 128 + 128 + 48 minutes
   await expect(page.getByRole("listitem", { name: "January: 2 films" })).toBeVisible();
-  await expect(page.getByText("You gave it 9")).toBeVisible();
+  await expect(page.getByText("You gave it 9").filter({ visible: true })).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Save picture" }).click()]);
   expect(file.suggestedFilename()).toBe(`seenzone-${day.slice(0, 4)}.png`);
   expect((await readFile(await file.path())).readUInt32BE(16)).toBe(1080);

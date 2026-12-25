@@ -1,5 +1,6 @@
 import "server-only";
 import type { MediaType } from "./filters";
+import type { ListView } from "./my-list";
 import { getViewer, userClient } from "./supabase";
 
 /** How much of each listed title the viewer has seen, keyed "movie:12". */
@@ -26,11 +27,11 @@ export async function seenEpisodes(tmdbId: number, season: number): Promise<numb
   return data.map((r) => r.episode_number as number);
 }
 
-export type SeenItem = { media_type: MediaType; tmdb_id: number; name: string; poster_path: string | null; year: number | null; items: number };
+export type SeenItem = { media_type: MediaType; tmdb_id: number; name: string; poster_path: string | null; year: number | null; items: number; last_watched: string | null; rating: number | null; total: number };
 
-export async function mySeen(limit: number, offset: number): Promise<SeenItem[]> {
+export async function mySeen(limit: number, offset: number, view: ListView): Promise<SeenItem[]> {
   const db = await userClient();
-  const { data, error } = await db.rpc("my_seen", { p_limit: limit, p_offset: offset });
+  const { data, error } = await db.rpc("my_seen", { p_limit: limit, p_offset: offset, p_sort: view.sort, p_search: view.q || null, p_type: view.type ?? null });
   if (error) throw error;
   return data as SeenItem[];
 }

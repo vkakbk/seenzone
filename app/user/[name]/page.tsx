@@ -56,7 +56,7 @@ export default async function UserPage({ params, searchParams }: PageProps<"/use
           <div className="row">
             {!p.mine && !viewer && <Link className="button" href={`/signin?next=/user/${name}`}>Follow</Link>}
             {stand && (stand.blocked ? <><span>You&apos;ve blocked them.</span><Unblock username={name} /></> : <><FollowButton name={name} on={stand.following} />{(stand.together || (stand.following && stand.follows_me)) && <Link className="button quiet" href={`/user/${name}/together`}>{stand.together === "asks_me" ? "Asked to pick together" : "Pick together"}</Link>}{(stand.taste || (stand.following && stand.follows_me)) && <Link className="button quiet" href={`/user/${name}/taste`}>{stand.taste === "asks_me" ? "Asked to compare taste" : "Compare taste"}</Link>}<ActButton className="plain" act={blockPerson.bind(null, name)} label={`Block ${name}`} sure={`Block ${name}? You won't see their messages in rooms, and neither of you can follow the other. They won't be told.`}>Block</ActButton></>)}
-            {p.mine && <Link className="button quiet" href="/account#profile">Edit profile</Link>}{p.mine && <Link className="button quiet" href="/year">Your year</Link>}{!p.mine && isStaff(viewer?.role) && <Link className="button quiet" href={`/mod/people/${name}`}>Moderate</Link>}</div>
+            {p.mine && <Link className="button quiet" href="/account#profile">Edit profile</Link>}{p.mine && <Link className="button quiet" href="/year?y=all">Your stats</Link>}{!p.mine && isStaff(viewer?.role) && <Link className="button quiet" href={`/mod/people/${name}`}>Moderate</Link>}</div>
           {stand?.follows_me && <p className="hint">Follows you</p>}
         </div>
       </header>

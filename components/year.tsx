@@ -16,16 +16,21 @@ const say = (n: number, one: string) => `${n.toLocaleString("en")} ${one}${n ===
 
 /** Films and episodes each get their own small chart, so 40 episodes don't flatten 4 films. */
 export function Months({ months, what }: { months: Year["months"]; what: "films" | "episodes" }) {
-  const values = months.map((m) => m[what]), most = Math.max(...values), best = values.indexOf(most);
+  return <Columns caption={`${what === "films" ? "Films" : "Episodes"} each month`} bars={months.map((m, i) => ({ label: MONTHS[i][0], count: m[what], tip: `${MONTHS[i]}: ${say(m[what], what.slice(0, -1))}` }))} />;
+}
+
+/** Upright bars. The tallest has its number on it; the rest say theirs when you point at them. */
+export function Columns({ caption, bars }: { caption: string; bars: { label: string; count: number; tip: string }[] }) {
+  const most = Math.max(...bars.map((b) => b.count)), best = bars.findIndex((b) => b.count === most);
   if (!most) return null;
   return (
     <figure className="months">
-      <figcaption>{what === "films" ? "Films" : "Episodes"} each month</figcaption>
-      <ol>
-        {values.map((n, i) => (
-          <li key={i} tabIndex={0} aria-label={`${MONTHS[i]}: ${say(n, what.slice(0, -1))}`} data-tip={`${MONTHS[i]}: ${say(n, what.slice(0, -1))}`} data-edge={i < 2 ? "left" : i > 9 ? "right" : undefined}>
-            <span className="column">{i === best && <b aria-hidden="true">{n}</b>}<span style={{ height: `${(n / most) * 100}%` }} /></span>
-            <span aria-hidden="true">{MONTHS[i][0]}</span>
+      <figcaption>{caption}</figcaption>
+      <ol style={{ gridTemplateColumns: `repeat(${bars.length}, 1fr)` }}>
+        {bars.map(({ label, count, tip }, i) => (
+          <li key={i} tabIndex={0} aria-label={tip} data-tip={tip} data-edge={i < 2 ? "left" : i > bars.length - 3 ? "right" : undefined}>
+            <span className="column">{i === best && <b aria-hidden="true">{count}</b>}<span style={{ height: `${(count / most) * 100}%` }} /></span>
+            <span aria-hidden="true">{label}</span>
           </li>
         ))}
       </ol>

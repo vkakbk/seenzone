@@ -44,7 +44,7 @@ export async function upNext(limit: number): Promise<{ ready: NextUp[]; waiting:
 
 /** Things on the want list that just came out or have a date. */
 export async function comingUp(): Promise<Coming[]> {
-  const wants = await myWantList(100, 0);
+  const { cards: wants } = await myWantList(100, 0);
   await io();
   const now = new Date();
   // Only recent or undated titles can still be on their way.

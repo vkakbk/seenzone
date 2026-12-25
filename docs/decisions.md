@@ -380,6 +380,22 @@ One known limit: inline scripts are allowed, because pages are partly built ahea
 - **Up next** is the episode after the furthest one you've marked, not the first gap, because people often skip or forget. Specials don't count. "Stop watching" takes a show off until you mark another episode.
 - **Coming up** has dated episodes of your shows, and films and shows from your want list that have a date or came out in the last two weeks.
 
+## Sorting and searching My list
+
+- **Seen** sorts by recently added (as before), date watched, your rating, title, newest or oldest. **Want to watch** has the ones that make sense there. Both can show only films or only TV.
+- **Titles skip "The", "A" and "An"**, so The Matrix is under M. Things without a date, year or rating go last.
+- **Search** finds every word you type in any order, and accents don't matter: "amelie" finds Amélie. It only looks through your own list.
+- **Posters say what you gave them**, or the day you watched when sorting by date. A show's rating is the average of the seasons you rated.
+
+## All-time stats
+
+- **Where:** My list, then Your stats. "All time" comes first, with a button for each year beside it.
+- **What counts** is everything on your list, with or without a date. Hours include watching something again.
+- **How you rate** counts every rating you've given, films and seasons alike.
+- **Most-watched directors** are for films only. **Actors** are the first ten names in the cast, for films and shows. Both need at least two titles, and ties go to the one you rate higher.
+- **Something made in two countries counts for both.** Countries open Browse for that country.
+- **Private**, like the year in review.
+
 ## Your year in review
 
 - **What counts** is everything marked as seen with a date in that year. Hours use TMDB's running times; if a show has none, its episodes are counted but add no hours.

@@ -200,8 +200,8 @@ export async function getTitle(type: MediaType, id: number) {
     overview: raw.overview, tagline: raw.tagline || null, runtime: raw.runtime || null, episodeLength: raw.episode_run_time?.[0] || raw.last_episode_to_air?.runtime || null,
     genres: raw.genres, language: raw.original_language, countries: raw.origin_country ?? [],
     madeBy: type === "movie"
-      ? (raw.credits?.crew ?? []).filter((c) => c.job === "Director").map(({ id, name }) => ({ id, name }))
-      : (raw.created_by ?? []).map(({ id, name }) => ({ id, name })),
+      ? (raw.credits?.crew ?? []).filter((c) => c.job === "Director").map(({ id, name, profile_path }) => ({ id, name, photo: profile_path }))
+      : (raw.created_by ?? []).map(({ id, name }) => ({ id, name, photo: null })),
     cast: castOf(credits?.cast ?? []), crew: crewOf(credits?.crew ?? []),
     trailer: pickTrailer(raw.videos?.results ?? [], raw.original_language),
     watch: raw["watch/providers"]?.results ?? {}, homepage: officialSite(raw.homepage),

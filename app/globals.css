@@ -196,6 +196,13 @@ details[open] > summary:not(.button, .everyone *) { margin-bottom: 14px; }
 .choice select { width: 100%; min-height: 46px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); text-overflow: ellipsis; }
 .choice select:disabled { opacity: .55; }
 
+.list-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 14px; }
+.list-bar + .hint { margin: 0 0 18px; }
+.list-bar .search { flex: 1 1 300px; max-width: 520px; }
+.list-bar .choice { flex: 0 1 190px; }
+.list-bar .choice select { background: var(--deep); }
+.list-bar[aria-busy="true"] ~ .grid { opacity: .55; transition: opacity .2s .15s; }
+
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 28px 20px; }
 .card { display: block; color: var(--ink); text-decoration: none; }
 .frame { position: relative; display: block; }
@@ -412,7 +419,7 @@ a.square:focus-visible { outline-offset: 2px; }
 .two-up { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 34px 60px; }
 .months { margin: 0; max-width: 560px; }
 .months figcaption { margin-bottom: 26px; color: var(--soft); }
-.months ol { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.months ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .months li { position: relative; display: grid; gap: 8px; justify-items: center; border-radius: 6px; color: var(--soft); font-size: 14px; }
 .column { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; width: 100%; height: 150px; border-bottom: 1px solid var(--line); }
 .column > span { flex: none; width: min(24px, 70%); border-radius: 4px 4px 0 0; background: var(--gold); }
@@ -425,6 +432,12 @@ a.square:focus-visible { outline-offset: 2px; }
 .ranks li { display: flex; align-items: baseline; gap: 14px; padding: 10px 0; border-top: 1px solid var(--field); font-weight: 700; counter-increment: row; }
 .ranks li::before { content: counter(row); width: 20px; color: var(--soft); font-weight: 400; }
 .ranks .hint { margin-left: auto; font-weight: 400; white-space: nowrap; }
+.bars { display: grid; gap: 4px; max-width: 560px; margin: 0; padding: 0; list-style: none; }
+.bars li { display: grid; grid-template-columns: minmax(88px, 34%) minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 34px; }
+.bars a { padding: 5px 0; color: var(--ink); overflow-wrap: anywhere; }
+.bar { display: block; height: 14px; border-bottom: 0; }
+.bar > span { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--gold); }
+.bars b { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
 .bookends { margin: 0; display: flex; flex-wrap: wrap; gap: 18px 50px; }
 .bookends dt { color: var(--soft); }
 .bookends dd { margin: 0; font-weight: 700; }
@@ -765,6 +778,8 @@ button.hidden-bit:hover { background: var(--field); }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
   .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filters form { padding: 16px; }
+  .list-bar .search { flex-basis: 100%; }
+  .list-bar .choice { flex: 1 1 0; }
   .episodes li { grid-template-columns: 36px minmax(0, 1fr); }
   .episodes li > :last-child:not(div) { grid-column: 2; justify-self: start; }
   .pager { gap: 2px; }
