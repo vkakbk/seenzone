@@ -6,9 +6,11 @@ import { cache } from "react";
 import { Episodes } from "@/components/episodes";
 import { Poster } from "@/components/poster";
 import { Reviews } from "@/components/reviews";
+import { RoomDoor } from "@/components/room-door";
 import { SeenButton } from "@/components/seen-button";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { isOut, type MediaType, type Params } from "@/lib/filters";
+import { roomStates } from "@/lib/rooms";
 import { seenAmong, seenEpisodes } from "@/lib/seen";
 import { browseOnly } from "@/lib/env";
 import { getViewer } from "@/lib/supabase";
@@ -43,7 +45,7 @@ async function Season({ id, seasons, query }: { id: number; seasons: { number: n
   }
   await io();
   const now = new Date();
-  const [viewer, seen] = await Promise.all([getViewer(), seenEpisodes(id, season.number)]);
+  const [viewer, seen, rooms] = await Promise.all([getViewer(), seenEpisodes(id, season.number), browseOnly() ? null : roomStates("tv", id, season.number)]);
   return (
     <>
     <section>
@@ -53,7 +55,7 @@ async function Season({ id, seasons, query }: { id: number; seasons: { number: n
           <Link key={s.number} href={`/tv/${id}?season=${s.number}`} scroll={false} aria-current={s.number === season.number ? "page" : undefined}>{s.name}</Link>
         ))}
       </nav>
-      <Episodes key={`${viewer?.id}-${season.number}`} id={id} season={season.number} signedIn={!!viewer} canTrack={!browseOnly()} initial={seen}
+      <Episodes key={`${viewer?.id}-${season.number}`} id={id} season={season.number} signedIn={!!viewer} canTrack={!browseOnly()} initial={seen} rooms={rooms} superadmin={viewer?.role === "superadmin"}
         episodes={episodes.map((e) => ({ ...e, out: isOut(e.airDate, now) }))} />
     </section>
     {!browseOnly() && <Reviews type="tv" id={id} season={season.number} name={season.name} seen={seen.length > 0} query={query} />}
@@ -69,7 +71,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
 
   const { title: t, options } = data;
   const film = t.type === "movie";
-  const [viewer, seen, query] = await Promise.all([getViewer(), film ? seenAmong([t]) : null, searchParams as Promise<Params>]);
+  const [viewer, seen, rooms, query] = await Promise.all([getViewer(), film ? seenAmong([t]) : null, film && !browseOnly() ? roomStates("movie", t.id, null) : null, searchParams as Promise<Params>]);
   await io();
   const label = (list: { value: string; label: string }[], v: string) => list.find((o) => o.value === v)?.label ?? v;
 
@@ -101,6 +103,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
         </div>
       </article>
       {!film && <Season id={t.id} seasons={t.seasons} query={query} />}
+      {rooms && <RoomDoor spot={{ type: "movie", id: t.id, season: null, episode: null }} room={rooms.rooms[0]} needed={rooms.needed} seen={!!seen?.size} signedIn={!!viewer} superadmin={viewer?.role === "superadmin"} />}
       {film && !browseOnly() && <Reviews type="movie" id={t.id} season={null} name={t.name} seen={!!seen?.size} query={query} />}
     </div>
   );

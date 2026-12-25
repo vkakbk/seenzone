@@ -147,7 +147,7 @@ test("browse-only preview works without accounts or a database", async ({ page }
   await at("/tv/50");
   await expect(page.getByRole("button", { name: "Show spoiler: episode 1" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
-  for (const path of ["/join", "/signin", "/seen"]) {
+  for (const path of ["/join", "/signin", "/seen", "/rooms"]) {
     await at(path);
     await expect(page).toHaveURL("http://localhost:3102/");
   }
@@ -176,12 +176,12 @@ test("pages: <<< << < current > >> >>>, keeping the filters", async ({ page }) =
   await go("First page", 1);
 });
 
+const database = () => { process.loadEnvFile(".env.local"); return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } }); };
 const review = (page: Page, text: string) => page.locator(".review-list > li:visible", { hasText: text });
 
 test("reviews: write, hide a spoiler, edit, vote, report, moderate", async ({ page, browser }) => {
   test.setTimeout(60_000);
-  process.loadEnvFile(".env.local");
-  const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+  const admin = database();
   const word = unique(); // tells this run's reviews apart
 
   // Ann reviews, hiding the twist
@@ -195,6 +195,7 @@ test("reviews: write, hide a spoiler, edit, vote, report, moderate", async ({ pa
   await expect(box).toHaveValue(`${word} loved it. >!The rain did it!<`);
   await page.getByRole("button", { name: "Post review" }).click();
   await expect(page.getByRole("heading", { name: "Your review" })).toBeVisible();
+  await expect(page.locator(".notice:visible time")).toHaveText(/^\d{1,2} \w+ \d{4}, \d{1,2}:\d\d [ap]m$/i);
   await page.getByRole("button", { name: "Newest" }).or(page.getByRole("link", { name: "Newest" })).click();
   await expect(review(page, word).getByRole("button", { name: "Show spoiler" })).toBeVisible();
   await expect(review(page, word).getByRole("button", { name: /Upvote/ })).toBeDisabled();
@@ -266,4 +267,115 @@ test("throwaway emails are turned away", async ({ page }) => {
   await page.getByLabel("I'm 18 or older").check();
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByText("Temporary email addresses don't work here")).toBeVisible();
+});
+
+test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const admin = database();
+  const film = 500_000_000 + Math.floor(Math.random() * 400_000_000);
+  const said = (p: Page, text: string) => p.locator(".msg:visible", { hasText: text });
+  const say = async (p: Page, text: string) => { await p.getByLabel("Your message").fill(text); await p.keyboard.press("Enter"); await expect(said(p, text)).toBeVisible(); };
+
+  // Ann has seen it and asks. Nine more asks open the room, and she's told.
+  await page.goto(`/movie/${film}`);
+  await expect(page.getByRole("link", { name: "Sign in to ask" })).toBeVisible();
+  const { name: ann } = await join(page, `/join?next=/movie/${film}`);
+  await expect(page.getByText("Mark the film as seen to ask.")).toBeVisible();
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await page.getByRole("button", { name: "Ask for the room" }).click();
+  await expect(page.getByText("1 of 10 asked")).toBeVisible();
+  const spot = { p_type: "movie", p_tmdb_id: film, p_season: null, p_episode: null };
+  const crowd = await Promise.all(Array.from({ length: 50 }, async (_, i) => {
+    const username = `c${i}_${unique()}`.slice(0, 20);
+    const { data } = await admin.auth.admin.createUser({ email: `${username}@example.com`, email_confirm: true, user_metadata: { username, adult_confirmed: true } });
+    const id = data.user!.id;
+    await admin.rpc("mark_seen", { p_user: id, p_type: "movie", p_tmdb_id: film, p_name: `Night Bus ${film}`, p_poster: null, p_year: 2026, p_season: null, p_episodes: null });
+    return id;
+  }));
+  await Promise.all(crowd.slice(0, 9).map((id) => admin.rpc("ask_for_room", { p_user: id, ...spot })));
+  await page.goto("/");
+  await expect(page.locator(".top .badge")).toContainText("1");
+  await page.getByRole("link", { name: /^Rooms/ }).click();
+  await page.locator(".plain-list:visible").getByRole("link", { name: `Night Bus ${film}` }).click();
+  await expect(page.getByText("Nobody has said anything yet")).toBeVisible();
+  await expect(page.locator(".top .badge")).toHaveCount(0);
+  const room = page.url();
+
+  // Bob hasn't seen it: warned first
+  const bob = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+  await bob.goto(room);
+  await bob.getByRole("link", { name: "Join Seenzone" }).click();
+  await expect(bob).toHaveURL(/join/);
+  const { name: bobName } = await join(bob, bob.url());
+  await expect(bob.getByRole("heading", { name: "Spoilers ahead" })).toBeVisible();
+  await bob.getByRole("button", { name: "Spoil it, let me in" }).click();
+  await expect(bob.getByLabel("Your message")).toBeVisible();
+
+  // They talk, live, both ways
+  await expect(async () => { await say(page, `hello ${unique()}`); await expect(bob.locator(".msg:visible")).not.toHaveCount(0, { timeout: 1000 }); }).toPass({ timeout: 15_000 });
+  await say(bob, "the bus was empty all along");
+  await expect(said(page, "the bus was empty all along")).toBeVisible({ timeout: 3000 });
+  await bob.getByLabel("Your message").fill("see www.example.com/x");
+  await bob.keyboard.press("Enter");
+  await expect(bob.getByText("New accounts can't post links")).toBeVisible();
+  await expect(bob.getByLabel("Your message")).toHaveValue("see www.example.com/x");
+  await bob.getByLabel("Your message").fill("");
+
+  // Fifty people at once, and both browsers show all of it in the same order
+  const id = Number(room.split("/").pop());
+  const sent = await Promise.all(crowd.map((user, i) => admin.rpc("post_message", { p_user: user, p_room: id, p_body: `crowd ${i} here`, p_hold_reason: null }).single()));
+  expect(sent.filter((r) => r.error)).toEqual([]);
+  await Promise.all([page, bob].map((p) => expect(said(p, "crowd")).toHaveCount(50, { timeout: 5000 })));
+  const words = (p: Page) => said(p, "crowd").evaluateAll((all) => all.map((e) => /crowd \d+/.exec(e.textContent!)![0]));
+  expect(await words(page)).toEqual(await words(bob));
+  await expect(bob.locator(".msg:visible").last()).toBeInViewport();
+  expect(await bob.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollHeight <= innerHeight])).toEqual([true, true]);
+
+  // Scrolled up, new ones wait behind a button
+  await bob.locator(".log").evaluate((el) => { el.scrollTop = 0; });
+  await say(page, "are you");
+  await say(page, "still here"); // straight after: the box waits out the short gap itself
+  await bob.getByRole("button", { name: "2 new messages" }).click();
+  await expect(said(bob, "still here")).toBeInViewport();
+
+  // Ann blocks Bob, undoes it, then becomes a moderator and mutes him
+  const options = page.getByRole("button", { name: `Options for ${bobName}'s message` });
+  await options.click();
+  await page.getByRole("button", { name: `Block ${bobName}` }).click();
+  await expect(said(page, "the bus was empty")).toHaveCount(0);
+  await page.getByRole("link", { name: /^Rooms/ }).click();
+  await expect(page.locator("footer")).toBeVisible(); // hidden inside a room, back outside
+  await page.getByRole("button", { name: `Unblock ${bobName}` }).click();
+  await expect(page.getByRole("button", { name: `Unblock ${bobName}` })).toHaveCount(0);
+  await admin.from("profiles").update({ role: "superadmin" }).eq("username", ann);
+  await page.goto(room);
+  await page.getByRole("button", { name: "Earlier messages" }).click();
+  await options.click();
+  await page.getByRole("button", { name: "Mute 1 hour" }).click();
+  await expect(page.getByText(`${bobName} is muted for an hour.`)).toBeVisible();
+  await bob.getByLabel("Your message").fill("can I talk?");
+  await bob.keyboard.press("Enter");
+  await expect(bob.getByText("A moderator has muted you").first()).toBeVisible();
+  await options.click();
+  await page.getByRole("button", { name: "Remove message" }).click();
+  await expect(said(bob, "the bus was empty")).toHaveCount(0);
+
+  // Closing sends everyone out
+  page.on("dialog", (d) => d.accept());
+  await page.getByText("Room controls").click();
+  await page.getByRole("button", { name: "Lock", exact: true }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "This room is closed" })).toBeVisible();
+  await expect(bob.getByRole("heading", { name: "This room is closed" })).toBeVisible();
+
+  // A superadmin opens another with one click, and one for an episode nobody asked about
+  await page.goto(`/movie/${film + 1}`);
+  await page.getByRole("button", { name: "Open it now" }).click();
+  await expect(page).toHaveURL(/\/room\/\d+$/);
+  await page.goto("/tv/50?season=2");
+  const open = page.getByRole("button", { name: "Open the room for episode 1 now" });
+  const enter = page.getByRole("link", { name: "Enter the room for episode 1" });
+  await expect(open.or(enter)).toBeVisible();
+  if (await open.isVisible()) await open.click(); else await enter.click();
+  await expect(page.getByText("Harbour Nights, season 2 episode 1").first()).toBeVisible();
 });

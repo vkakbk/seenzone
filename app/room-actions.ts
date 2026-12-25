@@ -1,0 +1,141 @@
+"use server";
+import { refresh } from "next/cache";
+import { headers } from "next/headers";
+import { browseOnly, env } from "@/lib/env";
+import type { MediaType } from "@/lib/filters";
+import { adminClient, getViewer, userClient } from "@/lib/supabase";
+import { getSeason, getTitle } from "@/lib/tmdb";
+import { holdReason } from "@/lib/word-filter";
+
+export type Spot = { type: MediaType; id: number; season: number | null; episode: number | null };
+type Result = { error?: string };
+
+const MESSAGES: Record<string, string> = {
+  blocked: "Your account can't do that right now.",
+  not_seen: "Mark it as seen first, then ask.",
+  too_fast: "You're going a bit fast. Wait a moment and try again.",
+  room_closed: "This room isn't taking messages right now.",
+  muted: "A moderator has muted you for now. You can still read.",
+  no_links_yet: "New accounts can't post links for the first day.",
+  slow_mode: "Slow mode is on. Wait a few seconds between messages.",
+  own_message: "You can't do that to your own message.",
+  staff_target: "You can't mute a moderator.",
+  not_found: "That isn't there any more. Refresh the page.",
+};
+const FAILED = "That didn't work. Try again.";
+const SIGN_IN = "Your sign-in has expired. Sign in again to do that.";
+
+function explain(error: { message: string }, where: string): Result {
+  if (MESSAGES[error.message]) return { error: MESSAGES[error.message] };
+  console.error(`${where} failed`, error);
+  return { error: FAILED };
+}
+const whole = (v: unknown, min: number): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= min && v < 2 ** 53;
+const small = (v: unknown, min: number): v is number => whole(v, min) && v < 2 ** 31;
+const validSpot = (s: Spot) => !!s && small(s.id, 1)
+  && (s.type === "movie" ? s.season === null && s.episode === null : s.type === "tv" && small(s.season, 0) && small(s.episode, 0));
+const spotArgs = (s: Spot) => ({ p_type: s.type, p_tmdb_id: s.id, p_season: s.season, p_episode: s.episode });
+
+/** Runs as the signed-in person: the database checks who they are and what they may do. */
+async function asViewer(name: string, args: object): Promise<Result & { data?: unknown }> {
+  const { data, error } = await (await userClient()).rpc(name, args);
+  return error ? explain(error, name) : { data };
+}
+
+export async function askForRoom(spot: Spot): Promise<Result> {
+  if (!validSpot(spot)) return { error: FAILED };
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  const { error } = await adminClient().rpc("ask_for_room", { p_user: viewer.id, ...spotArgs(spot) });
+  if (error) return explain(error, "ask_for_room");
+  refresh();
+  return {};
+}
+
+export async function openRoom(spot: Spot): Promise<Result & { room?: number }> {
+  if (!validSpot(spot)) return { error: FAILED };
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  if (viewer.role !== "superadmin") return { error: MESSAGES.blocked };
+  try {
+    // Nobody may have marked this title yet, so it might not be in our database.
+    const title = await getTitle(spot.type, spot.id);
+    if (spot.type === "tv" && !(await getSeason(spot.id, spot.season!)).some((e) => e.number === spot.episode)) return { error: MESSAGES.not_found };
+    const { error } = await adminClient().rpc("ensure_title", { p_type: spot.type, p_tmdb_id: spot.id, p_name: title.name, p_poster: title.poster, p_year: title.year });
+    if (error) throw error;
+  } catch (e) {
+    console.error("openRoom failed", e);
+    return { error: FAILED };
+  }
+  const { data, error } = await asViewer("open_room", spotArgs(spot));
+  return error ? { error } : { room: data as number };
+}
+
+export async function acceptWarning(room: number): Promise<Result> {
+  if (!whole(room, 1)) return { error: FAILED };
+  const { error } = await asViewer("accept_warning", { p_room: room });
+  if (error) return { error };
+  refresh();
+  return {};
+}
+
+export async function postMessage(room: number, body: string): Promise<Result & { id?: number; held?: boolean; created_at?: string }> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  const text = String(body ?? "").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!whole(room, 1) || !text) return { error: "Write something first." };
+  if (text.length > 500) return { error: "That's over 500 characters. Split it in two." };
+  const { data, error } = await adminClient().rpc("post_message", { p_user: viewer.id, p_room: room, p_body: text, p_hold_reason: holdReason(text) }).single();
+  return error ? explain(error, "post_message") : (data as { id: number; held: boolean; created_at: string });
+}
+
+export async function reportMessage(message: number, reason: string): Promise<Result> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  if (!whole(message, 1)) return { error: FAILED };
+  const { error } = await adminClient().rpc("report_message", { p_user: viewer.id, p_message: message, p_reason: String(reason) });
+  return error ? explain(error, "report_message") : {};
+}
+
+export async function blockAuthor(message: number): Promise<Result> {
+  const { error } = await asViewer("block_author", { p_message: message });
+  return { error };
+}
+
+export async function unblock(username: string): Promise<Result> {
+  const { error } = await asViewer("unblock", { p_username: String(username) });
+  if (!error) refresh();
+  return { error };
+}
+
+export type MessageAction = "approve" | "remove" | "mute_hour" | "mute_day";
+export async function modMessage(message: number, action: MessageAction): Promise<Result> {
+  const { error } = await asViewer("mod_message", { p_message: message, p_action: action });
+  if (!error) refresh();
+  return { error };
+}
+
+export type RoomAction = "lock" | "reopen" | "close" | "slow";
+export async function modRoom(room: number, action: RoomAction, seconds?: number): Promise<Result> {
+  const { error } = await asViewer("mod_room", { p_room: room, p_action: action, p_seconds: seconds ?? null });
+  if (!error) refresh();
+  return { error };
+}
+
+export async function switchRooms(on: boolean): Promise<Result> {
+  const { error } = await asViewer("switch_rooms", { p_on: on === true });
+  if (!error) refresh();
+  return { error };
+}
+
+/** What a browser needs to listen to a room: the person's own short-lived pass, never a secret key. */
+export async function chatAccess(): Promise<{ url: string; key: string; token: string } | null> {
+  if (browseOnly() || !(await getViewer())) return null;
+  const { data } = await (await userClient()).auth.getSession();
+  if (!data.session) return null;
+  const url = new URL(env("SUPABASE_URL"));
+  // On this computer the database is at 127.0.0.1. A phone on the same Wi-Fi has to use this computer's address instead.
+  const host = (await headers()).get("host");
+  if (["127.0.0.1", "localhost"].includes(url.hostname) && host) url.hostname = new URL(`http://${host}`).hostname;
+  return { url: url.origin, key: env("SUPABASE_PUBLISHABLE_KEY"), token: data.session.access_token };
+}

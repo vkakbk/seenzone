@@ -50,3 +50,24 @@ A browse-only copy (`SEENZONE_BROWSE_ONLY=1`, no database) runs on Vercel behind
 | Throwaway emails | Refused, using a public list of about 12,700 domains from December 2026. It needs refreshing now and then. |
 
 The numbers for new accounts and brigades are in the `moderation_settings` table. Moderators can't ban from the site yet; that comes with the dashboard in Act 4. Slow brigades, spread over hours or using older accounts, aren't caught.
+
+## Act 3: chat rooms
+
+| Topic | Decision |
+| --- | --- |
+| Opening | A room opens by itself at 10 asks from people who've marked the film or episode as seen. A superadmin can open any room with one click. |
+| Being told | Everyone who asked sees a number next to "Rooms" at the top. No emails are sent. |
+| TV | One room per episode. |
+| Joining | Anyone signed in. People who haven't seen it get a full-screen spoiler warning first, and the database refuses to show them messages until they accept. |
+| Going quiet | After 72 hours without a message a room is read-only. Ten new asks reopen it. |
+| Messages | Text only, up to 500 characters. Slurs, threats, links and contact details wait for a moderator. Accounts under a day old can't post links at all. |
+| Slow mode | Always at least 2 seconds between one person's messages, which the message box waits out itself. Moderators can raise it per room. |
+| Limits | 30 messages a minute, a third of that for new accounts. |
+| Blocking | Hides someone's chat messages from you. It doesn't hide their reviews. |
+| Muting | One hour or one day, in every room. Moderators can't be muted. |
+| Off switches | Moderators can lock (read-only) or close a room. Admins and superadmins can switch every room off at once at `/mod?show=rooms`. |
+| Delivery | Messages are saved first, then sent to everyone listening. Browsers can listen but can't send directly. Every 30 seconds each browser also checks for anything it missed. |
+
+Asks needed, quiet hours and the starting slow mode are in the `moderation_settings` table. Rooms have a language column, always English for now.
+
+The 50-person test runs 50 separate connections against the local database and message service. It hasn't been tried on hosted Supabase, whose free plan has its own limits on connections and messages. Check those before going online.

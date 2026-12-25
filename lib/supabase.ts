@@ -8,6 +8,7 @@ import { browseOnly, env } from "./env";
 
 /** Acts as the signed-in person. Row security applies. */
 export async function userClient() {
+  await io(); // the session check reads the clock
   const jar = await cookies();
   return createServerClient(env("SUPABASE_URL"), env("SUPABASE_PUBLISHABLE_KEY"), {
     cookies: {
@@ -32,7 +33,6 @@ export function adminClient() {
 
 export const getViewer = cache(async () => {
   if (browseOnly()) return null;
-  await io(); // the session check reads the clock
   const db = await userClient();
   const { data } = await db.auth.getUser();
   if (!data.user) return null;

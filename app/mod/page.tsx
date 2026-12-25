@@ -3,8 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Decision } from "@/app/review-actions";
 import { Decisions } from "@/components/decisions";
+import { MessageDecisions } from "@/components/message-decisions";
+import { MainSwitch, RoomControls } from "@/components/room-controls";
+import { When } from "@/components/when";
 import { browseOnly } from "@/lib/env";
+import { placeName } from "@/lib/place";
 import { modQueue, type QueueItem } from "@/lib/reviews";
+import { modMessages, modRooms } from "@/lib/rooms";
 import { getViewer } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Moderate" };
@@ -33,20 +38,66 @@ function Item({ q }: { q: QueueItem }) {
   );
 }
 
+async function Messages() {
+  const items = await modMessages();
+  if (!items.length) return <p>All clear. No messages need a look.</p>;
+  return (
+    <ul className="queue">
+      {items.map((m) => (
+        <li key={m.id} className="notice">
+          <p className="meta"><b>{m.author}</b><Link href={`/room/${m.room_id}`}>{placeName(m)}</Link><When at={m.created_at} /></p>
+          <p className="review-text">{m.body}</p>
+          {m.status === "held" && <p><b>Held by the filter:</b> {m.hold_reason}</p>}
+          {m.reasons.length > 0 && <p><b>Reported:</b> {m.reasons.map((r) => REASON[r] ?? r).join(", ")}</p>}
+          <MessageDecisions id={m.id} held={m.status === "held"} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const STATE = { gathering: "Not open yet", open: "Open", quiet: "Quiet", locked: "Locked", closed: "Closed" };
+
+async function Rooms({ canSwitch }: { canSwitch: boolean }) {
+  const rows = await modRooms();
+  const on = rows[0]?.rooms_enabled ?? true;
+  const rooms = rows.filter((r) => r.id !== null);
+  return (
+    <>
+      <p><b>{on ? "Chat rooms are on." : "All chat rooms are switched off."}</b></p>
+      {canSwitch && <p><MainSwitch on={on} /></p>}
+      {rooms.length ? (
+        <ul className="queue">
+          {rooms.map((r) => (
+            <li key={r.id} className="notice">
+              <p className="meta"><Link href={`/room/${r.id}`}>{placeName(r)}</Link><span>{STATE[r.state]}</span></p>
+              <RoomControls id={r.id!} state={r.state} slow={r.slow_seconds} />
+            </li>
+          ))}
+        </ul>
+      ) : <p>No rooms have opened yet.</p>}
+    </>
+  );
+}
+
 export default async function ModPage({ searchParams }: PageProps<"/mod">) {
   if (browseOnly()) notFound();
-  const removed = (await searchParams).show === "removed";
+  const show = String((await searchParams).show ?? "");
+  const removed = show === "removed";
   const viewer = await getViewer();
   if (!viewer || viewer.role === "member") notFound();
-  const items = await modQueue(removed);
+  const reviews = show !== "messages" && show !== "rooms";
+  const items = reviews ? await modQueue(removed) : [];
   return (
     <div className="wrap">
       <h1>Moderate</h1>
       <nav className="seasons" aria-label="Lists">
-        <Link href="/mod" aria-current={removed ? undefined : "page"}>Needs a look</Link>
-        <Link href="/mod?show=removed" aria-current={removed ? "page" : undefined}>Removed</Link>
+        {[["", "Reviews"], ["messages", "Messages"], ["rooms", "Rooms"], ["removed", "Removed reviews"]].map(([key, label]) => (
+          <Link key={key} href={key ? `/mod?show=${key}` : "/mod"} aria-current={(reviews && !removed ? "" : show) === key ? "page" : undefined}>{label}</Link>
+        ))}
       </nav>
-      {items.length ? <ul className="queue">{items.map((q) => <Item key={q.id} q={q} />)}</ul> : <p>{removed ? "Nothing has been removed." : "All clear. Nothing needs a look."}</p>}
+      {show === "messages" ? <Messages /> : show === "rooms" ? <Rooms canSwitch={viewer.role !== "moderator"} />
+        : items.length ? <ul className="queue">{items.map((q) => <Item key={q.id} q={q} />)}</ul> : <p>{removed ? "Nothing has been removed." : "All clear. Nothing needs a look."}</p>}
     </div>
   );
 }

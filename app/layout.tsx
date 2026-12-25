@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { browseOnly } from "@/lib/env";
+import { myAsks } from "@/lib/rooms";
 import { getViewer } from "@/lib/supabase";
 import { signOut } from "./actions";
 import "./globals.css";
@@ -19,10 +20,12 @@ export const metadata: Metadata = {
 async function Account() {
   if (browseOnly()) return <span className="who">Browse-only preview</span>;
   const viewer = await getViewer();
-  if (!viewer) return <><Link href="/signin">Sign in</Link><Link href="/join" className="button">Join</Link></>;
+  if (!viewer) return <><Link href="/rooms">Rooms</Link><Link href="/signin">Sign in</Link><Link href="/join" className="button">Join</Link></>;
+  const news = (await myAsks()).filter((a) => a.is_news).length;
   return (
     <>
       {viewer.role !== "member" && <Link href="/mod">Moderate</Link>}
+      <Link href="/rooms">Rooms{news > 0 && <b className="badge"><span className="sr">, </span>{news}<span className="sr"> just opened</span></b>}</Link>
       <Link href="/seen">My list</Link>
       <span className="who">{viewer.username}</span>
       <form action={signOut}><button className="plain">Sign out</button></form>

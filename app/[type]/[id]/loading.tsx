@@ -1,1 +1,1 @@
-export { default } from "@/app/loading";
+export { TitleLoading as default } from "@/components/loading";

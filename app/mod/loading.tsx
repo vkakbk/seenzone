@@ -1,1 +1,1 @@
-export { default } from "@/app/loading";
+export { Reel as default } from "@/components/loading";

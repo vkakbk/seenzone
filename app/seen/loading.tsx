@@ -1,1 +1,1 @@
-export { default } from "@/app/loading";
+export { ListLoading as default } from "@/components/loading";

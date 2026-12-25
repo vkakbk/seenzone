@@ -22,6 +22,8 @@ createServer((req, res) => {
   else if (p === "/configuration/languages") body = [["en", "English"], ["te", "Telugu"], ["hi", "Hindi"]].map(([a, b]) => ({ iso_639_1: a, english_name: b }));
   else if (p === "/configuration/countries") body = [["IN", "India"], ["US", "United States of America"]].map(([a, b]) => ({ iso_3166_1: a, english_name: b }));
   else if (/^\/movie\/\d+$/.test(p) && films[id - 1]) body = { ...films[id - 1], ...more, runtime: 128 };
+  // Any big number is a film of its own, so chat tests start with a fresh room every run.
+  else if (/^\/movie\/[5-9]\d{8}$/.test(p)) body = { ...film(id, `Night Bus ${id}`), ...more, runtime: 100 };
   else if (p === "/tv/50") body = { ...show, ...more, seasons: [{ season_number: 1, name: "Season 1", episode_count: 3 }, { season_number: 2, name: "Season 2", episode_count: 1 }] };
   else if (/^\/tv\/50\/season\/[12]$/.test(p)) body = { episodes: (p.endsWith("1") ? [1, 2, 3] : [1]).map((n) => ({ episode_number: n, name: `Part ${n}`, overview: `The secret of part ${n} is the lighthouse.`, air_date: n === 3 ? "2099-01-01" : "2024-02-01", runtime: 48 })) };
   res.writeHead(body ? 200 : 404, { "content-type": "application/json" }).end(JSON.stringify(body ?? {}));

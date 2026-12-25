@@ -4,6 +4,7 @@ import { deleteReview, saveReview } from "@/app/review-actions";
 import type { MediaType } from "@/lib/filters";
 import type { MyReview } from "@/lib/reviews";
 import { ReviewText } from "./review-text";
+import { When } from "./when";
 
 export function ReviewEditor({ type, id, season, name, existing }: { type: MediaType; id: number; season: number | null; name: string; existing: MyReview | null }) {
   const current = existing && !existing.deleted ? existing : null;
@@ -19,6 +20,7 @@ export function ReviewEditor({ type, id, season, name, existing }: { type: Media
   if (current && !editing) return (
     <div className="notice">
       <h3>Your review</h3>
+      <p className="meta"><span>Posted <When at={current.created_at} /></span>{current.edited_at && <span>Edited <When at={current.edited_at} /></span>}</p>
       {current.status === "held" && <p role="status"><b>Waiting for a moderator.</b> Only you can see it for now. Links, contact details and some words are checked first.</p>}
       <ReviewText body={current.body} spoiler={false} by="you" />
       <p role="alert" className="error">{error}</p>

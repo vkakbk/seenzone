@@ -2,12 +2,15 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { setSeen } from "@/app/actions";
+import type { RoomState } from "@/lib/rooms";
+import { RoomDoor } from "./room-door";
 import { Spoiler } from "./spoiler";
 
 type Episode = { number: number; name: string; overview: string; airDate: string | null; runtime: number | null; out: boolean };
 
-export function Episodes({ id, season, episodes, initial, signedIn, canTrack }: {
+export function Episodes({ id, season, episodes, initial, signedIn, canTrack, rooms, superadmin }: {
   id: number; season: number; episodes: Episode[]; initial: number[]; signedIn: boolean; canTrack: boolean;
+  rooms: { needed: number; rooms: RoomState[] } | null; superadmin: boolean;
 }) {
   const [seen, setLocal] = useState(() => new Set(initial));
   const [error, setError] = useState("");
@@ -52,6 +55,7 @@ export function Episodes({ id, season, episodes, initial, signedIn, canTrack }: 
                 <h3>{e.name}</h3>
                 <p className="meta"><span>{e.airDate ?? "No date yet"}</span>{e.runtime ? <span>{e.runtime} min</span> : null}</p>
                 {e.overview && (done ? <p>{e.overview}</p> : <Spoiler label={`episode ${e.number}`}>{e.overview}</Spoiler>)}
+                {rooms && <RoomDoor spot={{ type: "tv", id, season, episode: e.number }} room={rooms.rooms.find((r) => r.episode_number === e.number)} needed={rooms.needed} seen={done} signedIn={signedIn} superadmin={superadmin} />}
               </div>
               {signedIn && (e.out || done ? (
                 <button type="button" className="button quiet" aria-pressed={done} aria-label={`Episode ${e.number} seen`} disabled={busy} onClick={() => save([e.number], !done)}>

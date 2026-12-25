@@ -7,8 +7,7 @@ import { Report } from "./report";
 import { ReviewEditor } from "./review-editor";
 import { ReviewText } from "./review-text";
 import { Vote } from "./vote";
-
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+import { When } from "./when";
 
 export async function Reviews({ type, id, season, name, seen, query }: {
   type: MediaType; id: number; season: number | null; name: string; seen: boolean; query: Params;
@@ -42,7 +41,7 @@ export async function Reviews({ type, id, season, name, seen, query }: {
       <ul className="review-list">
         {reviews.map((r) => (
           <li key={r.id}>
-            <p className="meta"><b>{r.username}</b><span>{day.format(new Date(r.created_at))}</span>{r.edited && <span>Edited</span>}</p>
+            <p className="meta"><b>{r.username}</b><When at={r.created_at} />{r.edited && <span>Edited</span>}</p>
             <ReviewText key={r.body} body={r.body} spoiler={r.spoiler} by={r.username} />
             <div className="row">
               <Vote key={`${viewer?.id}-${r.score}-${r.my_vote}-${r.frozen}`} id={r.id} by={r.username} score={r.score} frozen={r.frozen} mine={r.mine} initial={r.my_vote} signIn={signIn} />

@@ -107,6 +107,78 @@ span.arrow { opacity: .3; }
 .spoiler button:hover span { background: var(--pop); color: var(--deep); }
 .spoiler button:focus-visible { outline-offset: -3px; }
 
+.badge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 12px; background: var(--pop); color: var(--deep); font-size: 14px; font-weight: 800; }
+.door { max-width: 760px; margin-top: 48px; padding: 26px; border-radius: 8px; background: var(--deep); }
+.door > :last-child { margin-bottom: 0; }
+.door .hint, .after-ask { margin-top: 14px; }
+.door-row { margin-top: 12px; }
+/* Seats that fill up as people ask */
+.seats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.seats span { width: 30px; height: 32px; border-radius: 9px 9px 4px 4px; border: 2px solid var(--line); border-bottom-width: 8px; }
+.seats [data-taken="true"] { background: var(--pop); border-color: var(--pop); }
+.rooms-part { margin-top: 48px; }
+.plain-list { list-style: none; margin: 0; padding: 0; max-width: 760px; }
+.plain-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; min-height: 60px; border-top: 1px solid var(--line); }
+
+.gate { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px; overflow: auto; background: var(--pop); color: var(--deep); }
+.gate > div { max-width: 620px; }
+.gate h1 { font-size: clamp(52px, 13vw, 120px); }
+.gate p { font-size: 20px; margin-bottom: 26px; }
+.gate .button { background: var(--deep); color: #fff; }
+.gate .plainish { background: none; color: var(--deep); box-shadow: inset 0 0 0 3px var(--deep); }
+.gate :focus-visible { outline-color: var(--bg); }
+
+.room { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; max-width: 860px; margin: 0 auto; padding: 16px 16px 12px; }
+.room header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; margin-bottom: 10px; }
+.room h1 { font-size: 24px; margin: 0; }
+.room h1 a { color: #fff; text-decoration: none; }
+.room summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.pace select { min-height: 44px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--deep); color: #fff; }
+.chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.log-frame { position: relative; flex: 1; min-height: 0; }
+.log { height: 100%; margin: 0; padding: 16px; overflow-y: auto; overscroll-behavior: contain; list-style: none; border-radius: 8px; background: var(--deep); }
+.log p { margin: 0; }
+.centre { text-align: center; color: var(--soft); padding: 8px 0; }
+.day { font-size: 15px; }
+.msg { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-start; }
+.msg[data-follows="true"] { margin-top: 4px; }
+.msg[data-mine="true"] { align-items: flex-end; }
+.by { font-size: 15px; display: flex; gap: 8px; }
+.mod { color: var(--pop); font-weight: 700; }
+.line { display: flex; align-items: center; gap: 2px; max-width: min(88%, 560px); }
+.bubble { padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: var(--field); white-space: pre-line; overflow-wrap: anywhere; }
+[data-mine="true"] .bubble { border-radius: 16px 16px 4px 16px; background: var(--pop); color: var(--deep); }
+.at { margin-left: 6px; font-size: 13px; opacity: .8; white-space: nowrap; }
+.dots { flex: none; width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: var(--soft); font-size: 22px; cursor: pointer; }
+.dots:hover { background: var(--field); color: #fff; }
+.msg-menu { margin-top: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; }
+.msg-menu .row { margin-top: 8px; gap: 8px 16px; }
+.jump { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; }
+.composer { padding-top: 10px; }
+.composer > .hint:empty { display: none; }
+.composer form { flex-wrap: nowrap; gap: 10px; margin-top: 6px; }
+.composer textarea { flex: 1; min-height: 50px; max-height: 140px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--deep); color: #fff; font: inherit; resize: none; field-sizing: content; }
+.composer textarea::placeholder { color: var(--soft); }
+.composer .button { min-height: 50px; }
+.closed-note { margin: 6px 0; padding: 12px 14px; border-radius: 8px; background: var(--field); }
+/* The chat fills whatever the header leaves, and only its messages scroll */
+.in-room { height: 100dvh; }
+.in-room main { min-height: 0; display: flex; flex-direction: column; }
+.in-room .foot { display: none; }
+
+/* Waiting. Held back a moment so quick pages don't flash. */
+.waiting { animation: appear .25s .15s both; }
+.bone { display: block; margin-bottom: 14px; border-radius: 6px; background: linear-gradient(100deg, var(--field) 35%, #4a63d8 50%, var(--field) 65%) 0 0 / 300% 100% fixed; animation: shine 1.5s linear infinite; }
+.grid .bone { margin: 10px 0 0; }
+.grid .bone.poster { margin: 0; }
+.hero-line { max-width: none; margin: 0 0 18px; font: clamp(42px, 8.4vw, 100px)/1.08 var(--display); text-transform: uppercase; text-wrap: balance; }
+.hero-box { display: block; height: 60px; border-radius: 8px; background: #fff; border: 3px solid var(--deep); }
+.reel { display: grid; justify-items: center; gap: 14px; padding-block: 96px; font-weight: 700; }
+.reel svg { fill: var(--pop); animation: turn 1.8s linear infinite; }
+@keyframes appear { from { opacity: 0; } }
+@keyframes shine { from { background-position: 150% 0; } to { background-position: 0 0; } }
+@keyframes turn { to { rotate: 360deg; } }
+
 .reviews { margin-top: 48px; scroll-margin-top: 16px; }
 .reviews .seasons { margin-top: 28px; }
 .reviews > .notice, .editor { max-width: 760px; }
@@ -155,5 +227,7 @@ button.hidden-bit:hover { background: var(--field); }
   .episodes li > :last-child:not(div) { grid-column: 2; justify-self: start; }
   .search .button { padding: 0 18px; }
   .pager { gap: 2px; }
+  .in-room .who { display: none; }
+  .top nav { column-gap: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
