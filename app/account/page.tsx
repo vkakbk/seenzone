@@ -52,11 +52,12 @@ export default async function AccountPage() {
     <div className="wrap">
       <h1>{viewer.username}</h1>
       {now!.unread > 0 && <ReadNotices />}
-      <p>{now!.banned ? "You're banned right now. You can look around and appeal, but not join in." : list.some((p) => !p.undone && !p.over) ? "You can still join in." : "You're in good standing. No strikes, no bans."} <Link href="/rules">Read the rules</Link></p>
+      <p>{now!.banned ? "You're banned right now. You can look around and appeal, but not join in." : list.some((p) => !p.undone && !p.over) ? "You can still join in." : "You're in good standing. No strikes, no bans."}</p>
+      <p><Link className="button quiet small" href="/rules">Read the rules</Link></p>
       {list.length > 0 && <ul className="queue">{list.map((p) => <Item key={`${p.kind}-${p.id}`} p={p} />)}</ul>}
       <section className="part" id="profile">
         <h2 className="small">Profile</h2>
-        <p><Link href={`/user/${viewer.username}`}>See your profile</Link></p>
+        <p><Link className="button quiet" href={`/user/${viewer.username}`}>See your profile</Link></p>
         {me && <ProfileForm me={me} />}
       </section>
       <section className="part">

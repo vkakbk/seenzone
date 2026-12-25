@@ -34,7 +34,7 @@ export default async function PersonPage({ params, searchParams }: PageProps<"/m
 
   return (
     <div className="wrap">
-      <p><Link href="/mod?show=people">All people</Link></p>
+      <p><Link className="button quiet small" href="/mod?show=people">All people</Link></p>
       <h1>{p.username}</h1>
       <p className="meta"><Link href={`/user/${p.username}`}>Profile</Link><span>{ROLE[p.role]}</span><span>Joined <When at={p.created_at} /></span>{p.invite && <span>Invite: {p.invite}</span>}<span>{p.live_strikes} {p.live_strikes === 1 ? "strike" : "strikes"} counting now</span></p>
       {before.length > 0 && <p>Used to be called {before.join(", ")}</p>}

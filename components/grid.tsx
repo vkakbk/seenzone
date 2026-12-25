@@ -4,35 +4,33 @@ import { myWants } from "@/lib/profiles";
 import type { Card } from "@/lib/tmdb";
 import { Icon, Score } from "./icon";
 import { Poster } from "./poster";
+import { Shelf } from "./shelf";
 import { WantMark } from "./want-button";
 
 export async function Grid({ cards, seen, shelf }: { cards: Card[]; seen: Map<string, number>; shelf?: boolean }) {
   const wants = browseOnly() ? null : await myWants();
-  return (
-    <ul className={shelf ? "shelf" : "grid"}>
-      {cards.map((c, i) => {
-        const count = seen.get(`${c.type}:${c.id}`);
-        return (
-          <li key={`${c.type}:${c.id}`}>
-            <Link href={`/${c.type}/${c.id}`} className="card">
-              <span className="frame">
-                <Poster path={c.poster} name={c.name} size={342} eager={!shelf && i < 6} />
-                {count ? <span className="stub" data-film={c.type === "movie"}>{c.type === "movie" ? <><Icon name="check" size={17} /><span className="sr">Seen</span></> : `${count} ep${count > 1 ? "s" : ""} seen`}</span> : null}
-              </span>
-              <span className="name">{c.name}</span>
-              <span className="meta">
-                <span>{c.year ?? "No date"}</span>
-                {c.type === "tv" && <span>TV</span>}
-                <Score value={c.rating} />
-              </span>
-              {c.note && <span className="note">{c.note}</span>}
-            </Link>
-            {wants && !count && <WantMark type={c.type} id={c.id} name={c.name} on={wants.has(`${c.type}:${c.id}`)} />}
-          </li>
-        );
-      })}
-    </ul>
-  );
+  const tiles = cards.map((c, i) => {
+    const count = seen.get(`${c.type}:${c.id}`);
+    return (
+      <li key={`${c.type}:${c.id}`}>
+        <Link href={`/${c.type}/${c.id}`} className="card">
+          <span className="frame">
+            <Poster path={c.poster} name={c.name} size={342} eager={!shelf && i < 6} />
+            {count ? <span className="stub" data-film={c.type === "movie"}>{c.type === "movie" ? <><Icon name="check" size={17} /><span className="sr">Seen</span></> : `${count} ep${count > 1 ? "s" : ""} seen`}</span> : null}
+          </span>
+          <span className="name">{c.name}</span>
+          <span className="meta">
+            <span>{c.year ?? "No date"}</span>
+            {c.type === "tv" && <span>TV</span>}
+            <Score value={c.rating} />
+          </span>
+          {c.note && <span className="note">{c.note}</span>}
+        </Link>
+        {wants && !count && <WantMark type={c.type} id={c.id} name={c.name} on={wants.has(`${c.type}:${c.id}`)} />}
+      </li>
+    );
+  });
+  return shelf ? <Shelf>{tiles}</Shelf> : <ul className="grid">{tiles}</ul>;
 }
 
 function Arrow({ sign, label, to, href }: { sign: string; label: string; to: number | null; href: (page: number) => string }) {

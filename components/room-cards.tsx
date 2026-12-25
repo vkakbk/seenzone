@@ -3,6 +3,7 @@ import { placeName } from "@/lib/place";
 import { asksNeeded, filmRooms, openRooms, type OpenRoom } from "@/lib/rooms";
 import { trending, type Card } from "@/lib/tmdb";
 import { Poster } from "./poster";
+import { Shelf } from "./shelf";
 
 type RoomCard = { key: string; href: string; name: string; poster: string | null; state: string; line: string; open: boolean };
 
@@ -31,22 +32,19 @@ export async function worldwide(open: OpenRoom[]): Promise<RoomCard[]> {
 }
 
 export function RoomCards({ cards, shelf, label }: { cards: RoomCard[]; shelf?: boolean; label?: string }) {
-  return (
-    <ul className={shelf ? "shelf room-cards" : "room-cards"} aria-label={label}>
-      {cards.map((c) => (
-        <li key={c.key}>
-          <Link href={c.href} className="room-card">
-            <Poster path={c.poster} name={c.name} size={342} />
-            <span>
-              <b>{c.name}</b>
-              <span className={c.open ? "live" : "state"}>{c.state}</span>
-              <span className="line-text">{c.line}</span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+  const tiles = cards.map((c) => (
+    <li key={c.key}>
+      <Link href={c.href} className="room-card">
+        <Poster path={c.poster} name={c.name} size={342} />
+        <span>
+          <b>{c.name}</b>
+          <span className={c.open ? "live" : "state"}>{c.state}</span>
+          <span className="line-text">{c.line}</span>
+        </span>
+      </Link>
+    </li>
+  ));
+  return shelf ? <Shelf kind="room-cards" label={label}>{tiles}</Shelf> : <ul className="room-cards" aria-label={label}>{tiles}</ul>;
 }
 
 /** "People are talking", for the home page. */
@@ -56,7 +54,7 @@ export async function RoomShelf() {
   if (!cards.length) return null;
   return (
     <section>
-      <div className="head"><h2>People are talking</h2><Link href="/rooms">All rooms</Link></div>
+      <div className="head"><h2>People are talking</h2><Link className="button quiet small" href="/rooms">All rooms</Link></div>
       <RoomCards cards={cards} shelf label="Rooms" />
     </section>
   );

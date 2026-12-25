@@ -3,6 +3,8 @@ const SHAPES = {
   home: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
   chat: <path d="M4 5h16v11H10l-5 4v-4H4z" />,
   list: <path d="M6 4h12v17l-6-4-6 4z" />,
+  left: <path d="M15 5l-7 7 7 7" />,
+  right: <path d="M9 5l7 7-7 7" />,
   check: <path d="M5 12.5l4.500 4.500L19 7.500" />,
   filter: <path d="M4 7h16M7 12h10M10 17h4" />,
   play: <path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />,

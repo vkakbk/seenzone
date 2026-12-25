@@ -22,8 +22,8 @@ export function Trailer({ video, title, picture }: { video: Video; title: string
         )}
       <dialog ref={box} className="player" aria-label={`${title}: ${video.name}`} onClose={() => setPlaying(false)} onClick={(e) => { if (e.target === box.current) box.current.close(); }}>
         <div className="player-bar">
-          <a href={`https://www.youtube.com/watch?v=${video.key}`} target="_blank" rel="noopener">Open on YouTube</a>
-          <button type="button" className="button quiet" onClick={() => box.current?.close()}>Close</button>
+          <a className="button quiet small" href={`https://www.youtube.com/watch?v=${video.key}`} target="_blank" rel="noopener">Open on YouTube</a>
+          <button type="button" className="button quiet small" onClick={() => box.current?.close()}>Close</button>
         </div>
         {playing && (
           <iframe src={`https://www.youtube-nocookie.com/embed/${video.key}?autoplay=1&rel=0&playsinline=1`} title={video.name}

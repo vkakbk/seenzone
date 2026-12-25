@@ -40,16 +40,16 @@ export default async function Home() {
         <section>
           <div className="head">
             <h2>In cinemas in {place}</h2>
-            <span className="row"><CountryPicker value={country} options={options.countries} /><Link href={`/browse?region=${country}`}>See all</Link></span>
+            <span className="row"><CountryPicker value={country} options={options.countries} /><Link className="button quiet small" href={`/browse?region=${country}`}>See all</Link></span>
           </div>
           {cinemas.length ? <Grid cards={cinemas} seen={seen} shelf /> : <p>No recent cinema releases are listed there.</p>}
         </section>
         <section>
-          <div className="head"><h2>Hot films this week</h2><Link href="/browse">See all</Link></div>
+          <div className="head"><h2>Hot films this week</h2><Link className="button quiet small" href="/browse">See all</Link></div>
           <Grid cards={films} seen={seen} shelf />
         </section>
         <section>
-          <div className="head"><h2>Hot shows this week</h2><Link href="/browse?type=tv">See all</Link></div>
+          <div className="head"><h2>Hot shows this week</h2><Link className="button quiet small" href="/browse?type=tv">See all</Link></div>
           <Grid cards={shows} seen={seen} shelf />
         </section>
       </div>

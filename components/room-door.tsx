@@ -64,7 +64,7 @@ export function RoomDoor({ spot, room, needed, seen, signedIn, superadmin }: Pro
         {enter}{ask}
         {waiting && superadmin && <OpenNow spot={spot} />}
       </div>
-      {waiting && (!signedIn ? <p><Link href={`/signin?next=/movie/${spot.id}`}>Sign in to ask</Link></p>
+      {waiting && (!signedIn ? <p><Link className="button quiet" href={`/signin?next=/movie/${spot.id}`}>Sign in to ask</Link></p>
         : room?.asked ? <p className="after-ask">✓ You&apos;ve asked. &ldquo;Rooms&rdquo; at the top will show a number when it opens.</p>
         : !seen && <p className="hint">Mark the film as seen to ask.</p>)}
     </section>

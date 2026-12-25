@@ -49,7 +49,7 @@ export function FilterBar({ filters, options, thisYear }: { filters: Filters; op
         <Choice key={`year-${!!region}`} name="year" label="Year" any="Any year" options={years} value={filters.year} disabled={!!region} />
       </div>
       {region && <p className="hint">Showing films released in cinemas there in the last 60 days, so year and TV are off.</p>}
-      <div className="row"><button className="button">Show results</button><Link href="/browse">Clear filters</Link></div>
+      <div className="row"><button className="button">Show results</button><Link className="button quiet" href="/browse">Clear filters</Link></div>
     </Form>
     </details>
   );

@@ -40,7 +40,7 @@ export function Episodes({ id, season, episodes, initial, signedIn, canTrack, ro
                 {all ? "Unmark the season" : out.length === episodes.length ? "Mark the whole season seen" : "Mark everything out so far"}
               </button>
               <span>{seen.size} of {episodes.length} seen</span>
-              <a href="#reviews">Reviews</a>
+              <a className="button quiet" href="#reviews">Reviews</a>
             </>
           )}
       </div>}

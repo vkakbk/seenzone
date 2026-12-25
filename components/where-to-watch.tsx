@@ -24,7 +24,7 @@ export function WhereToWatch({ places, homepage, country, countries }: { places:
         </div>
       ))}
       {!groups.length && <p>No streaming, rental or purchase options are listed for this country yet.</p>}
-      {homepage && <p><a href={homepage} target="_blank" rel="noopener">Official site</a></p>}
+      {homepage && <p><a className="button quiet small" href={homepage} target="_blank" rel="noopener">Official site</a></p>}
       {groups.length > 0 && <p className="hint">Watch options come from <a href="https://www.justwatch.com" target="_blank" rel="noopener">JustWatch</a>, through TMDB.</p>}
     </section>
   );

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Search" };
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const params = await searchParams;
   const q = String(params.q ?? "").trim().slice(0, 100);
-  if (!q) return <div className="wrap search-page"><h1>Search</h1><SearchBox id="search" /><p>Find any film, show, actor or director by name. Or <Link href="/browse">browse with filters</Link>.</p></div>;
+  if (!q) return <div className="wrap search-page"><h1>Search</h1><SearchBox id="search" /><p>Find any film, show, actor or director by name.</p><p><Link className="button quiet" href="/browse">Browse with filters</Link></p></div>;
   const page = parsePage(params);
   let data;
   try {

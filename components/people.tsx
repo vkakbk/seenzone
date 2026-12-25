@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Department, Person } from "@/lib/credits";
+import { Shelf } from "./shelf";
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => [...w][0]).filter((_, i, all) => i === 0 || i === all.length - 1).join("");
 const eps = (n: number) => `${n} episode${n === 1 ? "" : "s"}`;
@@ -29,9 +30,9 @@ export function CastAndCrew({ cast, crew }: { cast: Person[]; crew: Department[]
     <section>
       <h2>Cast and crew</h2>
       {cast.length > 0 && (
-        <ul className="shelf leads" tabIndex={0} aria-label="Leading cast">
+        <Shelf kind="leads" label="Leading cast">
           {cast.slice(0, 12).map((p) => <li key={p.id}><Link href={`/person/${p.id}`} prefetch={false}><Face person={p} size={132} /><b>{p.name}</b><span>{p.role}</span></Link></li>)}
-        </ul>
+        </Shelf>
       )}
       {cast.length > 0 && <details className="everyone"><summary>Full cast <span>{cast.length}</span></summary><Rows people={cast} /></details>}
       {crewCount > 0 && (

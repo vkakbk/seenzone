@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Chat } from "@/components/chat";
 import { Gate } from "@/components/gate";
+import { Icon } from "@/components/icon";
 import { RoomControls } from "@/components/room-controls";
 import { browseOnly } from "@/lib/env";
 import { notices } from "@/lib/people";
@@ -25,21 +26,22 @@ export default async function RoomPage({ params }: PageProps<"/room/[id]">) {
   if (info.state === "closed") return (
     <div className="wrap">
       <h1>This room is closed</h1>
-      <p><Link href={back}>Back to {name}</Link></p>
+      <p><Link className="button quiet" href={back}>Back to {name}</Link></p>
       {staff && <RoomControls id={info.id} state={info.state} slow={info.slow_seconds} />}
     </div>
   );
   if ((await notices())?.banned) return (
     <div className="wrap">
       <h1>You can&apos;t come in</h1>
-      <p>Banned accounts can&apos;t use the rooms. <Link href="/account">See why, or appeal</Link></p>
+      <p>Banned accounts can&apos;t use the rooms.</p>
+      <p><Link className="button" href="/account">See why, or appeal</Link></p>
     </div>
   );
   if (!info.can_read) return <Gate room={info.id} name={name} back={back} />;
   return (
     <div className="room">
       <header>
-        <Link href="/rooms" className="back">All rooms</Link>
+        <Link href="/rooms" className="button quiet small back"><Icon name="left" size={18} />All rooms</Link>
         <h1><Link href={back}>{name}</Link></h1>
         {staff && <details><summary>Room controls</summary><RoomControls id={info.id} state={info.state} slow={info.slow_seconds} /></details>}
       </header>

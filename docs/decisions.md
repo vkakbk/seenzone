@@ -148,3 +148,9 @@ Still to do before a public launch:
 - **Emails** use the site's colours and carry the code only: no links, no tracking pictures.
 - **Home screen app:** it can be installed where the site has https. Offline shows one plain page and nothing else is stored, so nothing private stays on a shared phone.
 - **Accessibility:** the browser tests run axe over every page at phone and desktop size, and walk the main pages by keyboard.
+
+## Buttons, rows and hover
+
+- **Sideways rows** all use `components/shelf.tsx`: no scroll bar, and a round arrow on the tile at each edge while there's more that way. The row keeps 12px spare all round, because a scrolling row cuts off anything that sticks out.
+- **Links that stand alone are buttons.** Underlined links are kept for words inside a sentence, names and titles.
+- **Hover:** a tile lifts and gets a yellow ring, buttons and menu lines lighten, and text links turn yellow. Nothing lifts on touch screens, and nothing animates if the device asks for less motion.

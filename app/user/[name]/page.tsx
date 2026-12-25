@@ -44,7 +44,7 @@ export default async function UserPage({ params, searchParams }: PageProps<"/use
         <div>
           <h1>{p.username}</h1>
           <p className="meta">{p.staff && <span className="mod">Moderator</span>}<span>Joined <When at={p.joined} only="date" /></span></p>
-          <p className="row">{p.mine && <Link className="button quiet" href="/account#profile">Edit profile</Link>}{!p.mine && isStaff(viewer?.role) && <Link href={`/mod/people/${name}`}>Moderate</Link>}</p>
+          <p className="row">{p.mine && <Link className="button quiet" href="/account#profile">Edit profile</Link>}{!p.mine && isStaff(viewer?.role) && <Link className="button quiet" href={`/mod/people/${name}`}>Moderate</Link>}</p>
         </div>
       </header>
       {s && (

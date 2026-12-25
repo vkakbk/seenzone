@@ -694,3 +694,30 @@ test("invite only and big releases @last", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Take off the home page" }).click();
   await expect(page.getByRole("button", { name: "Feature on the home page" })).toBeVisible();
 });
+
+test("rows move with a button on the edge tile, and a tile's ring isn't cut off", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.goto("/");
+  const box = page.locator(".shelf-box:not(.room-cards):visible").first();
+  const row = box.locator(".shelf");
+  // Fill the row out, so there's always something to scroll to
+  await row.evaluate((ul) => { while (ul.children.length < 12) ul.append(ul.children[0].cloneNode(true)); ul.style.paddingRight = "13px"; });
+  const more = box.getByRole("button", { name: "Scroll to more" }), back = box.getByRole("button", { name: "Scroll back" });
+  await expect(back).toHaveCount(0);
+  await more.click();
+  await expect(back).toBeVisible();
+  expect(await row.evaluate((ul) => ul.scrollLeft)).toBeGreaterThan(100);
+  for (let i = 0; i < 12 && await more.count(); i++) { await more.click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(450); }
+  await expect(more).toHaveCount(0);
+  await expect(back).toBeFocused();
+  await row.evaluate((ul) => { ul.scrollLeft = 0; });
+  await expect(back).toHaveCount(0);
+  // Lifted 4 and ringed by 5, on all sides
+  await row.locator(".card").first().hover();
+  await page.waitForTimeout(250);
+  const room = await row.evaluate((ul) => {
+    const a = ul.getBoundingClientRect(), b = ul.querySelector(".poster")!.getBoundingClientRect();
+    return Math.min(b.left - a.left, b.top - a.top);
+  });
+  expect(room).toBeGreaterThanOrEqual(5);
+});
