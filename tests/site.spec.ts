@@ -73,7 +73,7 @@ test("signing out and back in, wrong codes, and taken usernames", async ({ page 
   const { name, email } = await join(page);
   await page.locator(".who").click();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   await page.goto("/join");
   await page.getByLabel("Email").fill(`other-${email}`);
   await page.getByLabel("Username").fill(name);
@@ -352,7 +352,7 @@ test("your account: rename, change email with two codes, download, delete", asyn
   await page.getByLabel(/to confirm/).fill(`${name}x`);
   await page.getByRole("button", { name: "Delete everything" }).click();
   await expect(page.getByRole("heading", { name: "Your account is deleted" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   await page.goto("/account/data");
   await expect(page.getByText("Sign in first.")).toBeVisible();
 });
@@ -363,8 +363,9 @@ test("want to watch: from a poster, from the title page, and gone once seen", as
   await mark("Monsoon Heist").click();
   await expect(mark("Monsoon Heist")).toHaveAttribute("aria-pressed", "true");
   await page.goto("/movie/4"); // not out yet: you can still want it
-  await page.getByRole("button", { name: "Want to watch Not Out Yet" }).click();
-  await expect(page.getByRole("button", { name: "Want to watch Not Out Yet" })).toHaveAttribute("aria-pressed", "true");
+  const want = page.locator(".title").getByRole("button", { name: "Want to watch Not Out Yet" });
+  await want.click();
+  await expect(want).toHaveAttribute("aria-pressed", "true");
   await page.goto("/seen");
   await page.getByRole("link", { name: "Want to watch" }).click();
   await expect(page.locator(".card:visible .name")).toHaveText(["Not Out Yet", "Monsoon Heist"]);
@@ -744,7 +745,7 @@ test("rows move with a button on the edge tile, and a tile's ring isn't cut off"
   await expect(back).toHaveCount(0);
   await more.click();
   await expect(back).toBeVisible();
-  expect(await row.evaluate((ul) => ul.scrollLeft)).toBeGreaterThan(100);
+  await expect.poll(() => row.evaluate((ul) => ul.scrollLeft)).toBeGreaterThan(100); // it slides
   for (let i = 0; i < 12 && await more.count(); i++) { await more.click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(450); }
   await expect(more).toHaveCount(0);
   await expect(back).toBeFocused();
@@ -781,7 +782,7 @@ test("up next: the following episode, one press to move on, then its date", asyn
   await page.goto("/movie/4"); // not out until 2099
   // The button changes at once, so wait for the save itself before leaving the page.
   const saved = page.waitForResponse((r) => r.request().method() === "POST");
-  await page.getByRole("button", { name: "Want to watch Not Out Yet" }).click();
+  await page.locator(".title").getByRole("button", { name: "Want to watch Not Out Yet" }).click();
   await (await saved).finished();
   await page.goto("/seen?show=next");
   await expect(page.locator(".coming:visible li")).toHaveCount(2);
@@ -1102,8 +1103,19 @@ test("a poll in a room: ask, vote, change it, and only if you've seen it", async
   await other.goto(`/movie/${film}`);
   await other.getByRole("button", { name: "Mark as seen" }).click();
   await expect(other.getByRole("button", { name: "✓ Seen" })).toBeVisible();
+  // The room's own refresh was asked for before the vote and answers after it: the vote has to stay.
+  let asked = () => {}, answer = () => {};
+  const waiting = new Promise<void>((r) => { asked = r; }), voted = new Promise<void>((r) => { answer = r; });
+  await other.route("**/rpc/list_messages", async (route) => { const response = await route.fetch(); asked(); await voted; await route.fulfill({ response }); });
   await other.goto(room);
+  await waiting;
   await other.locator(".poll:visible").getByRole("button", { name: "Yes" }).click();
+  await expect(other.locator(".poll:visible").getByRole("button", { name: /Yes/ })).toContainText("50%");
+  const late = other.waitForResponse("**/rpc/list_messages");
+  answer();
+  await (await late).finished();
+  await other.waitForTimeout(300);
+  await other.unroute("**/rpc/list_messages");
   await expect(page.locator(".poll:visible")).toContainText("2 votes");
   await expect(other.locator(".poll:visible").getByRole("button", { name: /Yes/ })).toContainText("50%");
   await page.locator(".poll:visible").getByRole("button", { name: /Yes/ }).click();
@@ -1444,13 +1456,13 @@ test("follow a director: what's coming, the bell, and stopping", async ({ page }
   await page.goto("/following");
   await page.getByRole("link", { name: "Actors and directors 1" }).click();
   await expect(page.locator(".shelf:visible .card")).toContainText(["1 Jan 2099, Meera Sen"]);
-  await expect(page.getByText("1 coming up")).toBeVisible();
+  await expect(page.getByText(/^\d+ coming up$/)).toBeVisible(); // more than one if this ran before
   await passesRules(page);
   // The daily check finds a new film
-  const admin = database();
-  expect((await admin.rpc("refresh_star", { p_star: { id: 10, name: "Meera Sen", photo: null, works: [{ type: "movie", id: 4, name: "Not Out Yet", poster: null, date: "2099-01-01" }, { type: "movie", id: 3, name: `Quiet ${name}`, poster: null, date: "2098-01-01" }] } })).error).toBeNull();
+  const admin = database(), film = 500_000_000 + Math.floor(Math.random() * 400_000_000); // new each run, so it is news each run
+  expect((await admin.rpc("refresh_star", { p_star: { id: 10, name: "Meera Sen", photo: null, works: [{ type: "movie", id: 4, name: "Not Out Yet", poster: null, date: "2099-01-01" }, { type: "movie", id: film, name: `Quiet ${name}`, poster: null, date: "2098-01-01" }] } })).error).toBeNull();
   await page.goto("/notifications");
-  await expect(page.getByRole("link", { name: `Meera Sen has something new coming: Quiet ${name}` })).toHaveAttribute("href", "/movie/3");
+  await expect(page.getByRole("link", { name: `Meera Sen has something new coming: Quiet ${name}` })).toHaveAttribute("href", `/movie/${film}`);
   await passesRules(page);
   await page.goto("/following?show=stars");
   await page.getByRole("button", { name: "Following Meera Sen" }).click();

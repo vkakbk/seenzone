@@ -76,6 +76,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const newest = useRef(0);
   const gone = useRef(new Set<number>());
   const arrived = useRef(new Map<number, number>()); // when each live message came in
+  const touched = useRef(new Map<number, number>()); // when each message's votes or reactions last changed
   const box = useRef<HTMLTextAreaElement>(null);
 
   const add = useCallback((m: Message) => {
@@ -84,6 +85,12 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     setList((old) => (old.some((o) => o.id === m.id && !o.held) ? old : [...old.filter((o) => o.id !== m.id), m].sort((a, b) => a.id - b.id)));
     if (!atEnd.current && m.username !== me.username) setUnread((n) => n + 1);
   }, [me.username]);
+
+  /** New votes or reactions on a message. Noted, so a refresh asked for earlier can't put the old ones back. */
+  const update = useCallback((id: number, change: (m: Message) => Partial<Message>) => {
+    touched.current.set(id, performance.now());
+    setList((old) => old.map((m) => (m.id === id ? { ...m, ...change(m) } : m)));
+  }, []);
 
   const catchUp = useCallback(async () => {
     const client = db.current;
@@ -99,7 +106,14 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     }
     // More than a page went by while we were away: what we had is dropped, so it has to be loadable again.
     if (page?.length === PAGE && (page as Message[]).at(-1)!.id > newest.current) setMore(true);
-    if (page) setList((old) => merge(old, (page as Message[]).toReversed().filter((m) => !gone.current.has(m.id)), false, (id) => (arrived.current.get(id) ?? 0) >= asked));
+    if (page) setList((old) => {
+      const newer = new Map(old.filter((m) => (touched.current.get(m.id) ?? 0) >= asked).map((m) => [m.id, m]));
+      const fresh = (page as Message[]).toReversed().filter((m) => !gone.current.has(m.id)).map((m) => {
+        const had = newer.get(m.id);
+        return had ? { ...m, votes: had.votes, my_vote: had.my_vote, reactions: had.reactions, my_reactions: had.my_reactions } : m;
+      });
+      return merge(old, fresh, false, (id) => (arrived.current.get(id) ?? 0) >= asked);
+    });
   }, [room, router]);
 
   useEffect(() => {
@@ -118,8 +132,8 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
           if ((payload.reply_name === me.username || String(payload.body).toLowerCase().includes(`@${me.username}`)) && document.visibilityState === "visible") void catchUp();
         })
         .on("broadcast", { event: "remove" }, ({ payload }) => { gone.current.add(payload.id); setList((old) => old.filter((m) => m.id !== payload.id).map((m) => (m.reply_to === payload.id ? { ...m, reply_name: null, reply_body: null } : m))); })
-        .on("broadcast", { event: "reaction" }, ({ payload }) => setList((old) => old.map((m) => (m.id === payload.id ? { ...m, reactions: payload.reactions } : m))))
-        .on("broadcast", { event: "poll" }, ({ payload }) => setList((old) => old.map((m) => (m.id === payload.id ? { ...m, votes: payload.votes } : m))))
+        .on("broadcast", { event: "reaction" }, ({ payload }) => update(payload.id, () => ({ reactions: payload.reactions })))
+        .on("broadcast", { event: "poll" }, ({ payload }) => update(payload.id, () => ({ votes: payload.votes })))
         .on("broadcast", { event: "people" }, ({ payload }) => setInfo((old) => ({ ...old, people_here: payload.n })))
         .on("broadcast", { event: "room" }, () => void catchUp())
         .subscribe((status) => {
@@ -142,7 +156,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       void db.current?.removeAllChannels();
       db.current = null;
     };
-  }, [add, catchUp, me.username, room]);
+  }, [add, catchUp, me.username, room, update]);
 
   useLayoutEffect(() => {
     document.body.classList.add("in-room");
@@ -204,13 +218,13 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     const r = await react(m.id, emoji, on).catch(() => ({ error: OOPS }) as Awaited<ReturnType<typeof react>>);
     if (r.error) return setError(r.error);
     const mine = (had: string[] = []) => (on ? [...new Set([...had, emoji])] : had.filter((e) => e !== emoji));
-    setList((old) => old.map((o) => (o.id === m.id ? { ...o, reactions: r.reactions, my_reactions: mine(o.my_reactions) } : o)));
+    update(m.id, (o) => ({ reactions: r.reactions, my_reactions: mine(o.my_reactions) }));
   };
   const vote = async (m: Message, choice: number) => {
     setError("");
     const r = await votePoll(m.id, choice).catch(() => ({ error: OOPS }) as Awaited<ReturnType<typeof votePoll>>);
     if (r.error) return setError(r.error);
-    setList((old) => old.map((o) => (o.id === m.id ? { ...o, votes: r.votes, my_vote: choice } : o)));
+    update(m.id, () => ({ votes: r.votes, my_vote: choice }));
   };
   const answer = (m: Message) => { setAnswering(m); setMenu(null); box.current?.focus(); };
   const show = (id: number) => {

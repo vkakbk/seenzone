@@ -29,6 +29,46 @@ for (const [device, size] of [["computer", { width: 1280, height: 800 }], ["phon
   });
 }
 
+for (const [device, size] of [["computer", { width: 1280, height: 800 }], ["phone", { width: 360, height: 740 }]] as const) {
+  test(`the light look passes the same rules on a ${device}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(size);
+    await page.addInitScript(() => localStorage.setItem("look", "light"));
+    const { name } = await join(page, "/join?next=/movie/1");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(241, 243, 250)");
+    await page.getByRole("button", { name: "Mark as seen" }).click();
+    await page.getByRole("button", { name: "Favourite The Last Local Train" }).click();
+    await page.getByLabel("Review The Last Local Train").fill("a review with >!a secret!< in it");
+    await page.getByRole("button", { name: "Post review" }).click();
+    await expect(page.getByRole("heading", { name: "Your review" })).toBeVisible();
+    for (const path of ["/", "/movie/1?sort=new", "/tv/50", "/browse", "/person/9", "/series/700", "/tonight", "/tonight?go=1", "/search?q=train", "/seen", "/seen?show=diary", "/seen?show=want", "/seen?show=next", "/year", "/notifications", "/account", `/user/${name}`, "/rooms", "/welcome", "/following?show=stars", "/list/new", "/about", "/privacy"]) await check(page, path);
+  });
+}
+
+test("the look: dark first, light or the device's when you say so, remembered here", async ({ page }) => {
+  const colour = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const DARK = "rgb(11, 14, 26)", LIGHT = "rgb(241, 243, 250)";
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/about");
+  await expect.poll(colour).toBe(DARK);
+  const pick = page.getByRole("contentinfo").getByRole("group", { name: "Look" });
+  await expect(pick.getByLabel("Dark")).toBeChecked();
+  await pick.getByText("Light").click();
+  await expect.poll(colour).toBe(LIGHT);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", LIGHT);
+  await page.reload();
+  await expect(pick.getByLabel("Light")).toBeChecked();
+  expect(await colour()).toBe(LIGHT);
+  await pick.getByText("Match device").click();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(colour).toBe(DARK);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(colour).toBe(LIGHT);
+  await pick.getByLabel("Match device").press("ArrowRight"); // round to the first
+  await expect(pick.getByLabel("Dark")).toBeChecked();
+  await expect.poll(colour).toBe(DARK);
+});
+
 test("everything works from the keyboard", async ({ page }) => {
   await page.goto("/movie/1");
   await expect(page.getByRole("heading", { name: "The Last Local Train" })).toBeVisible();

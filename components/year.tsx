@@ -45,7 +45,8 @@ const load = (src: string) => new Promise<HTMLImageElement | null>((done) => {
 /** Draws the picture in the browser. Nothing about it is sent anywhere. */
 async function draw(canvas: HTMLCanvasElement, name: string, year: number, y: Year) {
   const css = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
-  const colour = (v: string) => css.getPropertyValue(v).trim();
+  // The picture is always the dark one, whichever look you use.
+  const COLOURS: Record<string, string> = { "--bg": "#0b0e1a", "--ink": "#f5f6fb", "--soft": "#b3bbd3", "--pop": "#ffd91a" }, colour = (v: string) => COLOURS[v];
   const anton = css.getPropertyValue("--font-anton").trim(), text = body.fontFamily;
   await Promise.all([document.fonts.load(`100px ${anton}`), document.fonts.load(`700 40px ${text}`)]);
   // The page already has these posters, but a browser won't let its saved copies be drawn into a file. A slightly different address fetches ones that can.

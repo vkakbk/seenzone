@@ -5,10 +5,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { browseOnly } from "@/lib/env";
 import { bellCount } from "@/lib/bell";
+import { LOOK_SCRIPT } from "@/lib/look";
 import { isStaff, modWaiting, notices } from "@/lib/people";
 import { getViewer } from "@/lib/supabase";
 import { When } from "@/components/when";
 import { Bell } from "@/components/bell";
+import { LookPicker } from "@/components/look-picker";
 import { Menu } from "@/components/menu";
 import { OfflineReady } from "@/components/offline-ready";
 import { SearchBox } from "@/components/search-box";
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
   icons: { apple: "/apple-touch-icon.png" },
   appleWebApp: { title: "Seenzone", statusBarStyle: "black" },
 };
-export const viewport: Viewport = { themeColor: "#0b0e1a", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#0b0e1a", colorScheme: "dark light" };
 
 function Badge({ n, what }: { n: number; what: string }) {
   return <b className="badge"><span className="sr">, </span>{n}<span className="sr"> {what}</span></b>;
@@ -50,6 +52,7 @@ async function Account() {
       <Link href="/following">Following</Link>
       <Link href="/account">Your account</Link>
       {isStaff(viewer.role) && <Link href="/mod">Moderate{waiting > 0 && <Badge n={waiting} what="waiting" />}</Link>}
+      <LookPicker />
       <form action={signOut}><button className="plain">Sign out</button></form>
     </Menu>
     </>
@@ -58,8 +61,9 @@ async function Account() {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${anton.variable} ${archivo.variable}`}>
+    <html lang="en" className={`${anton.variable} ${archivo.variable}`} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
         {/* Sent with cookies, so it also loads on a preview that sits behind a login. */}
         <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <a href="#main" className="skip">Skip to content</a>
@@ -81,6 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Image src="/tmdb.svg" alt="TMDB" width={154} height={20} unoptimized />
           </a>
           <p>Film and TV data and images come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+          <LookPicker />
           <Link href="/rules">Rules</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/contact">Contact</Link>

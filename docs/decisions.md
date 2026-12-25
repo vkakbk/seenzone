@@ -227,6 +227,15 @@ Still to do before a public launch:
 - **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
 - The person who planned it can call it off until it starts, and so can moderators.
 
+## Light look
+
+- **Dark is still what everyone sees first.** Light, and "Match device", are in the account menu and at the bottom of every page.
+- **Kept in the browser,** not in the account, so a phone and a laptop can differ, and visitors can choose too.
+- **The top of a film's page stays dark in both,** because its words sit on a picture.
+- **Yellow** stays behind buttons in both looks. As words and outlines it turns dark gold on the light one, since yellow on white can't be read.
+- **How it's built:** every colour that changes is written once as `light-dark(light, dark)`. Browsers from before mid-2024 don't know it.
+- The picture you save from your year is always the dark one.
+
 ## Following actors and directors
 
 - **Anyone TMDB lists** can be followed from their page, except people who have died. Up to 200 each. Only you can see who.
