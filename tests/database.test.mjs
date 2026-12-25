@@ -1,27 +1,12 @@
 // Checks the database's own rules against the local copy.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { createClient } from "@supabase/supabase-js";
+import { admin, ok, person, tag, visitor } from "./helpers.mjs";
 
-const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: pub, SUPABASE_SECRET_KEY: secret } = process.env;
-assert.match(url ?? "", /127\.0\.0\.1|localhost/, "These tests only run against a local database");
-const make = (key) => createClient(url, key, { auth: { persistSession: false } });
-const admin = make(secret);
-const tag = Date.now().toString(36);
-const ok = ({ data, error }) => { assert.equal(error, null); return data; };
-
-async function person(name) {
-  const email = `${name}_${tag}@example.com`;
-  const { user } = ok(await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { username: `${name}_${tag}`, adult_confirmed: true } }));
-  const { properties } = ok(await admin.auth.admin.generateLink({ type: "magiclink", email }));
-  const db = make(pub);
-  ok(await db.auth.verifyOtp({ email, token: properties.email_otp, type: "email" }));
-  return { id: user.id, email, db };
-}
 const mark = (user, extra = {}) => admin.rpc("mark_seen", { p_user: user, p_type: "movie", p_tmdb_id: 11, p_name: "Film", p_poster: null, p_year: 2026, p_season: null, p_episodes: null, ...extra });
 
 let a, b, anon;
-before(async () => { [a, b] = await Promise.all([person("ann"), person("bob")]); anon = make(pub); });
+before(async () => { [a, b] = await Promise.all([person("ann"), person("bob")]); anon = visitor(); });
 
 test("sign-up without confirming age is refused", async () => {
   const { error } = await anon.auth.signInWithOtp({ email: `kid_${tag}@example.com`, options: { data: { username: `kid_${tag}` } } });

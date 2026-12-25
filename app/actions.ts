@@ -89,6 +89,12 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
       console.error("username_taken failed", error);
       return { ...again, error: "Sign-up isn't working right now. Try again soon." };
     }
+    const { data: blocked, error: failed } = await adminClient().rpc("email_blocked", { p_email: email });
+    if (failed) {
+      console.error("email_blocked failed", failed);
+      return { ...again, error: "Sign-up isn't working right now. Try again soon." };
+    }
+    if (blocked) return { ...again, error: "Temporary email addresses don't work here. Use your regular one." };
     if (taken) return { ...again, error: "That username is taken. Pick another." };
   }
 

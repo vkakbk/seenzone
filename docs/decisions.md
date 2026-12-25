@@ -36,3 +36,17 @@ Seenzone uses TMDB's free Developer plan, which is for personal, non-commercial 
 ## Private preview on Vercel
 
 A browse-only copy (`SEENZONE_BROWSE_ONLY=1`, no database) runs on Vercel behind a Vercel login. It isn't connected to GitHub, so updates are deployed by hand. Vercel's login lock did not cover the project's short production address, so that address was removed. After every deploy, open each address while signed out and confirm it asks for a login.
+
+## Act 2: reviews
+
+| Topic | Decision |
+| --- | --- |
+| Who can review | Anyone who marked the film, or at least one episode of the season, as seen. One review per film or season, and it can be edited. |
+| Spoilers | Select words to hide them, or mark the whole review. Moderators can mark one too, and the author can't undo that. |
+| Swearing | Allowed. Slurs, threats, links and contact details wait for a moderator. The filter reads English only. |
+| New accounts | For the first 24 hours, votes don't count and limits are a third of normal. |
+| Limits | 10 review saves an hour, 60 votes per 10 minutes, 15 reports an hour. |
+| Vote brigades | A score is hidden and sent to a moderator when, within 10 minutes, 10 votes go one way and half are from accounts under a week old, or 25 downvotes arrive from anyone. |
+| Throwaway emails | Refused, using a public list of about 12,700 domains from December 2026. It needs refreshing now and then. |
+
+The numbers for new accounts and brigades are in the `moderation_settings` table. Moderators can't ban from the site yet; that comes with the dashboard in Act 4. Slow brigades, spread over hours or using older accounts, aren't caught.

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Episodes } from "@/components/episodes";
 import { Poster } from "@/components/poster";
+import { Reviews } from "@/components/reviews";
 import { SeenButton } from "@/components/seen-button";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { isOut, type MediaType, type Params } from "@/lib/filters";
@@ -30,7 +31,8 @@ export async function generateMetadata({ params }: PageProps<"/[type]/[id]">): P
   return { title: "title" in data && data.title ? data.title.name : "Not found" };
 }
 
-async function Season({ id, seasons, chosen }: { id: number; seasons: { number: number; name: string }[]; chosen: string }) {
+async function Season({ id, seasons, query }: { id: number; seasons: { number: number; name: string }[]; query: Params }) {
+  const chosen = String(query.season ?? "");
   if (!seasons.length) return <p>No episodes are listed yet.</p>;
   const season = seasons.find((s) => String(s.number) === chosen) ?? seasons.find((s) => s.number > 0) ?? seasons[0];
   let episodes;
@@ -43,6 +45,7 @@ async function Season({ id, seasons, chosen }: { id: number; seasons: { number: 
   const now = new Date();
   const [viewer, seen] = await Promise.all([getViewer(), seenEpisodes(id, season.number)]);
   return (
+    <>
     <section>
       <h2>Episodes</h2>
       <nav className="seasons" aria-label="Seasons">
@@ -53,6 +56,8 @@ async function Season({ id, seasons, chosen }: { id: number; seasons: { number: 
       <Episodes key={`${viewer?.id}-${season.number}`} id={id} season={season.number} signedIn={!!viewer} canTrack={!browseOnly()} initial={seen}
         episodes={episodes.map((e) => ({ ...e, out: isOut(e.airDate, now) }))} />
     </section>
+    {!browseOnly() && <Reviews type="tv" id={id} season={season.number} name={season.name} seen={seen.length > 0} query={query} />}
+    </>
   );
 }
 
@@ -95,7 +100,8 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
           )}
         </div>
       </article>
-      {!film && <Season id={t.id} seasons={t.seasons} chosen={String(query.season ?? "")} />}
+      {!film && <Season id={t.id} seasons={t.seasons} query={query} />}
+      {film && !browseOnly() && <Reviews type="movie" id={t.id} season={null} name={t.name} seen={!!seen?.size} query={query} />}
     </div>
   );
 }

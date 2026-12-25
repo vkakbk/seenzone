@@ -22,6 +22,7 @@ async function Account() {
   if (!viewer) return <><Link href="/signin">Sign in</Link><Link href="/join" className="button">Join</Link></>;
   return (
     <>
+      {viewer.role !== "member" && <Link href="/mod">Moderate</Link>}
       <Link href="/seen">My list</Link>
       <span className="who">{viewer.username}</span>
       <form action={signOut}><button className="plain">Sign out</button></form>

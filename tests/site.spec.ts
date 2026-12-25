@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
 const INBOX = "http://127.0.0.1:57724/api/v1";
 const unique = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -142,6 +143,7 @@ test("browse-only preview works without accounts or a database", async ({ page }
   await at("/movie/1");
   await expect(page.getByRole("heading", { name: "The Last Local Train" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Reviews" })).toHaveCount(0);
   await at("/tv/50");
   await expect(page.getByRole("button", { name: "Show spoiler: episode 1" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
@@ -172,4 +174,96 @@ test("pages: <<< << < current > >> >>>, keeping the filters", async ({ page }) =
   await go("Previous page", 36);
   await go("Forward 10 pages", 37);
   await go("First page", 1);
+});
+
+const review = (page: Page, text: string) => page.locator(".review-list > li:visible", { hasText: text });
+
+test("reviews: write, hide a spoiler, edit, vote, report, moderate", async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  process.loadEnvFile(".env.local");
+  const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+  const word = unique(); // tells this run's reviews apart
+
+  // Ann reviews, hiding the twist
+  await join(page, "/join?next=/movie/2");
+  await expect(page.getByText("Mark it as seen to write a review.")).toBeVisible();
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  const box = page.getByLabel("Review Monsoon Heist");
+  await box.fill(`${word} loved it. The rain did it`);
+  await box.evaluate((el: HTMLTextAreaElement) => { const at = el.value.indexOf("The rain"); el.focus(); el.setSelectionRange(at, el.value.length); });
+  await page.getByRole("button", { name: "Hide selected text" }).click();
+  await expect(box).toHaveValue(`${word} loved it. >!The rain did it!<`);
+  await page.getByRole("button", { name: "Post review" }).click();
+  await expect(page.getByRole("heading", { name: "Your review" })).toBeVisible();
+  await page.getByRole("button", { name: "Newest" }).or(page.getByRole("link", { name: "Newest" })).click();
+  await expect(review(page, word).getByRole("button", { name: "Show spoiler" })).toBeVisible();
+  await expect(review(page, word).getByRole("button", { name: /Upvote/ })).toBeDisabled();
+
+  // Bob reads, reveals, votes and reports
+  const bob = await (await browser.newContext()).newPage();
+  const { name: bobName } = await join(bob, "/join?next=" + encodeURIComponent("/movie/2?sort=new"));
+  await admin.from("profiles").update({ created_at: "2026-01-01" }).eq("username", bobName);
+  const seenByBob = review(bob, word);
+  await seenByBob.getByRole("button", { name: "Show spoiler" }).click();
+  await expect(seenByBob.locator("[data-open=true]")).toHaveText("The rain did it");
+  await seenByBob.getByRole("button", { name: /Upvote/ }).click();
+  await expect(seenByBob.locator(".score")).toHaveText("1");
+  await bob.reload();
+  await expect(seenByBob.getByRole("button", { name: /Upvote/ })).toHaveAttribute("aria-pressed", "true");
+  await seenByBob.getByRole("button", { name: /Report/ }).click();
+  await seenByBob.getByLabel("Abuse or hate").check();
+  await seenByBob.getByRole("button", { name: "Send report" }).click();
+  await expect(seenByBob.getByText("Reported. A moderator will look at it.")).toBeVisible();
+  await bob.goto("/mod");
+  await expect(bob.getByRole("heading", { name: "We can't find that one" })).toBeVisible();
+
+  // Ann adds a link: it waits
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Edit your review").fill(`${word} watch at https://bad.example/free`);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Waiting for a moderator.")).toBeVisible();
+  await expect(review(page, word)).toHaveCount(0);
+
+  // Bob becomes a moderator and removes it
+  await admin.from("profiles").update({ role: "moderator" }).eq("username", bobName);
+  await bob.goto("/mod");
+  const item = bob.locator(".queue > li:visible", { hasText: word });
+  await expect(item).toContainText("Held by the filter: Link");
+  await expect(item).toContainText("Reported once");
+  await item.getByRole("button", { name: "Remove" }).click();
+  await expect(item).toHaveCount(0);
+  await page.goto("/movie/2");
+  await expect(page.getByText("A moderator removed your review")).toBeVisible();
+  await bob.getByRole("link", { name: "Removed" }).click();
+  await expect(item.getByRole("button", { name: "Restore" })).toBeVisible();
+});
+
+test("tv reviews belong to a season; visitors read but can't vote", async ({ page, browser }) => {
+  const word = unique();
+  await join(page, "/join?next=" + encodeURIComponent("/tv/50?season=2"));
+  await expect(page.getByText("Mark at least one episode as seen")).toBeVisible();
+  await page.getByRole("button", { name: "Episode 1 seen" }).click();
+  await page.getByLabel("Review Season 2").fill(`${word} better than the first`);
+  await page.getByLabel("The whole review is a spoiler").check();
+  await page.getByRole("button", { name: "Post review" }).click();
+  await expect(page.getByRole("heading", { name: "Your review" })).toBeVisible();
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto("/tv/50?season=2&sort=new");
+  await review(visitor, word).getByRole("button", { name: /Show spoiler/ }).click();
+  await expect(review(visitor, word)).toContainText("better than the first");
+  await review(visitor, word).getByRole("link", { name: "Sign in to upvote" }).click();
+  await expect(visitor).toHaveURL(/signin/);
+  await visitor.goto("/tv/50?season=1&sort=new");
+  await expect(visitor.getByRole("heading", { name: "Reviews of Season 1" })).toBeVisible();
+  await expect(review(visitor, word)).toHaveCount(0);
+});
+
+test("throwaway emails are turned away", async ({ page }) => {
+  await page.goto("/join");
+  await page.getByLabel("Email").fill("someone@mailinator.com");
+  await page.getByLabel("Username").fill(unique());
+  await page.getByLabel("I'm 18 or older").check();
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByText("Temporary email addresses don't work here")).toBeVisible();
 });
