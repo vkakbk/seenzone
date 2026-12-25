@@ -218,6 +218,16 @@ Still to do before a public launch:
 - **Right after marking a film or episode as seen**, a box on the spot leads to its room, or says how many more people are needed and offers to ask. Marking a whole season points at its last episode.
 - **"For what you've seen"** at the top of Rooms, and first in the row on the home page: open rooms, then the ones closest to opening. Rooms you've already asked for stay in their own list.
 
+## Watch together
+
+- **A shared countdown, then a shared clock.** Everyone presses play on their own screen when it reaches zero. Nothing is played, streamed or linked, so there's no licence to worry about.
+- **Anyone in an open room can start one,** 2 to 15 minutes ahead, one at a time per room. Room nights are the obvious moment for it.
+- **Messages from people who are in say how far into it they were sent,** like "42 min in". That stays on the message, so somebody watching next month can follow along. People who aren't in get no minute, because it would be wrong.
+- **Whoever started it can pause, carry on and end it for everyone.** Moderators can too. If they leave, it ends by itself.
+- **The clock is the server's,** corrected for the difference on each device, so phones that are a few seconds out still agree.
+- The length comes from TMDB. It closes 15 minutes after the credits, after 4 hours if TMDB doesn't give a length, or after 3 hours on pause.
+- Only a count of who's in is shown, plus who started it. Who took part is deleted within a couple of days, the next time anyone starts one.
+
 ## Where you left off
 
 - **A room opens at the first message you haven't read,** under a line that says "New since you were here". Your own messages never count as new, and on a first visit there's no line.

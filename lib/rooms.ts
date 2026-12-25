@@ -1,15 +1,16 @@
 import "server-only";
 import { cache } from "react";
 import type { MediaType } from "./filters";
+import type { Showing } from "./showing";
 import { getViewer, userClient } from "./supabase";
 
 export type RoomStatus = "gathering" | "open" | "quiet" | "locked" | "closed";
 export type RoomState = { room_id: number; episode_number: number | null; state: RoomStatus; asks: number; needed: number; asked: boolean };
 export type Place = { media_type: MediaType; tmdb_id: number; title: string; season_number: number | null; episode_number: number | null };
-export type RoomInfo = Place & { id: number; state: RoomStatus; slow_seconds: number; can_read: boolean; muted_until: string | null; blocked: string[]; people_here: number; seen: boolean; last_read: number | null; unread: number };
+export type RoomInfo = Place & { id: number; state: RoomStatus; slow_seconds: number; can_read: boolean; muted_until: string | null; blocked: string[]; people_here: number; seen: boolean; last_read: number | null; unread: number; showing: Showing | null };
 export type Message = { id: number; username: string; staff: boolean; body: string; held?: boolean; mine?: boolean; created_at: string;
   reply_to?: number | null; reply_name?: string | null; reply_body?: string | null; reactions?: Record<string, number>; my_reactions?: string[];
-  edited?: boolean; poll?: string[] | null; votes?: number[] | null; my_vote?: number | null;
+  edited?: boolean; minute?: number | null; poll?: string[] | null; votes?: number[] | null; my_vote?: number | null;
 };
 export type OpenRoom = Place & { id: number; poster_path: string | null; last_message: string | null; people_today: number; messages_today: number };
 export type BeenRoom = Place & { id: number; poster_path: string | null; unread: number; last_message: string | null };
@@ -47,6 +48,8 @@ export const myAsks = cache(async () => ((await getViewer()) ? call<Ask[]>("my_a
 export const myRooms = async () => ((await getViewer()) ? call<MyRoom[]>("my_rooms") : []);
 /** Open rooms they've been in, the ones with something new first. */
 export const roomsBeen = async () => ((await getViewer()) ? call<BeenRoom[]>("rooms_been") : []);
+/** Rooms watching something together, by room number. */
+export const showingsOn = async () => new Map((await call<{ room_id: number; people: number; clock: number }[]>("showings_on")).map((s) => [s.room_id, s]));
 export const highlights = async (type: MediaType, id: number, season: number | null) => ((await getViewer()) ? call<Highlight[]>("room_highlights", { p_type: type, p_tmdb_id: id, p_season: season }) : []);
 export const myBlocks = async () => ((await getViewer()) ? call<{ username: string }[]>("my_blocks") : []);
 export const modMessages = () => call<ModMessage[]>("mod_messages");

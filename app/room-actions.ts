@@ -4,6 +4,8 @@ import { headers } from "next/headers";
 import { browseOnly, env } from "@/lib/env";
 import type { MediaType } from "@/lib/filters";
 import { chatOrigin } from "@/lib/policy";
+import { roomInfo } from "@/lib/rooms";
+import type { Showing } from "@/lib/showing";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { getSeason, getTitle } from "@/lib/tmdb";
 import { clean } from "@/lib/clean";
@@ -25,6 +27,7 @@ const MESSAGES: Record<string, string> = {
   edit_over: "You can only fix a message for 15 minutes. You can still delete it.",
   poll_over: "That poll has closed.",
   reply_gone: "The message you're replying to has gone. Send it without the reply?",
+  showing_on: "Somebody has already started one here. Join that one.",
   slow_mode: "Slow mode is on. Wait a few seconds between messages.",
   own_message: "You can't do that to your own message.",
   staff_target: "You can't mute a moderator.",
@@ -89,7 +92,7 @@ export async function acceptWarning(room: number): Promise<Result> {
   return {};
 }
 
-export async function postMessage(room: number, body: string, replyTo: number | null = null, poll: string[] | null = null): Promise<Result & { id?: number; held?: boolean; created_at?: string }> {
+export async function postMessage(room: number, body: string, replyTo: number | null = null, poll: string[] | null = null): Promise<Result & { id?: number; held?: boolean; created_at?: string; minute?: number | null }> {
   const viewer = await getViewer();
   if (!viewer) return { error: SIGN_IN };
   const text = clean(body);
@@ -102,7 +105,7 @@ export async function postMessage(room: number, body: string, replyTo: number | 
   }
   if (text.length > 500) return { error: "That's over 500 characters. Split it in two." };
   const { data, error } = await adminClient().rpc("post_message", { p_user: viewer.id, p_room: room, p_body: text, p_hold_reason: hold([text, ...(poll ?? [])].join("\n")), p_reply_to: replyTo, p_poll: poll }).single();
-  return error ? explain(error, "post_message") : (data as { id: number; held: boolean; created_at: string });
+  return error ? explain(error, "post_message") : (data as { id: number; held: boolean; created_at: string; minute: number | null });
 }
 
 /** Fixes your own message. The word filter looks at it again. */
@@ -128,6 +131,30 @@ export async function react(message: number, emoji: string, on: boolean): Promis
   if (!whole(message, 1)) return { error: FAILED };
   const { data, error } = await adminClient().rpc("react", { p_user: viewer.id, p_message: message, p_emoji: String(emoji), p_on: on === true });
   return error ? explain(error, "react") : { reactions: data as Record<string, number> };
+}
+
+type ShowingResult = Result & { showing?: Showing | null };
+/** Starts a countdown for everyone in the room. The length comes from TMDB, and it works without one. */
+export async function startShowing(room: number, wait: number): Promise<ShowingResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  if (!whole(room, 1) || !small(wait, 1)) return { error: FAILED };
+  const r = await roomInfo(room).catch(() => null);
+  if (!r?.can_read) return { error: MESSAGES.not_found };
+  const length = await (r.media_type === "movie" ? getTitle("movie", r.tmdb_id).then((t) => t.runtime)
+    : getSeason(r.tmdb_id, r.season_number!).then((list) => list.find((e) => e.number === r.episode_number)?.runtime)).catch(() => null);
+  const { data, error } = await adminClient().rpc("start_showing", { p_user: viewer.id, p_room: room, p_wait: wait, p_minutes: length && length <= 1200 ? length : null });
+  return error ? explain(error, "start_showing") : { showing: { ...(data as Showing), joined: true } };
+}
+export async function joinShowing(showing: number, on: boolean): Promise<ShowingResult> {
+  if (!whole(showing, 1)) return { error: FAILED };
+  const { data, error } = await asViewer("join_showing", { p_showing: showing, p_on: on === true });
+  return error ? { error } : { showing: { ...(data as Showing), joined: on === true } };
+}
+export async function steerShowing(showing: number, action: "pause" | "resume" | "end"): Promise<ShowingResult> {
+  if (!whole(showing, 1)) return { error: FAILED };
+  const { data, error } = await asViewer("steer_showing", { p_showing: showing, p_action: String(action) });
+  return error ? { error } : { showing: data as Showing | null };
 }
 
 export async function votePoll(message: number, choice: number): Promise<Result & { votes?: number[] }> {

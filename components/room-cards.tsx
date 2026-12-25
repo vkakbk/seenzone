@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { nights } from "@/lib/nights";
 import { placeName } from "@/lib/place";
-import { asksNeeded, filmRooms, myRooms, openRooms, roomsBeen, type BeenRoom, type MyRoom, type OpenRoom } from "@/lib/rooms";
+import { asksNeeded, filmRooms, myRooms, openRooms, roomsBeen, type BeenRoom, type MyRoom, type OpenRoom, showingsOn } from "@/lib/rooms";
 import { trending, type Card } from "@/lib/tmdb";
 import { Nights } from "./nights";
 import { Poster } from "./poster";
@@ -27,6 +27,16 @@ export const beenCard = (r: BeenRoom): RoomCard => ({
 export const seenCard = (r: MyRoom): RoomCard => (r.state === "open"
   ? { key: `room:${r.id}`, href: `/room/${r.id}`, name: placeName(r), poster: r.poster_path, state: "Open now", line: r.people_today ? `${r.people_today} ${r.people_today === 1 ? "person" : "people"} talking today` : "You've seen it, so go straight in", open: true }
   : { key: `room:${r.id}`, href: r.season_number === null ? `/movie/${r.tmdb_id}#room` : `/tv/${r.tmdb_id}?season=${r.season_number}`, name: placeName(r), poster: r.poster_path, state: `${r.asks} of ${r.needed} asked`, line: "You've seen it. Ask too, and it opens sooner", open: false });
+
+/** Says so on the cards of rooms that are watching together. */
+export async function withShowings(cards: RoomCard[]): Promise<RoomCard[]> {
+  const on = await showingsOn();
+  if (!on.size) return cards;
+  return cards.map((c) => {
+    const s = c.key.startsWith("room:") ? on.get(Number(c.key.slice(5))) : undefined;
+    return s ? { ...c, line: `${s.clock < 0 ? "About to watch it together" : "Watching it together now"}. ${s.people} ${s.people === 1 ? "person is" : "people are"} in` } : c;
+  });
+}
 
 /** Titles trending around the world today, and how close each one's room is. Leaves out rooms already open. */
 export async function worldwide(open: OpenRoom[]): Promise<RoomCard[]> {
@@ -65,7 +75,7 @@ export async function RoomShelf() {
   const [open, mine, planned, been] = await Promise.all([openRooms(), myRooms(), nights(), roomsBeen()]);
   // Rooms with something new for you come first, then what you've seen, then whatever is busiest.
   const used = new Set<string>(), once = (c: RoomCard) => { const at = c.open ? c.href : `${c.name}`; return !used.has(at) && !!used.add(at); };
-  const cards = [...been.filter((r) => r.unread).slice(0, 4).map(beenCard), ...mine.slice(0, 4).map(seenCard), ...open.map(openCard), ...(await worldwide(open))].filter(once).slice(0, 10);
+  const cards = await withShowings([...been.filter((r) => r.unread).slice(0, 4).map(beenCard), ...mine.slice(0, 4).map(seenCard), ...open.map(openCard), ...(await worldwide(open))].filter(once).slice(0, 10));
   if (!cards.length) return null;
   return (
     <section>

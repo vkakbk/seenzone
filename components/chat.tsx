@@ -7,10 +7,12 @@ import { blockAuthor, chatAccess, deleteMessage, editMessage, modMessage, postMe
 import { splitMentions, typingName } from "@/lib/mentions";
 import type { Message, RoomInfo } from "@/lib/rooms";
 import { coverSpoilers, splitSpoilers } from "@/lib/spoilers";
+import { minuteIn, type Showing } from "@/lib/showing";
 import { bellChanged } from "./bell";
 import { Icon } from "./icon";
 import { Poll, PollForm } from "./poll";
 import { Hidden } from "./review-text";
+import { ShowingBar, StartShowing } from "./showing";
 import { localDay, useHere, When } from "./when";
 
 const PAGE = 50;
@@ -72,6 +74,8 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const [typing, setTyping] = useState<{ from: number; start: string } | null>(null);
   const [chosen, setChosen] = useState(0);
   const [asking, setAsking] = useState(false);
+  const [showing, setShowing] = useState(first.showing);
+  const [planning, setPlanning] = useState(false); // the watch together box is open
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -86,6 +90,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const arrived = useRef(new Map<number, number>()); // when each live message came in
   const marked = useRef(first.last_read ?? 0); // how far they've read, as far as the server knows
   const placed = useRef(false); // whether the room has been scrolled to where they left off
+  const showingAt = useRef(0); // when the news about watching together last changed
   const touched = useRef(new Map<number, number>()); // when each message's votes or reactions last changed
   const draft = useRef(""); // what was half typed when they started fixing another message
   const box = useRef<HTMLTextAreaElement>(null);
@@ -112,6 +117,13 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     setList((old) => old.map((m) => (m.reply_to === id && m.reply_body ? { ...m, reply_body: body.slice(0, 140) } : m)));
   }, [update]);
 
+  /** What the server says about watching together. Whether you're in it isn't in what everyone is sent. */
+  const onShowing = useCallback((s: Showing | null, asked = Infinity) => {
+    if (showingAt.current > asked) return; // a refresh asked for before the latest change
+    if (asked === Infinity) showingAt.current = performance.now();
+    setShowing((old) => s && { ...s, joined: s.joined ?? (old?.id === s.id ? old.joined : s.by === me.username) });
+  }, [me.username]);
+
   /** Notes how far they've read, once the newest message is really on their screen. */
   const markRead = useCallback(() => {
     const id = newest.current;
@@ -126,12 +138,14 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     if (!client) return;
     const asked = performance.now();
     const [{ data: rooms }, { data: page }] = await Promise.all([client.rpc("room_info", { p_room: room }), client.rpc("list_messages", { p_room: room, p_before: null })]);
+    const middle = Date.now() - (performance.now() - asked) / 2;
     const now = (rooms as RoomInfo[] | null)?.[0];
     if (now) {
       if (!now.can_read) return router.refresh();
       hidden.current = new Set(now.blocked);
       setHiddenNames(now.blocked);
       setInfo(now);
+      onShowing(now.showing && { ...now.showing, skew: Date.parse(now.showing.now) - middle }, asked);
     }
     // More than a page went by while we were away: what we had is dropped, so it has to be loadable again.
     if (page?.length === PAGE && (page as Message[]).at(-1)!.id > newest.current) setMore(true);
@@ -143,7 +157,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       });
       return merge(old, fresh, false, (id) => (arrived.current.get(id) ?? 0) >= asked);
     });
-  }, [room, router]);
+  }, [room, router, onShowing]);
 
   useEffect(() => {
     bellChanged(); // they've come in, so this room's news has been read
@@ -165,6 +179,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         .on("broadcast", { event: "edit" }, ({ payload }) => reword(payload.id, payload.body))
         .on("broadcast", { event: "reaction" }, ({ payload }) => update(payload.id, () => ({ reactions: payload.reactions })))
         .on("broadcast", { event: "poll" }, ({ payload }) => update(payload.id, () => ({ votes: payload.votes })))
+        .on("broadcast", { event: "showing" }, ({ payload }) => onShowing(payload.ended ? null : { ...(payload as Showing), skew: Date.parse(payload.now) - Date.now() }))
         .on("broadcast", { event: "people" }, ({ payload }) => setInfo((old) => ({ ...old, people_here: payload.n })))
         .on("broadcast", { event: "room" }, () => void catchUp())
         .subscribe((status) => {
@@ -193,7 +208,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       void db.current?.removeAllChannels();
       db.current = null;
     };
-  }, [add, catchUp, drop, markRead, me.username, reword, room, update]);
+  }, [add, catchUp, drop, markRead, me.username, reword, room, onShowing, update]);
 
   useLayoutEffect(() => {
     document.body.classList.add("in-room");
@@ -262,7 +277,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     lastSent.current = Date.now();
     if (poll) setAsking(false); else setText("");
     atEnd.current = true;
-    add({ id: r.id!, username: me.username, staff: me.staff, body, held: r.held, mine: true, created_at: r.created_at!, reply_to: to?.id, reply_name: to?.username, reply_body: to?.body.slice(0, 140), poll, votes: poll?.map(() => 0) });
+    add({ id: r.id!, username: me.username, staff: me.staff, body, held: r.held, mine: true, created_at: r.created_at!, minute: r.minute, reply_to: to?.id, reply_name: to?.username, reply_body: to?.body.slice(0, 140), poll, votes: poll?.map(() => 0) });
     if (!poll) setAnswering(null);
   };
 
@@ -343,7 +358,12 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
 
   return (
     <div className="chat">
-      <p className="live here">{info.people_here > 1 ? `${info.people_here} people here now` : "Just you here now"}</p>
+      <div className="here">
+        <p className="live">{info.people_here > 1 ? `${info.people_here} people here now` : "Just you here now"}</p>
+        {!showing && !planning && !why && <button type="button" className="button quiet small" onClick={() => setPlanning(true)}><Icon name="play" size={16} />Watch together</button>}
+      </div>
+      {showing ? <ShowingBar key={showing.id} showing={showing} me={me.username} staff={staff} set={onShowing} />
+        : planning && !why && <StartShowing room={room} set={(s) => { onShowing(s); setPlanning(false); }} cancel={() => setPlanning(false)} />}
       <div className="log-frame">
         <div ref={log} className="log" role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => {
           const el = e.currentTarget;
@@ -369,7 +389,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
                       {m.reply_to && (m.reply_name && m.reply_body && !hiddenNames.includes(m.reply_name)
                         ? <button type="button" className="quote" onClick={() => show(m.reply_to!)}><b><span className="sr">In reply to </span>{m.reply_name}<span className="sr">: </span></b><span>{coverSpoilers(m.reply_body)}</span></button>
                         : <span className="quote">A message that isn&apos;t here any more</span>)}
-                      <p>{words(m.body)}<span className="at"> <When at={m.created_at} only="time" />{m.edited && ", edited"}</span></p>
+                      <p>{words(m.body)}<span className="at"> <When at={m.created_at} only="time" />{m.minute != null && `, ${minuteIn(m.minute)}`}{m.edited && ", edited"}</span></p>
                       {m.poll && <Poll m={m} seen={info.seen} stopped={!!why} vote={(choice) => void vote(m, choice)} />}
                     </div>
                     {!m.held && <button type="button" className="dots" aria-label={mine ? "Options for your message" : `Options for ${m.username}'s message`} aria-expanded={menu === m.id} onClick={() => { setReporting(false); setCanFix(fixable(m, me.username)); setMenu(menu === m.id ? null : m.id); }}>⋯</button>}

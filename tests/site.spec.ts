@@ -1289,6 +1289,57 @@ test("a room night: plan it, others join, and the room opens for it", async ({ p
   await expect(page.locator(".night:visible")).toContainText("On now");
 });
 
+test("watching together: count down, press play, chat with the minute on it, pause and end", async ({ page, browser }) => {
+  const admin = database(), film = 500_000_000 + Math.floor(Math.random() * 400_000_000);
+  const { name } = await join(page, `/join?next=/movie/${film}`);
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(page.getByRole("button", { name: "✓ Seen" })).toBeVisible();
+  await admin.from("profiles").update({ role: "superadmin" }).eq("username", name);
+  await page.goto(`/movie/${film}`);
+  await page.getByRole("button", { name: "Open it now" }).click();
+  await page.getByRole("button", { name: "Watch together" }).click();
+  await expect(page.getByText("Nothing plays here")).toBeVisible();
+  await passesRules(page);
+  const other = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+  await join(other, `/join?next=${new URL(page.url()).pathname}`);
+  await other.getByRole("button", { name: "Spoil it, let me in" }).click();
+  await expect(other.getByLabel("Your message", { exact: true })).toBeVisible();
+  await admin.from("profiles").update({ role: "member" }).eq("username", name); // from here on, just somebody who started one
+  await page.getByRole("button", { name: "5 min", exact: true }).click();
+  const [mine, theirs] = [page, other].map((p) => p.locator(".showing:visible"));
+  await expect(mine).toContainText(/[45]:\d\d until everyone presses play/);
+  await expect(theirs).toContainText(`1 person is in, started by ${name}`);
+  await expect(theirs.getByRole("button")).toHaveCount(1); // only whoever started it runs the clock
+  await theirs.getByRole("button", { name: "I'm in" }).click();
+  await expect(mine).toContainText("2 people are in, started by you");
+  await passesRules(other);
+  const room = Number(page.url().split("/").pop());
+  const move = async (by: string) => { sql(`update public.showings set starts_at = now() - interval '${by}' where room_id = ${room};`); for (const p of [page, other]) await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); };
+  await move("-2 seconds");
+  await expect(theirs).toContainText("Press play now");
+  await passesRules(other);
+  await move("65 minutes");
+  await expect(theirs).toContainText("1:05:0");
+  await expect(theirs).toContainText("in, of 1h 40m");
+  await other.getByLabel("Your message", { exact: true }).fill("did you see that");
+  await other.keyboard.press("Enter");
+  await expect(page.locator(".msg:visible", { hasText: "did you see that" })).toContainText("1h 5m in");
+  await expect(other.locator(".msg:visible", { hasText: "did you see that" })).toContainText("1h 5m in");
+  await mine.getByRole("button", { name: "Pause" }).click();
+  await expect(theirs).toContainText("Paused for everyone");
+  await mine.getByRole("button", { name: "Carry on" }).click();
+  await expect(theirs).not.toContainText("Paused");
+  await page.goto("/rooms");
+  await expect(page.locator(".room-card:visible", { hasText: `Night Bus ${film}` }).first()).toContainText("Watching it together now. 2 people are in");
+  await page.goBack();
+  await move("100 minutes");
+  await expect(theirs).toContainText("That's the end. What did everyone think?");
+  await mine.getByRole("button", { name: "Close" }).click();
+  await expect(theirs).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Watch together" })).toBeVisible();
+  expect(await other.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollHeight <= innerHeight])).toEqual([true, true]);
+});
+
 test("a room opens where you left off", async ({ page }) => {
   const admin = database(), film = 500_000_000 + Math.floor(Math.random() * 400_000_000), username = unique();
   const { data } = await admin.auth.admin.createUser({ email: `${username}@example.com`, email_confirm: true, user_metadata: { username, adult_confirmed: true } });

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Nights } from "@/components/nights";
-import { beenCard, openCard, RoomCards, seenCard, worldwide } from "@/components/room-cards";
+import { beenCard, openCard, RoomCards, seenCard, withShowings, worldwide } from "@/components/room-cards";
 import { Unblock } from "@/components/unblock";
 import { browseOnly } from "@/lib/env";
 import { nights } from "@/lib/nights";
@@ -51,11 +51,11 @@ export default async function RoomsPage() {
     <div className="wrap stack">
       <h1>Rooms</h1>
       {planned.length > 0 && <section><h2>Room nights</h2><p>A time to talk about something together. The room opens for it if enough people are coming.</p><Nights list={planned} named /></section>}
-      {been.length > 0 && <section><h2>Your rooms</h2><RoomCards cards={been.map(beenCard)} /></section>}
-      {mine.length > 0 && <section><h2>For what you&apos;ve seen</h2><RoomCards cards={mine.map(seenCard)} /></section>}
+      {been.length > 0 && <section><h2>Your rooms</h2><RoomCards cards={await withShowings(been.map(beenCard))} /></section>}
+      {mine.length > 0 && <section><h2>For what you&apos;ve seen</h2><RoomCards cards={await withShowings(mine.map(seenCard))} /></section>}
       <section>
         <h2>Trending now</h2>
-        {open.length ? <RoomCards cards={open.map(openCard)} />
+        {open.length ? <RoomCards cards={await withShowings(open.map(openCard))} />
           : <p>No rooms are open right now. Mark something as seen, then ask for its room on its page.</p>}
       </section>
       {asks.length > 0 && <section><h2>You asked for</h2><ul className="plain-list">{asks.map((a) => <Asked key={a.id} a={a} />)}</ul></section>}
