@@ -16,12 +16,14 @@ const OOPS = "That didn't work. Check your connection and try again.";
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 /** Puts a fresh page from the server over what we have, so gaps fill in and removed messages go. */
-function merge(old: Message[], fresh: Message[], older = false): Message[] {
+function merge(old: Message[], fresh: Message[], older = false, justIn: (id: number) => boolean = () => false): Message[] {
   if (older) return [...fresh, ...old.filter((m) => !fresh.some((f) => f.id === m.id))];
   const first = fresh.length === PAGE ? fresh[0].id : 0;
   const last = fresh.at(-1)?.id ?? 0;
   if (old.length && first > old[old.length - 1].id) return fresh; // away so long that there's a gap
-  return [...old.filter((m) => m.id < first), ...fresh, ...old.filter((m) => m.id > last)];
+  // Messages sent at the same instant can be saved out of order, so one that came in while we were asking may be missing from the answer.
+  const kept = old.filter((m) => m.id < first || m.id > last || (justIn(m.id) && !fresh.some((f) => f.id === m.id)));
+  return [...kept, ...fresh].sort((a, b) => a.id - b.id);
 }
 
 /** One signed-in connection. Its pass is renewed shortly before it runs out. */
@@ -66,10 +68,12 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const lastSent = useRef(0);
   const newest = useRef(0);
   const gone = useRef(new Set<number>());
+  const arrived = useRef(new Map<number, number>()); // when each live message came in
   const box = useRef<HTMLTextAreaElement>(null);
 
   const add = useCallback((m: Message) => {
     if (hidden.current.has(m.username) || gone.current.has(m.id)) return;
+    arrived.current.set(m.id, performance.now());
     setList((old) => (old.some((o) => o.id === m.id && !o.held) ? old : [...old.filter((o) => o.id !== m.id), m].sort((a, b) => a.id - b.id)));
     if (!atEnd.current && m.username !== me.username) setUnread((n) => n + 1);
   }, [me.username]);
@@ -77,6 +81,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const catchUp = useCallback(async () => {
     const client = db.current;
     if (!client) return;
+    const asked = performance.now();
     const [{ data: rooms }, { data: page }] = await Promise.all([client.rpc("room_info", { p_room: room }), client.rpc("list_messages", { p_room: room, p_before: null })]);
     const now = (rooms as RoomInfo[] | null)?.[0];
     if (now) {
@@ -87,7 +92,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     }
     // More than a page went by while we were away: what we had is dropped, so it has to be loadable again.
     if (page?.length === PAGE && (page as Message[]).at(-1)!.id > newest.current) setMore(true);
-    if (page) setList((old) => merge(old, (page as Message[]).toReversed().filter((m) => !gone.current.has(m.id))));
+    if (page) setList((old) => merge(old, (page as Message[]).toReversed().filter((m) => !gone.current.has(m.id)), false, (id) => (arrived.current.get(id) ?? 0) >= asked));
   }, [room, router]);
 
   useEffect(() => {

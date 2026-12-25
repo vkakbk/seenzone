@@ -2,15 +2,17 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { setSeen } from "@/app/actions";
+import { localToday } from "@/lib/dates";
 import type { RoomState } from "@/lib/rooms";
 import { RoomDoor } from "./room-door";
 import { Spoiler } from "./spoiler";
 
 type Episode = { number: number; name: string; overview: string; airDate: string | null; runtime: number | null; out: boolean };
 
-export function Episodes({ id, season, episodes, initial, signedIn, canTrack, rooms, superadmin }: {
+export function Episodes({ id, season, episodes, initial, signedIn, canTrack, rooms, superadmin, again, children }: {
   id: number; season: number; episodes: Episode[]; initial: number[]; signedIn: boolean; canTrack: boolean;
   rooms: { needed: number; rooms: RoomState[] } | null; superadmin: boolean;
+  again: number; children?: React.ReactNode;
 }) {
   const [seen, setLocal] = useState(() => new Set(initial));
   const [error, setError] = useState("");
@@ -18,9 +20,11 @@ export function Episodes({ id, season, episodes, initial, signedIn, canTrack, ro
   const out = episodes.filter((e) => e.out).map((e) => e.number);
   const all = out.length > 0 && out.every((n) => seen.has(n));
 
-  const save = (numbers: number[], value: boolean) => start(async () => {
+  const save = (numbers: number[], value: boolean) => {
+    if (!value && again && !confirm("This also removes the other times you watched it. Go ahead?")) return;
+    start(async () => {
     setError("");
-    const result = await setSeen({ type: "tv", id, season, episodes: numbers, seen: value })
+    const result = await setSeen({ type: "tv", id, season, episodes: numbers, seen: value, day: localToday() })
       .catch(() => ({ error: "That didn't save. Check your connection and try again." }));
     if (result.error) return setError(result.error);
     setLocal((old) => {
@@ -28,7 +32,8 @@ export function Episodes({ id, season, episodes, initial, signedIn, canTrack, ro
       numbers.forEach((n) => (value ? next.add(n) : next.delete(n)));
       return next;
     });
-  });
+    });
+  };
 
   return (
     <div>
@@ -45,6 +50,7 @@ export function Episodes({ id, season, episodes, initial, signedIn, canTrack, ro
           )}
       </div>}
       <p role="alert" className="error">{error}</p>
+      {children}
       <ol className="episodes">
         {episodes.map((e) => {
           const done = seen.has(e.number);

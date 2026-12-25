@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { refresh } from "next/cache";
 import type { Row } from "@/lib/import-file";
 import { isOut, type MediaType } from "@/lib/filters";
+import { isDay } from "@/lib/dates";
 import { env } from "@/lib/env";
 import { fewAtATime } from "@/lib/schedule";
 import { adminClient, getViewer } from "@/lib/supabase";
@@ -11,7 +12,7 @@ import { findFilm, findImdb, getTitle, TmdbError } from "@/lib/tmdb";
 type Title = { type: MediaType; id: number; name: string; poster: string | null; year: number | null; season: number | null; episode: number | null; out: boolean };
 /** What a row turned out to be. The seal shows it came from us, so the save step needn't ask TMDB all over again. */
 export type Match = { key: string; title: Title; sure: boolean; seal: string } | { key: string; title: null; down?: boolean };
-export type Pick = { title: Title; seal: string; want: boolean; rating: number | null; date: string | null };
+export type Pick = { title: Title; seal: string; want: boolean; rating: number | null; date: string | null; again?: string[] };
 export type Added = { seen: number; rated: number; wanted: number };
 
 const SIGN_IN = "Your sign-in has expired. Sign in again to carry on.";
@@ -65,7 +66,8 @@ export async function saveTitles(picks: Pick[], last: boolean): Promise<{ error?
   const items = picks.filter((p) => p?.title && genuine(viewer.id, p.title, p.seal)).filter((p) => p.want || (p.title.out && (p.title.type === "movie" || p.title.episode !== null))).map((p) => ({
     type: p.title.type, id: p.title.id, name: p.title.name, poster: p.title.poster, year: p.title.year, want: p.want === true,
     season: p.want ? null : p.title.season, episode: p.want ? null : p.title.episode,
-    rating: Number.isInteger(p.rating) ? p.rating : null, seen_on: typeof p.date === "string" && /^\d{4}-\d\d-\d\d$/.test(p.date) && !Number.isNaN(Date.parse(p.date)) ? p.date : null,
+    rating: Number.isInteger(p.rating) ? p.rating : null, seen_on: isDay(p.date) ? p.date : null,
+    again: Array.isArray(p.again) ? p.again.slice(0, 100).filter(isDay) : null,
   }));
   const { data, error } = await adminClient().rpc("import_titles", { p_user: viewer.id, p_items: items }).single();
   if (error) {

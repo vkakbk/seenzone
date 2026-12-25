@@ -27,7 +27,7 @@ export default async function YearPage({ searchParams }: PageProps<"/year">) {
   const sum = addUp(rows);
   const marks = new Map<string, number>();
   for (const r of rows) marks.set(`${r.type}:${r.id}`, (marks.get(`${r.type}:${r.id}`) ?? 0) + r.times);
-  const facts = [["Films", sum.films.toLocaleString("en")], ["Episodes", sum.episodes.toLocaleString("en")], ["Shows", sum.shows.toLocaleString("en")], ["Average rating", sum.average?.toFixed(1)], ["Reviews", reviews ? reviews.toLocaleString("en") : undefined]] as const;
+  const facts = [["Films", sum.films.toLocaleString("en")], ["Episodes", sum.episodes.toLocaleString("en")], ["Shows", sum.shows.toLocaleString("en")], ["Films watched again", sum.again ? sum.again.toLocaleString("en") : undefined], ["Average rating", sum.average?.toFixed(1)], ["Reviews", reviews ? reviews.toLocaleString("en") : undefined]] as const;
   return (
     <div className="wrap">
       <h1>{year === now ? `${year} so far` : `Your ${year}`}</h1>
@@ -52,7 +52,7 @@ export default async function YearPage({ searchParams }: PageProps<"/year">) {
           </dl></section>
         )}
         {left === 0 && <section><YearPicture name={viewer.username} year={year} sum={sum} /></section>}
-        <p className="hint">Goes by the day you marked something, or the day in the file you brought in. Hours use each film&apos;s length and an ordinary episode&apos;s length from TMDB. Only you can see this page.</p>
+        <p className="hint">Goes by the day you watched something. You can change that on its page. Hours use each film&apos;s length and an ordinary episode&apos;s length from TMDB. Only you can see this page.</p>
       </div>
     </div>
   );

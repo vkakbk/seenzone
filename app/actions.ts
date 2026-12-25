@@ -3,11 +3,12 @@ import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isOut, safeNext, type MediaType } from "@/lib/filters";
+import { isDay } from "@/lib/dates";
 import { browseOnly } from "@/lib/env";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { getSeason, getTitle } from "@/lib/tmdb";
 
-export type SeenChange = { type: MediaType; id: number; seen: boolean; season?: number; episodes?: number[] };
+export type SeenChange = { type: MediaType; id: number; seen: boolean; season?: number; episodes?: number[]; day?: string };
 
 const wholeNumber = (v: unknown, min: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= min && v < 2 ** 31;
 
@@ -33,6 +34,7 @@ export async function setSeen(change: SeenChange): Promise<{ error?: string }> {
       const { error } = await adminClient().rpc("mark_seen", {
         p_user: viewer.id, p_type: type, p_tmdb_id: id, p_name: title.name, p_poster: title.poster,
         p_year: title.year, p_season: tv ? season : null, p_episodes: tv ? episodes : null,
+        p_day: isDay(change.day) ? change.day : null, // theirs, so something watched late at night lands on the right day
       });
       if (error?.code === "42501") return { error: "Your account is suspended, so you can't mark titles." };
       if (error) throw error;

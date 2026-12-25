@@ -23,6 +23,8 @@ test("letterboxd: files are joined, the day watched wins, seen beats want", () =
   ])!;
   assert.equal(out.from, "Letterboxd");
   assert.deepEqual(out.rows.map((r) => [r.name, r.want, r.rating, r.date]), [["Up", false, 9, "2024-05-01"], ["Heat", false, 1, "2024-05-05"], ["Dune", true, null, null]]);
+  const twice = readExport([{ name: "diary.csv", text: `${L},Rating,Rewatch,Tags,Watched Date\n2024-05-05,Up,2009,y,4.5,Yes,,2024-05-01\n2024-05-05,Up,2009,y,,Yes,,2020-01-02\n2024-05-05,Up,2009,y,,Yes,,2024-05-01` }, { name: "watched.csv", text: `${L}\n2019-05-05,Up,2009,x` }])!;
+  assert.deepEqual(twice.rows.map((r) => [r.rating, r.date, r.again]), [[9, "2020-01-02", ["2024-05-01"]]]);
 });
 
 test("imdb: ratings, watchlist, whole shows set aside, games left out", () => {

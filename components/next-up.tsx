@@ -1,4 +1,5 @@
 "use client";
+import { localToday } from "@/lib/dates";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { setSeen } from "@/app/actions";
@@ -20,7 +21,7 @@ export function NextCard({ next: n, canStop }: { next: NextUp; canStop?: boolean
         <span><b>{n.show}</b><span className="live-ish">Season {n.season}, episode {n.episode}</span><span className="line-text">{n.name}</span></span>
       </Link>
       <div className="next-do">
-        <button type="button" className="button small" disabled={busy} aria-label={`Seen it: ${n.show}, ${spot}`} onClick={() => run(() => setSeen({ type: "tv", id: n.id, season: n.season, episodes: [n.episode], seen: true }))}><Icon name="check" size={18} />Seen it</button>
+        <button type="button" className="button small" disabled={busy} aria-label={`Seen it: ${n.show}, ${spot}`} onClick={() => run(() => setSeen({ type: "tv", id: n.id, season: n.season, episodes: [n.episode], seen: true, day: localToday() }))}><Icon name="check" size={18} />Seen it</button>
         {canStop && <button type="button" className="plain" disabled={busy} aria-label={`Stop watching ${n.show}`} onClick={() => run(() => stopShow(n.id, true))}>Stop watching</button>}
       </div>
       {error && <p role="alert" className="error">{error}</p>}

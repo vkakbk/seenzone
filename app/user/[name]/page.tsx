@@ -64,7 +64,7 @@ export default async function UserPage({ params, searchParams }: PageProps<"/use
         <section>
           <h2 className="sr">In numbers</h2>
           <dl className="figures">
-            {([["Films seen", s.films], ["Marked this year", s.films_this_year], ["Shows", s.shows], ["Episodes", s.episodes], ["Average rating", s.average?.toFixed(1)]] as const).filter(([, n]) => n !== undefined).map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}
+            {([["Films seen", s.films], ["Seen this year", s.films_this_year], ["Shows", s.shows], ["Episodes", s.episodes], ["Average rating", s.average?.toFixed(1)]] as const).filter(([, n]) => n !== undefined).map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}
           </dl>
           {p.mine && !p.shows_seen && <p className="hint">Only you can see these numbers and your seen list. You can change that in Edit profile.</p>}
         </section>

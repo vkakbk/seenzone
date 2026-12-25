@@ -2,7 +2,7 @@
 
 export type Row = {
   key: string; name: string; year: number | null; imdb: string | null;
-  want: boolean; rating: number | null; date: string | null; // rating is out of 10
+  want: boolean; rating: number | null; date: string | null; again?: string[]; // rating is out of 10, again is the other days it was watched
 };
 export type Parsed = { from: "Letterboxd" | "IMDb"; rows: Row[]; shows: string[] };
 
@@ -37,8 +37,12 @@ const SKIP = /(^|\/)(deleted|orphaned|likes|lists)\//i;
 export function readExport(files: { name: string; text: string }[]): Parsed | null {
   const rows = new Map<string, Row>(), shows = new Set<string>();
   let from: Parsed["from"] | null = null;
-  const add = (r: Row) => {
+  const add = (r: Row, diary = false) => {
     const old = rows.get(r.key);
+    if (old && !old.want && diary && old.date && r.date && old.date !== r.date) {
+      const days = [...new Set([old.date, ...(old.again ?? []), r.date])].sort();
+      Object.assign(old, { date: days[0], again: days.slice(1, 101) });
+    }
     // Seen beats want. The date you watched it beats the date you logged it, which is why diary.csv is read first.
     rows.set(r.key, !old ? r : { ...old, want: old.want && r.want, rating: old.rating ?? r.rating, date: old.want ? r.date : old.date ?? r.date });
   };
@@ -52,7 +56,7 @@ export function readExport(files: { name: string; text: string }[]): Parsed | nu
       for (const t of table) {
         if (!t.Name) continue;
         const year = yearOf(t.Year);
-        add({ key: `${t.Name.toLowerCase()}|${year}`, name: t.Name, year, imdb: null, want, rating: want ? null : stars(t.Rating, 2), date: want ? null : dateOf(t["Watched Date"]) ?? dateOf(t.Date) });
+        add({ key: `${t.Name.toLowerCase()}|${year}`, name: t.Name, year, imdb: null, want, rating: want ? null : stars(t.Rating, 2), date: want ? null : dateOf(t["Watched Date"]) ?? dateOf(t.Date) }, !want && !!dateOf(t["Watched Date"]));
       }
     } else if ("Const" in table[0]) {
       from ??= "IMDb";

@@ -129,7 +129,7 @@ Still to do before a public launch:
 - **Pictures** are either a letter on one of 8 colours, or the poster of one of your favourites. No uploads: every uploaded photo would need checking.
 - **Always public:** username, colour or picture, joining date, favourites, visible reviews with their rating. **Only if you switch it on:** the seen list, the numbers and all ratings. Off by default.
 - **Six favourites**, chosen from things you've seen. Unmarking a title drops it from favourites.
-- **"Marked this year"** goes by when a film was marked, because we don't ask when it was watched.
+- **"Seen this year"** goes by the day a film was watched.
 - **Want to watch** is private to you. Marking a title as seen takes it off. Things that aren't out yet can go on it. Limit 2,000.
 - Profile pages ask search engines not to list them.
 
@@ -160,10 +160,19 @@ Still to do before a public launch:
 - **Letterboxd and IMDb.** Letterboxd's whole .zip, or IMDb's .csv files. The browser reads the file; only titles, years, ratings and dates reach the server, 25 at a time.
 - **Nothing is saved until you've checked it.** Same name and a year at most one apart counts as sure. Anything else is listed on its own, unticked.
 - **What you already have always wins:** no rating, date or entry is overwritten, so bringing the same file in twice changes nothing.
-- **Dates:** the day you watched it if the file has it, otherwise the day you logged or rated it.
+- **Dates:** the day you watched it if the file has it, otherwise the day you logged or rated it. With neither, it has no date.
 - **Shows:** IMDb's rating for a whole show doesn't say which episodes were watched, so those are listed for you to mark yourself. Single rated episodes are marked as seen.
 - **Reviews aren't brought in.** They'd skip the rule that a review is written here, and flood the word filter.
 - **Limits:** 5,000 titles a file, 600 batches an hour.
+
+## Watch dates and the diary
+
+- **The day** is today when you mark something, by your own clock. You can change it, or say you don't remember, which leaves it out of the diary and the year in review.
+- **Watching again** adds another day. It doesn't change your rating, your review or how many films you've seen, but it does add to your hours.
+- **Shows** have one control for a whole season, because setting every episode by hand would take ages. Marking episodes as you go still gives each its own day.
+- **Unmarking** also removes the other days, after asking.
+- **Letterboxd's diary** brings every day you logged a film.
+- **Private.** Nobody else sees your dates.
 
 ## Suggestions
 

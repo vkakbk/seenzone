@@ -14,7 +14,7 @@ export default function Privacy() {
       <h2 className="small">What we keep</h2>
       <dl className="rules">
         <div><dt>Your account</dt><dd>Your email address, your username, when you joined, when you confirmed you&apos;re 18 or older, and the invite you used, if any. There&apos;s no password.</dd></div>
-        <div><dt>What you&apos;ve seen</dt><dd>The films and episodes you mark, when you marked them, any star ratings you give, your favourites, what you want to watch, shows you&apos;ve stopped, and suggestions you&apos;ve turned down. If you bring in a file from another site, your browser reads it. We get only the titles, years, ratings and dates, and look the titles up on TMDB without your name.</dd></div>
+        <div><dt>What you&apos;ve seen</dt><dd>The films and episodes you mark, when you marked them, the days you watched them, any star ratings you give, your favourites, what you want to watch, shows you&apos;ve stopped, and suggestions you&apos;ve turned down. If you bring in a file from another site, your browser reads it. We get only the titles, years, ratings and dates, and look the titles up on TMDB without your name.</dd></div>
         <div><dt>What you write and do</dt><dd>Your reviews, votes, chat messages, replies and reactions, your lists, the people you follow, the rooms you ask for or enter, the people you block, and the reports and appeals you send.</dd></div>
         <div><dt>Notifications</dt><dd>When someone replies to you, follows you, or a moderator decides on something you made, we note it and whether you&apos;ve looked at it.</dd></div>
         <div><dt>Moderation</dt><dd>Any strikes, mutes and bans, with the reason and a copy of what was posted.</dd></div>

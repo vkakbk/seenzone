@@ -2,14 +2,14 @@
 import type { MediaType } from "./filters";
 
 export type YearRow = {
-  type: MediaType; id: number; name: string; poster: string | null; year: number | null; month: number; times: number; first: string;
+  type: MediaType; id: number; name: string; poster: string | null; year: number | null; month: number; times: number; again?: number; first: string;
   minutes: number | null; kinds: string[]; makers: string[]; known: boolean; rating: number | null;
 };
 export type Tally = { name: string; count: number };
 export type Best = Titled & { rating: number | null };
 export type Titled = { type: MediaType; id: number; name: string; poster: string | null; year: number | null };
 export type Year = {
-  films: number; shows: number; episodes: number; minutes: number; months: { films: number; episodes: number }[];
+  films: number; shows: number; again: number; episodes: number; minutes: number; months: { films: number; episodes: number }[];
   kinds: Tally[]; makers: Tally[]; best: Best[]; average: number | null; longest: (Titled & { minutes: number }) | null; first: Titled | null; last: Titled | null;
 };
 
@@ -32,7 +32,7 @@ export function addUp(rows: YearRow[]): Year {
   const all = [...titles.values()], films = all.filter((t) => t.type === "movie").sort((a, b) => a.first.localeCompare(b.first));
   const rated = all.filter((t) => t.rating !== null);
   return {
-    films: films.length, shows: all.length - films.length, episodes: months.reduce((n, m) => n + m.episodes, 0), minutes, months,
+    films: films.length, shows: all.length - films.length, again: rows.reduce((n, r) => n + (r.type === "movie" ? r.again ?? 0 : 0), 0), episodes: months.reduce((n, m) => n + m.episodes, 0), minutes, months,
     kinds: top(kinds, 5),
     // Seeing one film by someone doesn't make them a favourite.
     makers: top(makers, 3, 2),

@@ -31,6 +31,8 @@ insert into public.seen (user_id, title_id, media_type, season_number, episode_n
   select p.id, t.id, t.media_type, case t.media_type when 'tv' then 1 + k % 3 end, case t.media_type when 'tv' then 1 + k % 10 end, now() - random() * interval '400 days'
   from (select n, k, 1 + floor(4000 * random() ^ 2)::int as pick from generate_series(1, 5000) n, generate_series(1, 120) k union all select 1, k, 1 + k % 4000 from generate_series(1, 3500) k) x
   join p on p.n = x.n join t on t.tmdb_id = x.pick on conflict do nothing;
+update public.seen set watched_on = seen_at::date;
+insert into public.rewatches (seen_id, watched_on) select id, (seen_at + interval '40 days')::date from public.seen where id % 20 = 0;
 insert into public.ratings (user_id, title_id, media_type, season_number, value) select distinct on (user_id, title_id, season_number) user_id, title_id, media_type, season_number, 1 + floor(random() * 10)::int from public.seen where random() < .5 or user_id = (select id from p where n = 1);
 insert into public.reviews (user_id, title_id, media_type, season_number, body, created_at)
   select user_id, title_id, media_type, season_number, repeat('A thoughtful line about the film. ', 1 + floor(random() * 8)::int), seen_at from (select distinct on (user_id, title_id, season_number) * from public.seen) s
@@ -65,7 +67,7 @@ insert into public.audit_log (actor_id, action, target_table, target_id, before,
     "every page: bell": "bell_count()", "every page: notices": "my_notices()", "title: score": "title_score('movie', 1, null)", "title: reviews": "list_reviews('movie', 1, null, 'top', 10, 0)", "title: newest": "list_reviews('movie', 1, null, 'new', 10, 0)",
     "title: late page": "list_reviews('movie', 1, null, 'top', 10, 3000)", "title: rooms": "room_states('movie', 1, null)", "title: my lists": "lists_for('movie', 1)", "my list": "my_seen(49, 0)", "my list, page 40": "my_seen(49, 1920)", "want list": "my_wants()",
     "profile": "public_profile('person_3')", "profile: reviews": "profile_reviews('person_1', 10, 0)", "profile: seen": "profile_seen('person_3', 49, 0)", "profile: lists": "lists_of('person_1')", "following, page 5": "my_feed(21, 80)", "followers": "my_people(true)",
-    "notifications": "my_bell()", "room": `room_info(${room})`, "room: messages": `list_messages(${room}, null)`, "your year": "my_year(extract(year from now())::int)", "your data": "my_data()",
+    "notifications": "my_bell()", "room": `room_info(${room})`, "room: messages": `list_messages(${room}, null)`, "your year": "my_year(extract(year from now())::int)", "your diary": "my_diary(current_date - 40)", "title: my dates": "my_dates('movie', 1, null)", "your data": "my_data()",
     "staff: overview": "mod_overview()", "staff: reviews": "mod_queue(false)", "staff: messages": "mod_messages()", "staff: lists": "mod_lists()", "staff: log": "mod_log(null)", "staff: people": "find_people('person_4')", "staff: one person": "person_card('person_1')",
   };
   const ask = (name) => {

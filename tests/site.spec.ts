@@ -908,3 +908,45 @@ test("your year: hours, months and a picture to save", async ({ page }) => {
   await passesRules(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test("diary: change the day, watch it again, and see both on the calendar", async ({ page }) => {
+  await join(page, "/join?next=/movie/1");
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(page.getByText(/^Watched \d+ \w+ \d{4}$/)).toBeVisible();
+  const year = new Date().getUTCFullYear() - 1;
+  await page.getByRole("button", { name: "Change date" }).click();
+  await expect(page.getByLabel("When did you watch it?")).toBeFocused();
+  await page.getByLabel("When did you watch it?").fill(`${year}-03-05`);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(`Watched 5 Mar ${year}`)).toBeVisible();
+  await page.getByRole("button", { name: "Watched it again" }).click();
+  await page.getByLabel("When did you watch it again?").fill(`${year}-03-20`);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(`Again 20 Mar ${year}`)).toBeVisible();
+  await passesRules(page);
+
+  await page.goto("/tv/50");
+  await page.getByRole("button", { name: "Mark everything out so far" }).click();
+  await page.getByRole("button", { name: "Change dates" }).click();
+  await page.getByLabel(/^One date for all 2 episodes/).fill(`${year}-03-05`);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(`Watched 5 Mar ${year}`)).toBeVisible();
+
+  await page.goto("/seen");
+  await page.getByRole("link", { name: "Diary" }).click();
+  await expect(page.getByText("Nothing this month.")).toBeVisible();
+  await page.goto(`/seen?show=diary&m=${year}-03`);
+  await expect(page.locator("a.square")).toHaveCount(2);
+  await expect(page.getByText("Season 1, episodes 1–2")).toBeVisible();
+  await expect(page.getByText("Watched again")).toHaveCount(1);
+  await passesRules(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await passesRules(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.getByRole("link", { name: "The Last Local Train", exact: true }).first().click();
+  await page.getByRole("button", { name: `Remove 20 Mar ${year}` }).click();
+  await expect(page.getByText("Again 20 Mar")).toHaveCount(0);
+  await page.getByRole("button", { name: "Change date" }).click();
+  await page.getByRole("button", { name: "I don't remember" }).click();
+  await expect(page.getByText("You don't remember when you watched this")).toBeVisible();
+});

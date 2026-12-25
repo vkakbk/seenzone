@@ -14,12 +14,14 @@ import { CastAndCrew } from "@/components/people";
 import { Poster } from "@/components/poster";
 import { Reviews } from "@/components/reviews";
 import { RoomDoor } from "@/components/room-door";
+import { WatchDates } from "@/components/watch-dates";
 import { SeenButton } from "@/components/seen-button";
 import { Stars } from "@/components/stars";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { Trailer } from "@/components/trailer";
 import { FavouriteButton, WantButton } from "@/components/want-button";
 import { WhereToWatch } from "@/components/where-to-watch";
+import { myDates } from "@/lib/diary";
 import { myCountry } from "@/lib/country";
 import { isOut, type MediaType, type Params } from "@/lib/filters";
 import { featured, isAdmin } from "@/lib/people";
@@ -61,7 +63,7 @@ async function Season({ id, seasons, query }: { id: number; seasons: { number: n
   }
   await io();
   const now = new Date();
-  const [viewer, seen, rooms] = await Promise.all([getViewer(), seenEpisodes(id, season.number), browseOnly() ? null : roomStates("tv", id, season.number)]);
+  const [viewer, seen, rooms, dates] = await Promise.all([getViewer(), seenEpisodes(id, season.number), browseOnly() ? null : roomStates("tv", id, season.number), browseOnly() ? null : myDates("tv", id, season.number)]);
   return (
     <>
     <section>
@@ -72,7 +74,7 @@ async function Season({ id, seasons, query }: { id: number; seasons: { number: n
         ))}
       </nav>
       <Episodes key={`${viewer?.id}-${season.number}`} id={id} season={season.number} signedIn={!!viewer} canTrack={!browseOnly()} initial={seen} rooms={rooms} superadmin={viewer?.role === "superadmin"}
-        episodes={episodes.map((e) => ({ ...e, out: isOut(e.airDate, now) }))} />
+        episodes={episodes.map((e) => ({ ...e, out: isOut(e.airDate, now) }))} again={dates?.again.length ?? 0}>{dates && <WatchDates type="tv" id={id} season={season.number} dates={dates} />}</Episodes>
     </section>
     {!browseOnly() && <Reviews type="tv" id={id} season={season.number} name={season.name} seen={seen.length > 0} query={query} />}
     </>
@@ -87,9 +89,9 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
 
   const { title: t, options } = data;
   const film = t.type === "movie";
-  const [viewer, seen, rooms, query, country, ours, wants, favourite, lists] = await Promise.all([
+  const [viewer, seen, rooms, query, country, ours, wants, favourite, lists, dates] = await Promise.all([
     getViewer(), seenAmong([t, ...t.similar]), film && !browseOnly() ? roomStates("movie", t.id, null) : null, searchParams as Promise<Params>, myCountry(), browseOnly() ? null : titleScore(t.type, t.id, null),
-    browseOnly() ? null : myWants(), browseOnly() ? false : isFavourite(t.type, t.id), browseOnly() ? [] : listsFor(t.type, t.id),
+    browseOnly() ? null : myWants(), browseOnly() ? false : isFavourite(t.type, t.id), browseOnly() ? [] : listsFor(t.type, t.id), film && !browseOnly() ? myDates("movie", t.id, null) : null,
   ]);
   await io();
   const onHome = isAdmin(viewer?.role) ? (await featured()).some((f) => f.media_type === t.type && f.tmdb_id === t.id) : null;
@@ -111,13 +113,14 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
               <Score value={t.rating} by="on TMDB" />
             </p>
             <div className="actions">
-              {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={seenIt} signedIn={!!viewer} out={isOut(t.released, new Date())} />}
+              {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={seenIt} signedIn={!!viewer} out={isOut(t.released, new Date())} again={dates?.again.length} />}
               {!browseOnly() && (seenIt ? <FavouriteButton type={t.type} id={t.id} name={t.name} on={favourite} /> : <WantButton type={t.type} id={t.id} name={t.name} on={!!wants?.has(`${t.type}:${t.id}`)} signedIn={!!viewer} />)}
               {viewer && <AddToList type={t.type} id={t.id} name={t.name} lists={lists} />}
               {room?.state === "open" ? <Link className="button quiet" href={`/room/${room.room_id}`}><Icon name="chat" />Join the chat</Link>
                 : rooms && room?.state !== "closed" && <a className="button quiet" href="#room"><Icon name="chat" />Chat room</a>}
               {t.trailer && <Trailer video={t.trailer} title={t.name} />}
             </div>
+            {dates && <WatchDates type="movie" id={t.id} season={null} dates={dates} />}
             {film && ours && viewer && seenIt && <Stars key={`stars-${viewer.id}`} type="movie" id={t.id} season={null} name={t.name} initial={ours.mine} />}
             <p className="blurb">{t.overview || "TMDB has no description for this one yet."}</p>
             {t.madeBy.length > 0 && <p><span className="soft">{film ? "Directed by" : "Created by"}</span> {t.madeBy.map((m, i) => <Fragment key={m.id}>{i > 0 && ", "}<Link href={`/person/${m.id}`}><b>{m.name}</b></Link></Fragment>)}</p>}

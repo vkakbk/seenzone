@@ -86,7 +86,7 @@ export function ImportForm() {
     const parts = chunks(list, 100), added: Added = { seen: 0, rated: 0, wanted: 0 }, back = step;
     setStep({ at: "saving", done: 0, of: list.length });
     for (const [i, part] of parts.entries()) {
-      const picks: Pick[] = part.map(({ row, match }) => ({ title: match.title, seal: match.seal, want: row.want, rating: row.rating, date: row.date }));
+      const picks: Pick[] = part.map(({ row, match }) => ({ title: match.title, seal: match.seal, want: row.want, rating: row.rating, date: row.date, again: row.again }));
       const r = await saveTitles(picks, i === parts.length - 1).catch(() => ({ error: "The connection dropped. Press Add again to carry on: nothing is added twice." }) as Awaited<ReturnType<typeof saveTitles>>);
       if (!r.added) { setError(r.error ?? ""); return setStep(back); }
       for (const k of ["seen", "rated", "wanted"] as const) added[k] += r.added[k];
