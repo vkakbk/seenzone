@@ -373,6 +373,63 @@ test("your account: rename, change email with two codes, download, delete", asyn
   await expect(page.getByText("Sign in first.")).toBeVisible();
 });
 
+test("want to watch: from a poster, from the title page, and gone once seen", async ({ page }) => {
+  await join(page, "/join?next=/browse");
+  const mark = (name: string) => page.locator(".grid:visible, .shelf:visible").getByRole("button", { name: `Want to watch ${name}` }).first();
+  await mark("Monsoon Heist").click();
+  await expect(mark("Monsoon Heist")).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/movie/4"); // not out yet: you can still want it
+  await page.getByRole("button", { name: "Want to watch Not Out Yet" }).click();
+  await expect(page.getByRole("button", { name: "Want to watch Not Out Yet" })).toHaveText("On your list");
+  await page.goto("/seen");
+  await page.getByRole("link", { name: "Want to watch" }).click();
+  await expect(page.locator(".card:visible .name")).toHaveText(["Not Out Yet", "Monsoon Heist"]);
+  await mark("Not Out Yet").click();
+  await expect(page.locator(".card:visible .name")).toHaveText(["Monsoon Heist"]);
+  await page.locator(".card:visible").click();
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(page.getByRole("button", { name: "Favourite Monsoon Heist" })).toBeVisible();
+  await page.goto("/seen?show=want");
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+});
+
+test("profiles: reviews and favourites show, what you've seen only if you say so", async ({ page, browser }) => {
+  const { name } = await join(page, "/join?next=/movie/3");
+  const word = unique();
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await page.getByRole("button", { name: "Favourite Quiet Orbit" }).click();
+  await expect(page.getByRole("button", { name: "Favourite Quiet Orbit" })).toHaveText("A favourite");
+  await page.getByLabel("Review Quiet Orbit").fill(`${word} floats along nicely`);
+  await page.getByRole("button", { name: "Post review" }).click();
+  await page.getByRole("link", { name: "Newest" }).click();
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto("/movie/3?sort=new");
+  await review(visitor, word).getByRole("link", { name }).click();
+  await expect(visitor.getByRole("heading", { name })).toBeVisible();
+  await expect(visitor.locator(".card:visible .name")).toHaveText(["Quiet Orbit"]);
+  await expect(visitor.locator(".review-list:visible")).toContainText(word);
+  await expect(visitor.getByText("Films seen")).toHaveCount(0);
+  await visitor.goto(`/user/${name}?show=seen`);
+  await expect(visitor.getByRole("heading", { name: "Reviews" })).toBeVisible();
+
+  await page.goto(`/user/${name}`);
+  await expect(page.getByText("Only you can see these numbers")).toBeVisible();
+  await page.getByRole("link", { name: "Edit profile" }).click();
+  await page.locator(".swatches label").nth(3).click();
+  await page.getByLabel("Show what I've seen").check();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Profile saved.")).toBeVisible();
+  await expect(page.getByLabel("Show what I've seen")).toBeChecked();
+  await expect(page.locator(".who")).toHaveCSS("background-color", "rgb(142, 59, 208)");
+  await visitor.reload();
+  await expect(visitor.getByText("Films seen")).toBeVisible();
+  await visitor.getByRole("link", { name: "Seen", exact: true }).click();
+  await expect(visitor.locator(".grid:visible .card .name")).toHaveText(["Quiet Orbit"]);
+  await visitor.goto("/user/nobody_here_1");
+  await expect(visitor.getByRole("heading", { name: "We can't find that one" })).toBeVisible();
+});
+
 test("throwaway emails are turned away", async ({ page }) => {
   await page.goto("/join");
   await page.getByLabel("Email").fill("someone@mailinator.com");

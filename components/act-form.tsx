@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import type { Outcome } from "@/app/people-actions";
 
 /** A form that runs one server action. What you typed stays put if it fails. */
-export function ActForm({ act, children, className, sure }: { act: (form: FormData) => Promise<Outcome>; children: React.ReactNode; className?: string; sure?: string }) {
+export function ActForm({ act, children, className, sure, keep }: { act: (form: FormData) => Promise<Outcome>; children: React.ReactNode; className?: string; sure?: string; keep?: boolean }) {
   const [result, setResult] = useState<Outcome>({});
   const [busy, start] = useTransition();
   return (
@@ -15,7 +15,7 @@ export function ActForm({ act, children, className, sure }: { act: (form: FormDa
       start(async () => {
         const r = await act(data).catch(() => ({ error: "That didn't work. Check your connection and try again." }));
         setResult(r);
-        if (!r.error) form.reset();
+        if (!r.error && !keep) form.reset();
       });
     }}>
       <fieldset disabled={busy} className="bare">{children}</fieldset>

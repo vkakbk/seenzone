@@ -1,9 +1,13 @@
 import Link from "next/link";
+import { browseOnly } from "@/lib/env";
+import { myWants } from "@/lib/profiles";
 import type { Card } from "@/lib/tmdb";
 import { Icon, Score } from "./icon";
 import { Poster } from "./poster";
+import { WantMark } from "./want-button";
 
-export function Grid({ cards, seen, shelf }: { cards: Card[]; seen: Map<string, number>; shelf?: boolean }) {
+export async function Grid({ cards, seen, shelf }: { cards: Card[]; seen: Map<string, number>; shelf?: boolean }) {
+  const wants = browseOnly() ? null : await myWants();
   return (
     <ul className={shelf ? "shelf" : "grid"}>
       {cards.map((c, i) => {
@@ -22,6 +26,7 @@ export function Grid({ cards, seen, shelf }: { cards: Card[]; seen: Map<string, 
                 <Score value={c.rating} />
               </span>
             </Link>
+            {wants && !count && <WantMark type={c.type} id={c.id} name={c.name} on={wants.has(`${c.type}:${c.id}`)} />}
           </li>
         );
       })}

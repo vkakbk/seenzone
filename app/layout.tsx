@@ -52,7 +52,7 @@ async function Account() {
   if (!viewer) return <><Link href="/signin" className="sign-in">Sign in</Link><Link href="/join" className="button">Join</Link></>;
   const [mine, waiting] = await Promise.all([notices(), isStaff(viewer.role) ? modWaiting() : 0]);
   return (
-    <Menu name={viewer.username} news={mine!.unread + waiting}>
+    <Menu name={viewer.username} colour={viewer.colour} picture={viewer.picture} news={mine!.unread + waiting}>
       <Link href="/account">Your account{mine!.unread > 0 && <Badge n={mine!.unread} what="new notices" />}</Link>
       {isStaff(viewer.role) && <Link href="/mod">Moderate{waiting > 0 && <Badge n={waiting} what="waiting" />}</Link>}
       <form action={signOut}><button className="plain">Sign out</button></form>

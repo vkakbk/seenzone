@@ -124,3 +124,12 @@ Still to do before a public launch:
 - **Changing email** needs a code from both inboxes. If the new address already has an account we don't say so.
 - **Ratings** run from 1 to 10 so they compare with TMDB. A film gets one, a show gets one per season. You must have marked it as seen, and unmarking everything removes the rating.
 - **Seenzone's score** appears after 5 people (`ratings_to_show`). Each person counts once. Accounts under a day old and banned accounts don't count.
+
+## Profiles, favourites and "want to watch"
+
+- **Pictures** are either a letter on one of 8 colours, or the poster of one of your favourites. No uploads: every uploaded photo would need checking.
+- **Always public:** username, colour or picture, joining date, favourites, visible reviews with their rating. **Only if you switch it on:** the seen list, the numbers and all ratings. Off by default.
+- **Six favourites**, chosen from things you've seen. Unmarking a title drops it from favourites.
+- **"Marked this year"** goes by when a film was marked, because we don't ask when it was watched.
+- **Want to watch** is private to you. Marking a title as seen takes it off. Things that aren't out yet can go on it. Limit 2,000.
+- Profile pages ask search engines not to list them.

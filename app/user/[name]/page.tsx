@@ -1,0 +1,97 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Avatar } from "@/components/avatar";
+import { Grid, Pager, StepPager } from "@/components/grid";
+import { Icon } from "@/components/icon";
+import { Poster } from "@/components/poster";
+import { ReviewText } from "@/components/review-text";
+import { When } from "@/components/when";
+import { browseOnly } from "@/lib/env";
+import { parsePage } from "@/lib/filters";
+import { isStaff } from "@/lib/people";
+import { profile, profileReviews, profileSeen } from "@/lib/profiles";
+import { seenAmong } from "@/lib/seen";
+import { getViewer } from "@/lib/supabase";
+
+const REVIEWS = 10, SEEN = 48;
+
+export async function generateMetadata({ params }: PageProps<"/user/[name]">): Promise<Metadata> {
+  // People, not films, so search engines are asked to leave these alone.
+  return { title: (await params).name, robots: { index: false } };
+}
+
+export default async function UserPage({ params, searchParams }: PageProps<"/user/[name]">) {
+  if (browseOnly()) redirect("/");
+  const [{ name }, query, viewer] = await Promise.all([params, searchParams, getViewer()]);
+  const p = /^[a-z0-9_]{3,20}$/.test(name) ? await profile(name) : null;
+  if (!p) notFound();
+  const page = parsePage(query);
+  const canSee = p.mine || p.shows_seen;
+  const tab = canSee && query.show === "seen" ? "seen" : "reviews";
+  const [reviews, seen] = await Promise.all([
+    tab === "reviews" ? profileReviews(name, REVIEWS, (page - 1) * REVIEWS) : [], tab === "seen" ? profileSeen(name, SEEN + 1, (page - 1) * SEEN) : [],
+  ]);
+  const favourites = p.favourites.map((f) => ({ ...f, backdrop: null, rating: null }));
+  const marks = await seenAmong([...favourites, ...seen]);
+  const href = (to: number) => `/user/${name}?${new URLSearchParams({ ...(tab === "seen" && { show: "seen" }), ...(to > 1 && { page: String(to) }) })}`;
+  const s = p.stats;
+
+  return (
+    <div className="wrap stack">
+      <header className="profile">
+        <Avatar name={p.username} colour={p.colour} picture={p.picture} size={104} />
+        <div>
+          <h1>{p.username}</h1>
+          <p className="meta">{p.staff && <span className="mod">Moderator</span>}<span>Joined <When at={p.joined} only="date" /></span></p>
+          <p className="row">{p.mine && <Link className="button quiet" href="/account#profile">Edit profile</Link>}{!p.mine && isStaff(viewer?.role) && <Link href={`/mod/people/${name}`}>Moderate</Link>}</p>
+        </div>
+      </header>
+      {s && (
+        <section>
+          <h2 className="sr">In numbers</h2>
+          <dl className="figures">
+            {([["Films seen", s.films], ["Marked this year", s.films_this_year], ["Shows", s.shows], ["Episodes", s.episodes], ["Average rating", s.average?.toFixed(1)]] as const).filter(([, n]) => n !== undefined).map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}
+          </dl>
+          {p.mine && !p.shows_seen && <p className="hint">Only you can see these numbers and your seen list. You can change that in Edit profile.</p>}
+        </section>
+      )}
+      {favourites.length > 0 && <section><h2>Favourites</h2><Grid cards={favourites} seen={marks} shelf /></section>}
+      <section>
+        <h2 className={canSee ? "sr" : undefined}>{tab === "seen" ? "Seen" : "Reviews"}</h2>
+        {canSee && (
+          <nav className="seasons" aria-label="Show">
+            <Link href={`/user/${name}`} scroll={false} aria-current={tab === "reviews" ? "page" : undefined}>Reviews {p.reviews}</Link>
+            <Link href={`/user/${name}?show=seen`} scroll={false} aria-current={tab === "seen" ? "page" : undefined}>Seen</Link>
+          </nav>
+        )}
+        {tab === "reviews" ? (
+          <>
+            {!reviews.length && <p>{page > 1 ? "No more reviews." : "No reviews yet."}</p>}
+            <ul className="review-list with-posters">
+              {reviews.map((r) => {
+                const to = `/${r.media_type}/${r.tmdb_id}${r.season_number === null ? "" : `?season=${r.season_number}`}`;
+                return (
+                  <li key={r.id}>
+                    <Link href={to} tabIndex={-1} aria-hidden="true"><Poster path={r.poster_path} name={r.title} size={342} /></Link>
+                    <div>
+                      <h3><Link href={to}>{r.title}{r.season_number === null ? "" : `, season ${r.season_number}`}</Link></h3>
+                      <p className="meta">{r.rating && <span className="rating"><Icon name="star" size={15} /><span><span className="sr">Rated it </span>{r.rating}/10</span></span>}<When at={r.created_at} />{r.edited && <span>Edited</span>}</p>
+                      <ReviewText body={r.body} spoiler={r.spoiler} by={p.username} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <Pager page={page} pages={Math.ceil((reviews[0]?.total ?? 0) / REVIEWS)} href={href} />
+          </>
+        ) : (
+          <>
+            {seen.length ? <Grid cards={seen.slice(0, SEEN)} seen={marks} /> : <p>{page > 1 ? "That's the end of the list." : "Nothing here yet."}</p>}
+            <StepPager page={page} more={seen.length > SEEN} href={href} />
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -36,11 +36,12 @@ export const getViewer = cache(async () => {
   const db = await userClient();
   const { data } = await db.auth.getUser();
   if (!data.user) return null;
-  const { data: profile } = await db
+  const { data: profile, error } = await db
     .from("profiles")
-    .select("username, role")
+    .select("username, role, colour, picture:titles!picture_title(poster_path)")
     .eq("id", data.user.id)
     .is("deleted_at", null)
     .maybeSingle();
-  return profile ? { id: data.user.id, username: profile.username as string, role: profile.role as string, email: data.user.email ?? null } : null;
+  if (error) console.error("The profile could not be read", error);
+  return profile ? { id: data.user.id, username: profile.username as string, role: profile.role as string, email: data.user.email ?? null, colour: profile.colour as number, picture: (profile.picture as unknown as { poster_path: string | null } | null)?.poster_path ?? null } : null;
 });

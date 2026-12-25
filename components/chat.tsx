@@ -188,7 +188,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
               <Fragment key={m.id}>
                 {newDay && <li className="centre day">{localDay(m.created_at)}</li>}
                 <li className="msg" data-mine={mine} data-follows={follows}>
-                  {!follows && !mine && <p className="by"><b>{m.username}</b>{m.staff && <span className="mod">Moderator</span>}</p>}
+                  {!follows && !mine && <p className="by"><Link href={`/user/${m.username}`}><b>{m.username}</b></Link>{m.staff && <span className="mod">Moderator</span>}</p>}
                   <div className="line">
                     <p className="bubble">{m.body}<span className="at"> <When at={m.created_at} only="time" /></span></p>
                     {!mine && <button type="button" className="dots" aria-label={`Options for ${m.username}'s message`} aria-expanded={menu === m.id} onClick={() => setMenu(menu === m.id ? null : m.id)}>⋯</button>}

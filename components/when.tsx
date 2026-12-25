@@ -12,8 +12,8 @@ const write = (at: string, options: Intl.DateTimeFormatOptions) => new Intl.Date
 export const localDay = (at: string) => write(at, DATE);
 
 /** A date and time in the reader's own time zone. */
-export function When({ at, only }: { at: string; only?: "time" }) {
+export function When({ at, only }: { at: string; only?: "time" | "date" }) {
   const here = useHere();
-  const text = only ? (here ? write(at, TIME) : "") : here ? write(at, { ...DATE, ...TIME }) : write(at, { ...DATE, timeZone: "UTC" });
+  const text = only === "date" ? write(at, here ? DATE : { ...DATE, timeZone: "UTC" }) : only ? (here ? write(at, TIME) : "") : here ? write(at, { ...DATE, ...TIME }) : write(at, { ...DATE, timeZone: "UTC" });
   return <time dateTime={at}>{text}</time>;
 }

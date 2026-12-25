@@ -3,6 +3,7 @@ import { parsePage, type MediaType, type Params } from "@/lib/filters";
 import { listReviews, myReview, REVIEWS_PER_PAGE } from "@/lib/reviews";
 import { titleScore } from "@/lib/ratings";
 import { getViewer } from "@/lib/supabase";
+import { Avatar } from "./avatar";
 import { Pager } from "./grid";
 import { Icon } from "./icon";
 import { Report } from "./report";
@@ -46,7 +47,7 @@ export async function Reviews({ type, id, season, name, seen, query }: {
       <ul className="review-list">
         {reviews.map((r) => (
           <li key={r.id}>
-            <p className="meta"><b>{r.username}</b>{r.rating && <span className="rating"><Icon name="star" size={15} /><span><span className="sr">Rated it </span>{r.rating}<span aria-hidden="true">/10</span><span className="sr"> out of 10</span></span></span>}<When at={r.created_at} />{r.edited && <span>Edited</span>}</p>
+            <p className="meta"><Link className="by-line" href={`/user/${r.username}`}><Avatar name={r.username} colour={r.colour} picture={r.picture} /><b>{r.username}</b></Link>{r.rating && <span className="rating"><Icon name="star" size={15} /><span><span className="sr">Rated it </span>{r.rating}<span aria-hidden="true">/10</span><span className="sr"> out of 10</span></span></span>}<When at={r.created_at} />{r.edited && <span>Edited</span>}</p>
             <ReviewText key={r.body} body={r.body} spoiler={r.spoiler} by={r.username} />
             <div className="row">
               <Vote key={`${viewer?.id}-${r.score}-${r.my_vote}-${r.frozen}`} id={r.id} by={r.username} score={r.score} frozen={r.frozen} mine={r.mine} initial={r.my_vote} signIn={signIn} />

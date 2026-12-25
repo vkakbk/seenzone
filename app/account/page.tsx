@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 import { appeal } from "@/app/people-actions";
 import { ActForm } from "@/components/act-form";
 import { DeleteForm, EmailForm, UsernameForm } from "@/components/account-forms";
+import { ProfileForm } from "@/components/profile-form";
 import { ReadNotices } from "@/components/read-notices";
 import { When } from "@/components/when";
 import { browseOnly } from "@/lib/env";
 import { myAccount, notices, standing, type Penalty } from "@/lib/people";
 import { LADDER, ruleName } from "@/lib/rules";
+import { profile } from "@/lib/profiles";
 import { getViewer } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Your account" };
@@ -45,13 +47,18 @@ export default async function AccountPage() {
   if (browseOnly()) redirect("/");
   const viewer = await getViewer();
   if (!viewer) redirect("/signin?next=/account");
-  const [now, list, account] = await Promise.all([notices(), standing(), myAccount()]);
+  const [now, list, account, me] = await Promise.all([notices(), standing(), myAccount(), profile(viewer.username)]);
   return (
     <div className="wrap">
       <h1>{viewer.username}</h1>
       {now!.unread > 0 && <ReadNotices />}
       <p>{now!.banned ? "You're banned right now. You can look around and appeal, but not join in." : list.some((p) => !p.undone && !p.over) ? "You can still join in." : "You're in good standing. No strikes, no bans."} <Link href="/rules">Read the rules</Link></p>
       {list.length > 0 && <ul className="queue">{list.map((p) => <Item key={`${p.kind}-${p.id}`} p={p} />)}</ul>}
+      <section className="part" id="profile">
+        <h2 className="small">Profile</h2>
+        <p><Link href={`/user/${viewer.username}`}>See your profile</Link></p>
+        {me && <ProfileForm me={me} />}
+      </section>
       <section className="part">
         <h2 className="small">Username</h2>
         <UsernameForm key={viewer.username} username={viewer.username} from={account.rename_from} />

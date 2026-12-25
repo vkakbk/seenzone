@@ -8,7 +8,9 @@ import { getViewer } from "@/lib/supabase";
 import { getTitle, TmdbError, type Card } from "@/lib/tmdb";
 import { Hero } from "./hero";
 import { Icon, Score } from "./icon";
+import { myWants } from "@/lib/profiles";
 import { SeenButton } from "./seen-button";
+import { WantButton } from "./want-button";
 
 /** The first of these TMDB still has. One missing title shouldn't take the home page down. */
 async function firstFound(list: Pick<Card, "type" | "id">[]) {
@@ -29,7 +31,7 @@ export async function BigOne({ hottest }: { hottest?: Card }) {
   if (!t) return null;
   const other = picked.find((p) => p.media_type !== t.type || p.tmdb_id !== t.id);
   const film = t.type === "movie";
-  const [viewer, seen, rooms] = await Promise.all([getViewer(), seenAmong([t]), film && !browseOnly() ? roomStates("movie", t.id, null) : null]);
+  const [viewer, seen, wants, rooms] = await Promise.all([getViewer(), seenAmong([t]), browseOnly() ? null : myWants(), film && !browseOnly() ? roomStates("movie", t.id, null) : null]);
   const room = rooms?.rooms[0]?.state === "open" ? rooms.rooms[0].room_id : null;
   const page = `/${t.type}/${t.id}`;
   return (
@@ -47,6 +49,7 @@ export async function BigOne({ hottest }: { hottest?: Card }) {
         <div className="actions">
           {room && <Link className="button" href={`/room/${room}`}><Icon name="chat" />Enter the room</Link>}
           {film && viewer && isOut(t.released, new Date()) && <SeenButton key={`${viewer.id}-${t.id}`} id={t.id} initial={seen.size > 0} signedIn out quiet={!!room} />}
+          {wants && !seen.size && <WantButton type={t.type} id={t.id} name={t.name} on={wants.has(`${t.type}:${t.id}`)} signedIn />}
           <Link className={room || viewer ? "button quiet" : "button"} href={page}>{room || viewer ? "Details" : "Seen it? Say so"}</Link>
         </div>
         {other && <p className="also">Also big right now: <Link href={`/${other.media_type}/${other.tmdb_id}`}>{other.title}</Link></p>}
