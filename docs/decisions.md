@@ -154,3 +154,10 @@ Still to do before a public launch:
 - **Sideways rows** all use `components/shelf.tsx`: no scroll bar, and a round arrow on the tile at each edge while there's more that way. The row keeps 12px spare all round, because a scrolling row cuts off anything that sticks out.
 - **Links that stand alone are buttons.** Underlined links are kept for words inside a sentence, names and titles.
 - **Hover:** a tile lifts and gets a yellow ring, buttons and menu lines lighten, and text links turn yellow. Nothing lifts on touch screens, and nothing animates if the device asks for less motion.
+
+## The bell and "Up next"
+
+- **The bell** covers replies to your messages, rooms you asked for opening, and moderator decisions. It only shows inside the site: no emails. It looks again on every page, when you come back to the tab, and once a minute.
+- **Reading:** opening `/notifications` marks what was on the page. Being in a room marks that room's replies. Replies that were removed, or came from someone you blocked, disappear from it.
+- **Up next** is the episode after the furthest one you've marked, not the first gap, because people often skip or forget. Specials don't count. "Stop watching" takes a show off until you mark another episode.
+- **Coming up** has dated episodes of your shows, and films and shows from your want list that have a date or came out in the last two weeks.

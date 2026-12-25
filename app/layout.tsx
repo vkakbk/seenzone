@@ -4,10 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { browseOnly } from "@/lib/env";
+import { bellCount } from "@/lib/bell";
 import { isStaff, modWaiting, notices } from "@/lib/people";
-import { myAsks } from "@/lib/rooms";
 import { getViewer } from "@/lib/supabase";
 import { When } from "@/components/when";
+import { Bell } from "@/components/bell";
 import { Menu } from "@/components/menu";
 import { OfflineReady } from "@/components/offline-ready";
 import { SearchBox } from "@/components/search-box";
@@ -37,30 +38,20 @@ async function BanNotice() {
   return <p className="ban-notice">You&apos;re banned {mine.banned_until ? <>until <When at={mine.banned_until} /></> : "for good"}. <Link href="/account">See why, or appeal</Link></p>;
 }
 
-const news = async () => (await myAsks()).filter((a) => a.is_news).length;
-
-async function Sections() {
-  if (browseOnly()) return null;
-  const opened = await news();
-  return <><Link href="/rooms">Rooms{opened > 0 && <Badge n={opened} what="just opened" />}</Link><Link href="/seen">My list</Link></>;
-}
-
-async function BottomBar() {
-  if (browseOnly()) return <Tabs news={0} browseOnly />;
-  return <Tabs news={await news()} browseOnly={false} />;
-}
-
 async function Account() {
   if (browseOnly()) return <span className="hint">Browse-only preview</span>;
   const viewer = await getViewer();
   if (!viewer) return <><Link href="/signin" className="sign-in">Sign in</Link><Link href="/join" className="button">Join</Link></>;
-  const [mine, waiting] = await Promise.all([notices(), isStaff(viewer.role) ? modWaiting() : 0]);
+  const [bell, waiting] = await Promise.all([bellCount(), isStaff(viewer.role) ? modWaiting() : 0]);
   return (
-    <Menu name={viewer.username} colour={viewer.colour} picture={viewer.picture} news={mine!.unread + waiting}>
-      <Link href="/account">Your account{mine!.unread > 0 && <Badge n={mine!.unread} what="new notices" />}</Link>
+    <>
+    <Bell key={bell} first={bell} />
+    <Menu name={viewer.username} colour={viewer.colour} picture={viewer.picture} news={waiting}>
+      <Link href="/account">Your account</Link>
       {isStaff(viewer.role) && <Link href="/mod">Moderate{waiting > 0 && <Badge n={waiting} what="waiting" />}</Link>}
       <form action={signOut}><button className="plain">Sign out</button></form>
     </Menu>
+    </>
   );
 }
 
@@ -77,7 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <nav aria-label="Main">
             <Link href="/browse">Films</Link>
             <Link href="/browse?type=tv">TV</Link>
-            <Suspense fallback={null}><Sections /></Suspense>
+            {!browseOnly() && <><Link href="/rooms">Rooms</Link><Link href="/seen">My list</Link></>}
           </nav>
           <SearchBox />
           <div className="account"><Suspense fallback={null}><Account /></Suspense></div>
@@ -93,7 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/contact">Contact</Link>
           <Link href="/about">About and credits</Link>
         </footer>
-        <Suspense fallback={null}><BottomBar /></Suspense>
+        <Suspense fallback={null}><Tabs browseOnly={browseOnly()} /></Suspense>
         <OfflineReady />
       </body>
     </html>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { blockAuthor, chatAccess, modMessage, postMessage, react, reportMessage } from "@/app/room-actions";
 import type { Message, RoomInfo } from "@/lib/rooms";
+import { bellChanged } from "./bell";
 import { localDay, useHere, When } from "./when";
 
 const PAGE = 50;
@@ -63,6 +64,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const keep = useRef<number | null>(null); // distance from the bottom to hold while older messages load
   const hidden = useRef(new Set(first.blocked));
   const lastSent = useRef(0);
+  const newest = useRef(0);
   const gone = useRef(new Set<number>());
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -83,11 +85,13 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       setHiddenNames(now.blocked);
       setInfo(now);
     }
+    // More than a page went by while we were away: what we had is dropped, so it has to be loadable again.
+    if (page?.length === PAGE && (page as Message[]).at(-1)!.id > newest.current) setMore(true);
     if (page) setList((old) => merge(old, (page as Message[]).toReversed().filter((m) => !gone.current.has(m.id))));
   }, [room, router]);
 
   useEffect(() => {
-    if (document.querySelector(".badge")) router.refresh(); // they've come in, so the number at the top can go
+    bellChanged(); // they've come in, so this room's news has been read
     let ended = false;
     let retry: ReturnType<typeof setTimeout>;
     const start = async () => {
@@ -96,7 +100,11 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       if (!client) { setLive("no"); retry = setTimeout(start, 5000); return; }
       db.current = client;
       client.channel(`room:${room}`, { config: { private: true } })
-        .on("broadcast", { event: "message" }, ({ payload }) => add(payload as Message))
+        .on("broadcast", { event: "message" }, ({ payload }) => {
+          add(payload as Message);
+          // Asking about the room marks its replies as read, so one you watch arrive doesn't ring later.
+          if (payload.reply_name === me.username && document.visibilityState === "visible") void catchUp();
+        })
         .on("broadcast", { event: "remove" }, ({ payload }) => { gone.current.add(payload.id); setList((old) => old.filter((m) => m.id !== payload.id).map((m) => (m.reply_to === payload.id ? { ...m, reply_name: null, reply_body: null } : m))); })
         .on("broadcast", { event: "reaction" }, ({ payload }) => setList((old) => old.map((m) => (m.id === payload.id ? { ...m, reactions: payload.reactions } : m))))
         .on("broadcast", { event: "people" }, ({ payload }) => setInfo((old) => ({ ...old, people_here: payload.n })))
@@ -119,7 +127,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       void db.current?.removeAllChannels();
       db.current = null;
     };
-  }, [add, catchUp, room, router]);
+  }, [add, catchUp, me.username, room]);
 
   useLayoutEffect(() => {
     document.body.classList.add("in-room");
@@ -127,6 +135,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   }, []);
 
   useLayoutEffect(() => {
+    newest.current = list.at(-1)?.id ?? 0;
     const el = log.current!;
     if (keep.current !== null) { el.scrollTop = el.scrollHeight - keep.current; keep.current = null; }
     else if (atEnd.current) el.scrollTop = el.scrollHeight;

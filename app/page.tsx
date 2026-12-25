@@ -4,6 +4,7 @@ import { CountryPicker } from "@/components/country-picker";
 import { BigOne } from "@/components/featured";
 import { Grid } from "@/components/grid";
 import { RoomShelf } from "@/components/room-cards";
+import { UpNextShelf } from "@/components/up-next";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { myCountry } from "@/lib/country";
 import { browseOnly } from "@/lib/env";
@@ -18,8 +19,8 @@ async function load() {
     const [films, shows, cinemas, options] = await Promise.all([
       trending("movie", "week"), trending("tv", "week"), browse(parseFilters({ region: country })), filterOptions(),
     ]);
-    const [big, rooms] = await Promise.all([BigOne({ hottest: films[0] }), browseOnly() ? null : RoomShelf()]);
-    return { country, films, shows, cinemas: cinemas.cards, options, big, rooms };
+    const [big, rooms, next] = await Promise.all([BigOne({ hottest: films[0] }), browseOnly() ? null : RoomShelf(), browseOnly() ? null : UpNextShelf()]);
+    return { country, films, shows, cinemas: cinemas.cards, options, big, rooms, next };
   } catch (error) {
     if (!(error instanceof TmdbError)) throw error;
     return { error };
@@ -36,6 +37,7 @@ export default async function Home() {
     <>
       {data.big}
       <div className="wrap stack">
+        {data.next}
         {data.rooms}
         <section>
           <div className="head">

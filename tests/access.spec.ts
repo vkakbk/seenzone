@@ -25,7 +25,7 @@ for (const [device, size] of [["computer", { width: 1280, height: 800 }], ["phon
     await page.getByLabel("Review The Last Local Train").fill("a review with >!a secret!< in it");
     await page.getByRole("button", { name: "Post review" }).click();
     await expect(page.getByRole("heading", { name: "Your review" })).toBeVisible();
-    for (const path of ["/", "/movie/1?sort=new", "/tv/50", "/seen", "/seen?show=want", "/account", `/user/${name}`, `/user/${name}?show=seen`, "/rooms"]) await check(page, path);
+    for (const path of ["/", "/movie/1?sort=new", "/tv/50", "/seen", "/seen?show=want", "/seen?show=next", "/notifications", "/account", `/user/${name}`, `/user/${name}?show=seen`, "/rooms"]) await check(page, path);
   });
 }
 

@@ -14,8 +14,9 @@ export default function Privacy() {
       <h2 className="small">What we keep</h2>
       <dl className="rules">
         <div><dt>Your account</dt><dd>Your email address, your username, when you joined, when you confirmed you&apos;re 18 or older, and the invite you used, if any. There&apos;s no password.</dd></div>
-        <div><dt>What you&apos;ve seen</dt><dd>The films and episodes you mark, when you marked them, any star ratings you give, your favourites, and what you want to watch.</dd></div>
+        <div><dt>What you&apos;ve seen</dt><dd>The films and episodes you mark, when you marked them, any star ratings you give, your favourites, what you want to watch, and shows you&apos;ve stopped.</dd></div>
         <div><dt>What you write and do</dt><dd>Your reviews, votes, chat messages, replies and reactions, the rooms you ask for or enter, the people you block, and the reports and appeals you send.</dd></div>
+        <div><dt>Notifications</dt><dd>When someone replies to you or a moderator decides on your review, we note it and whether you&apos;ve looked at it.</dd></div>
         <div><dt>Moderation</dt><dd>Any strikes, mutes and bans, with the reason and a copy of what was posted.</dd></div>
         <div><dt>Sign-ins</dt><dd>The internet address and browser used for each sign-in, to keep accounts secure.</dd></div>
         <div><dt>Being in a room</dt><dd>While you have a room open we note that you&apos;re there, so we can show how many people are. The note is cleared after about ten minutes, the next time anyone opens a room.</dd></div>
@@ -27,7 +28,7 @@ export default function Privacy() {
         <li><b>Anyone:</b> your profile page, with your username, colour or picture, when you joined, your favourites, and your reviews with the star rating you gave. If you turn it on in your account, also what you&apos;ve seen and all your ratings. That&apos;s off unless you choose it.</li>
         <li><b>Signed-in members:</b> your messages in the rooms. Reactions show as numbers, not names, and so does how many people are in a room.</li>
         <li><b>Moderators:</b> your recent reviews and messages, including held and removed ones, plus your strikes, mutes, bans and appeals. The moderator pages don&apos;t show your email address.</li>
-        <li><b>Only you, on the site:</b> what you want to watch, how you voted, and who you&apos;ve blocked.</li>
+        <li><b>Only you, on the site:</b> your notifications, what you want to watch, shows you&apos;ve stopped, how you voted, and who you&apos;ve blocked.</li>
       </ul>
       <p>Whoever runs Seenzone can reach everything in the database. We look only to fix a problem, keep people safe, answer you, or when the law requires it.</p>
 

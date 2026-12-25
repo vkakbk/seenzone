@@ -1,0 +1,19 @@
+import "server-only";
+import { getViewer, userClient } from "./supabase";
+
+export type Notice = {
+  kind: "reply" | "room" | "review_removed" | "review_ok" | "strike" | "appeal_yes" | "appeal_no";
+  at: string; unread: boolean; who: string | null; title: string | null; season: number | null; episode: number | null; room_id: number | null; words: string | null;
+};
+
+export async function myBell(): Promise<Notice[]> {
+  const { data, error } = await (await userClient()).rpc("my_bell");
+  if (error) throw error;
+  return data as Notice[];
+}
+export async function bellCount(): Promise<number> {
+  if (!(await getViewer())) return 0;
+  const { data, error } = await (await userClient()).rpc("bell_count");
+  if (error) throw error;
+  return data as number;
+}

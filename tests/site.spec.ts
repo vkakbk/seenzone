@@ -538,6 +538,22 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await expect(bob.getByLabel("Your message", { exact: true })).toHaveValue("see www.example.com/x");
   await bob.getByLabel("Your message", { exact: true }).fill("");
 
+  // Bob's phone rings for a reply while he's elsewhere. Reading the page clears it.
+  await bob.goto("/movie/1");
+  await expect(bob.locator(".bell .badge")).toHaveCount(0);
+  const mine = said(page, "the bus was empty");
+  await page.getByRole("button", { name: `Options for ${bobName}'s message` }).click();
+  await mine.getByRole("button", { name: "Reply" }).or(page.locator(".msg-menu").getByRole("button", { name: "Reply" })).first().click();
+  await say(page, "called it early");
+  await expect(async () => { await bob.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await expect(bob.locator(".bell .badge")).toHaveText("1", { timeout: 1000 }); }).toPass({ timeout: 10_000 });
+  await bob.locator(".bell").click();
+  await expect(bob.locator(".notes li:visible").first()).toContainText(`${ann} replied to you in Night Bus ${film}`);
+  await expect(bob.locator(".notes li:visible").first()).toContainText("called it early");
+  await expect(bob.locator(".bell .badge")).toHaveCount(0);
+  await passesRules(bob);
+  await bob.locator(".notes a:visible").first().click();
+  await expect(bob.getByLabel("Your message", { exact: true })).toBeVisible();
+
   // Fifty people at once, and both browsers show all of it in the same order
   const id = Number(room.split("/").pop());
   const sent = await Promise.all(crowd.map((user, i) => admin.rpc("post_message", { p_user: user, p_room: id, p_body: `crowd ${i} here`, p_hold_reason: null }).single()));
@@ -577,6 +593,9 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await options.click();
   await page.getByRole("button", { name: "Remove message" }).click();
   await expect(bob.locator(".msg:visible .bubble > p", { hasText: "the bus was empty" })).toHaveCount(0);
+  // He came back in after it was said, so it may be one page up
+  await expect(said(bob, "I knew it").or(bob.getByRole("button", { name: "Earlier messages" })).first()).toBeVisible();
+  if (await bob.getByRole("button", { name: "Earlier messages" }).isVisible()) await bob.getByRole("button", { name: "Earlier messages" }).click();
   await expect(said(bob, "I knew it")).toContainText("A message that isn't here any more");
 
   // Closing sends everyone out
@@ -625,7 +644,7 @@ test("strike, ban, appeal, undone", async ({ page, browser }) => {
 
   await page.reload();
   await expect(page.getByText("You're banned until")).toBeVisible();
-  await expect(page.locator(".who .badge")).toContainText("2");
+  await expect(page.locator(".bell .badge")).toHaveText("2");
   await page.getByRole("button", { name: "Mark as seen" }).click();
   await expect(page.getByText("Your account is suspended")).toBeVisible();
   await page.getByRole("link", { name: "See why, or appeal" }).click();
@@ -634,7 +653,7 @@ test("strike, ban, appeal, undone", async ({ page, browser }) => {
   await second.getByLabel("Why was this wrong?").fill("It was a line from the film");
   await second.getByRole("button", { name: "Send appeal" }).click();
   await expect(second.getByText("Your appeal is waiting for a moderator.")).toBeVisible();
-  await expect(page.locator(".who .badge")).toHaveCount(0);
+  await expect(page.locator(".bell .badge")).toHaveCount(0);
 
   await boss.goto("/mod?show=appeals");
   const item = boss.locator(".queue > li:visible", { hasText: kay });
@@ -720,4 +739,33 @@ test("rows move with a button on the edge tile, and a tile's ring isn't cut off"
     return Math.min(b.left - a.left, b.top - a.top);
   });
   expect(room).toBeGreaterThanOrEqual(5);
+});
+
+test("up next: the following episode, one press to move on, then its date", async ({ page }) => {
+  await join(page, "/join?next=/tv/50");
+  await page.goto("/seen?show=next");
+  await expect(page.getByText("You're all caught up")).toBeVisible();
+  await page.goto("/tv/50?season=1");
+  await page.getByRole("button", { name: "Seen it: episode 1" }).click();
+  await expect(page.getByRole("button", { name: "✓ Seen: episode 1" })).toBeVisible();
+  await page.goto("/");
+  const row = page.getByRole("list", { name: "Up next" });
+  await expect(row).toContainText("Season 1, episode 2");
+  await expect(row).toContainText("Part 2");
+  await page.locator("section", { has: page.getByRole("heading", { name: "Up next" }) }).getByRole("link", { name: "See all" }).click();
+  await page.getByRole("button", { name: "Stop watching Harbour Nights" }).click();
+  await expect(page.getByRole("heading", { name: "Shows you stopped" })).toBeVisible();
+  await page.getByRole("button", { name: "Bring back Harbour Nights" }).click();
+  await page.getByRole("button", { name: "Seen it: Harbour Nights, season 1, episode 2" }).click();
+  await expect(page.locator(".coming:visible li")).toContainText(["Season 1, episode 3"]);
+  await expect(page.locator(".coming:visible")).toContainText("1 Jan 2099");
+  await page.goto("/movie/4"); // not out until 2099
+  await page.getByRole("button", { name: "Want to watch Not Out Yet" }).click();
+  await expect(page.getByRole("button", { name: "Want to watch Not Out Yet" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/seen?show=next");
+  await expect(page.locator(".coming:visible li")).toHaveCount(2);
+  await passesRules(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await passesRules(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
