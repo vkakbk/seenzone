@@ -34,7 +34,7 @@ export default function Privacy() {
       <p>Whoever runs Seenzone can reach everything in the database. We look only to fix a problem, keep people safe, answer you, or when the law requires it.</p>
 
       <h2 className="small">Cookies</h2>
-      <p>There are two kinds, and neither is for tracking. One keeps you signed in. The other remembers the country you picked, for a year.</p>
+      <p>None of them are for tracking. One keeps you signed in. The others remember the country and streaming services you picked, for a year, and only in that browser.</p>
 
       <h2 className="small">Other companies involved</h2>
       <dl className="rules">

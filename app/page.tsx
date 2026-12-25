@@ -4,6 +4,7 @@ import { CountryPicker } from "@/components/country-picker";
 import { BigOne } from "@/components/featured";
 import { BecauseYouLiked } from "@/components/for-you";
 import { FollowingShelf } from "@/components/feed";
+import { Icon } from "@/components/icon";
 import { Grid } from "@/components/grid";
 import { RoomShelf } from "@/components/room-cards";
 import { UpNextShelf } from "@/components/up-next";
@@ -39,6 +40,7 @@ export default async function Home() {
     <>
       {data.big}
       <div className="wrap stack">
+        <Link href="/tonight" className="tonight-link"><Icon name="moon" size={26} /><span><b>What should I watch tonight?</b><span>Say how you feel and how long you have, and get a few picks.</span></span><Icon name="right" /></Link>
         {data.next}
         {data.rooms}
         {data.following}

@@ -5,7 +5,10 @@ import { Grid, Pager } from "@/components/grid";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { browseHref, parseFilters, type Filters } from "@/lib/filters";
 import { seenAmong } from "@/lib/seen";
-import { browse, filterOptions, type FilterOptions } from "@/lib/tmdb";
+import { myCountry } from "@/lib/country";
+import { myServices } from "@/lib/services";
+import { getViewer } from "@/lib/supabase";
+import { browse, browseUnseen, filterOptions, streamingServices, type FilterOptions } from "@/lib/tmdb";
 
 export const metadata: Metadata = { title: "Browse" };
 
@@ -17,21 +20,27 @@ function heading(f: Filters, options: FilterOptions): string {
 }
 
 export default async function Browse({ searchParams }: PageProps<"/browse">) {
-  const filters = parseFilters(await searchParams);
+  const [filters, country, mine, viewer] = await Promise.all([searchParams.then(parseFilters), myCountry(), myServices(), getViewer()]);
   await io();
+  const watching = { country, mine };
   let data;
   try {
-    data = await Promise.all([browse(filters), filterOptions()]);
+    data = await Promise.all([filters.hide && viewer ? browseUnseen(filters, watching, seenAmong) : browse(filters, watching), filterOptions(), streamingServices(country)]);
   } catch (error) {
     data = { error };
   }
   if ("error" in data) return <div className="wrap"><h1>Browse</h1><TmdbProblem error={data.error} /></div>;
+  const place = data[1].countries.find((c) => c.value === country)?.label ?? country, services = data[2].map((s) => ({ value: s.id, label: s.name }));
+  // A service from another country's list, or an old link, still gets a name.
+  if (filters.on && filters.on !== "mine" && !services.some((s) => s.value === filters.on)) services.push({ value: filters.on, label: `Service ${filters.on}` });
+  const on = filters.on === "mine" ? services.filter((s) => mine.includes(s.value)).map((s) => s.label).join(", ") : services.find((s) => s.value === filters.on)?.label;
   return (
     <div className="wrap">
       <h1>{heading(filters, data[1])}</h1>
-      <FilterBar key={browseHref(filters, 1)} filters={filters} options={data[1]} thisYear={new Date().getFullYear()} />
+      <FilterBar key={browseHref(filters, 1)} filters={filters} options={data[1]} thisYear={new Date().getFullYear()} services={services} place={place} mine={mine.length > 0} signedIn={!!viewer} />
+      {on && <p className="hint credit">Streaming on {on} in {place}. From <a href="https://www.justwatch.com" target="_blank" rel="noopener">JustWatch</a>, through TMDB.</p>}
       {data[0].cards.length ? <Grid cards={data[0].cards} seen={await seenAmong(data[0].cards)} />
-        : <p>Nothing matches all of those filters. Remove one or two and try again.</p>}
+        : <p>{filters.hide && viewer && data[0].pages ? "You've seen everything on this page. Try the next one." : "Nothing matches all of those filters. Remove one or two and try again."}</p>}
       <Pager page={filters.page} pages={data[0].pages} href={(p) => browseHref(filters, p)} />
     </div>
   );

@@ -323,6 +323,32 @@ h2[tabindex="-1"]:focus { outline: none; }
 .feed h2 a { display: inline-block; padding: 2px 0; }
 .meta + .actions { margin-top: 14px; }
 .find { margin-bottom: 22px; }
+/* What should I watch tonight? */
+.tonight-link { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 14px; background: var(--deep); text-decoration: none; }
+.tonight-link:hover { background: var(--field); color: var(--ink); }
+.tonight-link > .icon:first-child { color: var(--pop); }
+.tonight-link > span { flex: 1; }
+.tonight-link b { display: block; font-size: 19px; line-height: 1.3; }
+.tonight-link span span { color: var(--soft); font-size: 16px; line-height: 1.4; }
+.tonight-form { display: grid; gap: 28px; max-width: 860px; }
+.chips { margin: 0; padding: 0; border: 0; }
+.chips legend { padding: 0 0 10px; font-size: 19px; font-weight: 700; }
+.chips .hint { margin-bottom: 12px; }
+.chips > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips label { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 18px; border: 1px solid var(--line); border-radius: 23px; font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.chips label:hover { border-color: var(--pop); background: var(--field); }
+.chips label:has(:checked) { border-color: var(--pop); background: var(--pop); color: var(--bg); }
+.chips label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.services label { padding-left: 9px; }
+.services img { border-radius: 8px; }
+.tonight-pick { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 34px; align-items: center; max-width: 1000px; margin-bottom: 22px; }
+.tonight-pick .poster { border-radius: 14px; }
+.tonight-pick h2 { font-size: clamp(27px, 4vw, 42px); }
+.tonight-pick h2 a { text-decoration: none; }
+.tonight-pick .meta { margin-bottom: 14px; }
+.why { margin: 0 0 6px; color: var(--pop); font-weight: 700; }
+.credit { margin: -14px 0 24px; }
+.part > summary + .tonight-form { margin-top: 12px; }
 /* When you watched something, and the diary */
 .watch-dates > p:first-child { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
 .watch-dates ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
@@ -610,6 +636,13 @@ button.hidden-bit:hover { background: var(--field); }
   .panel { padding: 18px; }
 }
 @media (max-width: 640px) {
+  .tonight-pick { grid-template-columns: 116px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .tonight-pick > div { display: contents; }
+  .tonight-pick .why { grid-column: 2; align-self: end; margin: 0; }
+  .tonight-pick > a { grid-row: span 3; }
+  .tonight-pick .meta, .tonight-pick h2 { margin: 0; }
+  .tonight-pick .meta { align-self: start; }
+  .tonight-pick p:not(.why, .meta), .tonight-pick .actions { grid-column: 1 / -1; margin: 0; }
   .calendar { gap: 4px; }
   .square { aspect-ratio: 2 / 3; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }

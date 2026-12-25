@@ -180,6 +180,20 @@ Still to do before a public launch:
 - **Left out:** what you've seen, already want, or pressed the cross on.
 - **The home page** shows one row, "Because you liked…", with a different favourite each day. The full list is under My list, For you.
 
+## What should I watch tonight?
+
+- **The order:** your want list first (up to 4), then suggestions from what you like, then popular titles rated 6.8 or more. Each pick says why it's there.
+- **"Have it" means** it's part of a subscription or free in your country. To rent or buy doesn't count.
+- **Services** are the 20 biggest in your country, without shops and channels sold inside other services. Your choice stays in a cookie, so it works without an account and in Browse.
+- **"Show me something else"** changes the number in the address, so going back shows the same picks.
+- At most 30 titles from each source are looked up, so a long want list doesn't mean hundreds of questions to TMDB.
+- Works in the browse-only preview too, without the personal parts.
+
+## Browse filters
+
+- **Streaming on, length, and hide what I've seen.** They're off with "In cinemas in", because a film in cinemas isn't streaming.
+- **Hiding** joins three of TMDB's pages into one, so a page doesn't come out nearly empty.
+
 ## Following
 
 - **What you see** is what's already on someone's profile: new reviews, favourites and public lists. What they've marked as seen isn't in it, even if they show that on their profile, because a busy week would bury everything else.

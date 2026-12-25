@@ -4,7 +4,8 @@ import { castOf, crewOf, type Person, type RawPerson } from "./credits";
 import { worksOf, type RawCredit } from "./filmography";
 import { bestMatch } from "./match";
 import { officialSite, pickTrailer, type RawPlace, type RawVideo } from "./watch";
-import { discoverQuery, type Filters, type MediaType } from "./filters";
+import { discoverQuery, lasting, onServices, type Filters, type MediaType, type Watching } from "./filters";
+import type { Ask } from "./tonight";
 
 export class TmdbError extends Error {
   constructor(readonly kind: "no-key" | "bad-key" | "missing" | "down") {
@@ -86,10 +87,41 @@ const toPage = (raw: RawPage, cards: Card[]): CardPage => ({
   cards, page: raw.page, pages: Math.min(raw.total_pages, 500), total: raw.total_results,
 });
 
-export async function browse(filters: Filters): Promise<CardPage> {
+export async function browse(filters: Filters, watching?: Watching): Promise<CardPage> {
   await io(); // "today" must be the visitor's today, not the build's
-  const raw = await tmdb<RawPage>(`/discover/${filters.type}`, discoverQuery(filters, new Date()));
+  const raw = await tmdb<RawPage>(`/discover/${filters.type}`, discoverQuery(filters, new Date(), watching));
   return toPage(raw, raw.results.map((r) => toCard(r, filters.type)));
+}
+
+const TOGETHER = 3;
+/** Three TMDB pages at a time, minus what's been seen, so a page never comes out nearly empty. */
+export async function browseUnseen(filters: Filters, watching: Watching, seenOf: (cards: Card[]) => Promise<Map<string, number>>): Promise<CardPage> {
+  const start = (filters.page - 1) * TOGETHER + 1;
+  const first = await browse({ ...filters, page: Math.min(start, 500) }, watching);
+  const rest = await Promise.all([1, 2].filter((n) => start + n <= first.pages).map((n) => browse({ ...filters, page: start + n }, watching)));
+  const cards = [...new Map([first, ...rest].flatMap((p) => p.cards).map((c) => [`${c.type}:${c.id}`, c])).values()], seen = await seenOf(cards);
+  return { cards: cards.filter((c) => !seen.has(`${c.type}:${c.id}`)), page: filters.page, pages: Math.ceil(first.pages / TOGETHER), total: first.total };
+}
+
+/** Popular titles that enough people rate well, for "What should I watch tonight?". */
+export async function discoverTonight(ask: Ask, country: string, now: Date): Promise<Card[]> {
+  const film = ask.type === "movie", get = (page: number) => tmdb<RawPage>(`/discover/${ask.type}`, {
+    include_adult: "false", sort_by: "popularity.desc", "vote_average.gte": "6.8", "vote_count.gte": film ? "200" : "80", page: String(page),
+    [film ? "primary_release_date.lte" : "first_air_date.lte"]: now.toISOString().slice(0, 10),
+    ...(ask.genres.length && { with_genres: ask.genres.join("|") }), ...(ask.minutes && lasting(String(ask.minutes), ask.type)), ...(ask.services.length && onServices(ask.services, country)),
+  }, 6 * HOUR);
+  const first = await get(1), page = 1 + ((ask.go - 1) % Math.min(first.total_pages || 1, 8));
+  return (page === 1 ? first : await get(page)).results.map((r) => toCard(r, ask.type));
+}
+
+type RawService = { provider_id: number; provider_name: string; logo_path: string | null; display_priorities?: Record<string, number> };
+export type StreamingService = { id: string; name: string; logo: string | null };
+/** The main streaming services in a country, biggest first. Shops, channels inside other services and doubles are left out. */
+export async function streamingServices(country: string): Promise<StreamingService[]> {
+  const raw = await tmdb<{ results: RawService[] }>("/watch/providers/movie", { watch_region: country }, 24 * HOUR);
+  return raw.results.filter((s) => !/channel|with ads|justwatch|store|kids|google play|amazon video$/i.test(s.provider_name))
+    .sort((a, b) => (a.display_priorities?.[country] ?? 999) - (b.display_priorities?.[country] ?? 999)).slice(0, 20)
+    .map((s) => ({ id: String(s.provider_id), name: s.provider_name, logo: s.logo_path }));
 }
 
 export type SearchHit = { kind: "title"; card: Card } | { kind: "person"; person: Person };

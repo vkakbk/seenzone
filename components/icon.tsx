@@ -14,6 +14,8 @@ const SHAPES = {
   filter: <path d="M4 7h16M7 12h10M10 17h4" />,
   play: <path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />,
   calendar: <path d="M4 6h16v14H4zM4 10.500h16M8 3v4M16 3v4" />,
+  moon: <path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z" />,
+  again: <path d="M20 5v5h-5M19.500 10A8 8 0 1 0 20 14" />,
   heart: <path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.300 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z" />,
   star: <path d="M12 3l2.700 5.800 6.300.700-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.700z" fill="currentColor" stroke="none" />,
 };

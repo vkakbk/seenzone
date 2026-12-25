@@ -29,7 +29,10 @@ createServer((req, res) => {
   const id = Number(p.split("/")[2]);
   let body;
   if (req.headers.authorization !== "Bearer test") { res.writeHead(401).end("{}"); return; }
-  if (p === "/discover/movie") body = page(q.get("region") === "IN" ? [films[1]] : q.get("with_genres") === "99" ? [] : films);
+  if (p.startsWith("/watch/providers/")) body = { results: [{ provider_id: 8, provider_name: "Netflix", logo_path: null, display_priorities: { IN: 1 } }, { provider_id: 119, provider_name: "Amazon Prime Video", logo_path: null, display_priorities: { IN: 2 } }, { provider_id: 2, provider_name: "Apple TV Store", logo_path: null, display_priorities: { IN: 0 } }] };
+  else if (p === "/discover/movie" && q.get("with_watch_providers") === "119") body = page([]);
+  else if (p === "/discover/movie" && q.get("with_runtime.lte") === "90") body = page([films[2]]);
+  else if (p === "/discover/movie") body = page(q.get("region") === "IN" ? [films[1]] : q.get("with_genres") === "99" ? [] : films);
   else if (p === "/discover/tv") body = page([show]);
   else if (p === "/trending/movie/week") body = page(films);
   else if (p === "/trending/tv/week") body = page([show]);

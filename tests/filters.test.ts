@@ -23,7 +23,7 @@ test("tv uses tv field names", () => {
 });
 test("malformed input is ignored", () => {
   const f = parseFilters({ region: "india", country: ["U$"], genre: "1,2", rating: "99", year: "abc", page: "-4", sort: "x" });
-  assert.deepEqual(f, { type: "movie", region: undefined, country: undefined, language: undefined, genre: undefined, rating: undefined, year: undefined, sort: "hot", page: 1 });
+  assert.deepEqual(f, { type: "movie", region: undefined, country: undefined, language: undefined, genre: undefined, rating: undefined, year: undefined, on: undefined, time: undefined, hide: undefined, sort: "hot", page: 1 });
 });
 test("page links keep the filters", () => {
   assert.equal(browseHref(parseFilters({ type: "tv", genre: "18" }), 3), "/browse?type=tv&genre=18&page=3");

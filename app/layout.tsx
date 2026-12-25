@@ -69,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <nav aria-label="Main">
             <Link href="/browse">Films</Link>
             <Link href="/browse?type=tv">TV</Link>
+            <Link href="/tonight">Tonight</Link>
             {!browseOnly() && <><Link href="/rooms">Rooms</Link><Link href="/seen">My list</Link></>}
           </nav>
           <SearchBox />

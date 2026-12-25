@@ -950,3 +950,52 @@ test("diary: change the day, watch it again, and see both on the calendar", asyn
   await page.getByRole("button", { name: "I don't remember" }).click();
   await expect(page.getByText("You don't remember when you watched this")).toBeVisible();
 });
+
+test("tonight: a few questions, then picks, starting with the want list", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /What should I watch tonight/ }).click();
+  await passesRules(page);
+  await page.getByText("Edge of my seat").click();
+  await page.getByText("Netflix").click();
+  await page.getByRole("button", { name: "Find me something" }).click();
+  await expect(page.getByRole("heading", { name: "Tonight, how about…" })).toBeVisible();
+  await expect(page.locator(".tonight-pick .why")).toHaveText("Well liked");
+  await expect(page.locator(".tonight-pick").getByText("On Netflix")).toBeVisible();
+  await page.goto("/browse"); // the services are remembered for the filters too
+  await page.locator("summary:visible", { hasText: "Filters" }).click();
+  await page.getByLabel("Streaming in India").selectOption("mine");
+  await page.getByRole("button", { name: "Show results" }).click();
+  await expect(page.getByText("Streaming on Netflix in India")).toBeVisible();
+
+  await join(page, "/join?next=/movie/2");
+  await page.getByRole("button", { name: "Want to watch Monsoon Heist" }).click();
+  await expect(page.getByRole("button", { name: "Want to watch Monsoon Heist" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/movie/1");
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(page.getByRole("button", { name: "✓ Seen" })).toBeVisible();
+  await page.goto("/tonight");
+  await expect(page.getByRole("checkbox", { name: "Netflix" })).toBeChecked();
+  await page.getByRole("button", { name: "Find me something" }).click();
+  await expect(page.locator(".tonight-pick .why")).toHaveText("On your want list");
+  await expect(page.locator(".tonight-pick h2")).toHaveText("Monsoon Heist");
+  await expect(page.locator(".grid .name", { hasText: "The Last Local Train" })).toHaveCount(0); // seen already
+  await page.getByRole("link", { name: "Show me something else" }).click();
+  await expect(page).toHaveURL(/go=2/);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await passesRules(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.goto("/tonight?go=1&on=119");
+  await expect(page.getByRole("heading", { name: "Nothing fits all of that" })).toBeVisible();
+
+  // Browse can leave out what's been seen, and go by length
+  await page.goto("/browse");
+  await expect(page.getByRole("link", { name: /The Last Local Train/ })).toBeVisible();
+  await page.locator("summary:visible", { hasText: "Filters" }).click();
+  await page.getByLabel("Hide what I've seen").check();
+  await page.getByRole("button", { name: "Show results" }).click();
+  await expect(page).toHaveURL(/hide=seen/);
+  await expect(page.getByRole("link", { name: /Monsoon Heist/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /The Last Local Train/ })).toHaveCount(0);
+  await page.goto("/browse?time=90");
+  await expect(page.locator(".card:visible")).toHaveCount(1);
+});

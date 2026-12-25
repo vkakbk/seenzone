@@ -22,7 +22,7 @@ const seedsFor = async (list: Like[]): Promise<Seed[]> => (await fewAtATime(list
 }))).filter((s) => s.similar.length);
 
 /** Leaves out what you've seen, already want, or turned down. */
-async function known(cards: Card[]): Promise<Set<string>> {
+export async function known(cards: Card[]): Promise<Set<string>> {
   const db = await userClient();
   const [seen, wants, skips] = await Promise.all([seenAmong(cards), myWants(), db.rpc("my_skips")]);
   if (skips.error) throw skips.error;
