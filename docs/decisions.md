@@ -228,6 +228,11 @@ Still to do before a public launch:
 - The length comes from TMDB. It closes 15 minutes after the credits, after 4 hours if TMDB doesn't give a length, or after 3 hours on pause.
 - Only a count of who's in is shown, plus who started it. Who took part is deleted within a couple of days, the next time anyone starts one.
 
+## Someone is typing
+
+- **Never by name,** like "3 people here now". Each open page makes up a random word for itself, so a page can tell its own typing from others' and count two people as two.
+- It's sent at most once every 3 seconds each, only from people in the room who are allowed to talk, and it fades after 6 seconds. What's being typed is never sent.
+
 ## Where you left off
 
 - **A room opens at the first message you haven't read,** under a line that says "New since you were here". Your own messages never count as new, and on a first visit there's no line.

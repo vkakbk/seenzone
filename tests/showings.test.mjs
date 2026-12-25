@@ -65,6 +65,15 @@ test("whoever started it can pause, carry on and end it; so can a moderator, and
   assert.equal(await shown(ann, room), null);
   ok(await start(bob, room)); // now somebody else can
 });
+test("typing: people in the room only, once every few seconds, and never a name", async () => {
+  const room = await open(), typing = (who, tab = "abcd1234") => who.db.rpc("typing", { p_room: room, p_tab: tab }), out = await person("away");
+  await fails(typing(out), "blocked");
+  await fails(typing(ann, "ann is here"), "not_found");
+  ok(await typing(ann)); // hasn't opened it, so nothing is sent
+  await shown(ann, room);
+  ok(await typing(ann)); ok(await typing(ann, "efgh5678"));
+  assert.equal(sql(`select string_agg(payload ->> 'tab' || (select count(*) from jsonb_object_keys(payload - 'id')), ',') from realtime.messages where topic = 'room:${room}' and event = 'typing'`), "abcd12341");
+});
 test("the usual doors: outsiders, mutes, locked rooms, odd waits and too many", async () => {
   const room = await open(), out = await person("out");
   await fails(start(out, room), "blocked");

@@ -75,6 +75,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const [chosen, setChosen] = useState(0);
   const [asking, setAsking] = useState(false);
   const [showing, setShowing] = useState(first.showing);
+  const [typers, setTypers] = useState<Record<string, number>>({}); // pages somebody is typing on, and when we last heard
   const [planning, setPlanning] = useState(false); // the watch together box is open
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
@@ -90,6 +91,8 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const arrived = useRef(new Map<number, number>()); // when each live message came in
   const marked = useRef(first.last_read ?? 0); // how far they've read, as far as the server knows
   const placed = useRef(false); // whether the room has been scrolled to where they left off
+  const tab = useRef(""); // a made-up word for this page, so it knows its own typing
+  const typedAt = useRef(0);
   const showingAt = useRef(0); // when the news about watching together last changed
   const touched = useRef(new Map<number, number>()); // when each message's votes or reactions last changed
   const draft = useRef(""); // what was half typed when they started fixing another message
@@ -170,6 +173,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       db.current = client;
       client.channel(`room:${room}`, { config: { private: true } })
         .on("broadcast", { event: "message" }, ({ payload }) => {
+          setTypers({}); // whoever is still typing shows up again in a moment
           gone.current.delete(payload.id); // held, then approved
           add(payload as Message);
           // Asking about the room marks its replies as read, so one you watch arrive doesn't ring later.
@@ -180,6 +184,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         .on("broadcast", { event: "reaction" }, ({ payload }) => update(payload.id, () => ({ reactions: payload.reactions })))
         .on("broadcast", { event: "poll" }, ({ payload }) => update(payload.id, () => ({ votes: payload.votes })))
         .on("broadcast", { event: "showing" }, ({ payload }) => onShowing(payload.ended ? null : { ...(payload as Showing), skew: Date.parse(payload.now) - Date.now() }))
+        .on("broadcast", { event: "typing" }, ({ payload }) => { if (payload.tab !== tab.current) setTypers((old) => ({ ...old, [payload.tab]: Date.now() })); })
         .on("broadcast", { event: "people" }, ({ payload }) => setInfo((old) => ({ ...old, people_here: payload.n })))
         .on("broadcast", { event: "room" }, () => void catchUp())
         .subscribe((status) => {
@@ -238,6 +243,19 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     return () => watch.disconnect();
   }, []);
 
+  // Somebody who stopped typing goes after a few seconds.
+  useEffect(() => {
+    if (!Object.keys(typers).length) return;
+    const timer = setTimeout(() => setTypers((old) => Object.fromEntries(Object.entries(old).filter(([, at]) => at > Date.now() - 6000))), 1500);
+    return () => clearTimeout(timer);
+  }, [typers]);
+  const tellTyping = () => {
+    if (!db.current || Date.now() - typedAt.current < 3500) return;
+    typedAt.current = Date.now();
+    tab.current ||= Math.random().toString(36).slice(2, 12).padEnd(8, "0");
+    void db.current.rpc("typing", { p_room: room, p_tab: tab.current }).then(() => {});
+  };
+
   const toEnd = () => { const el = log.current!; atEnd.current = true; el.scrollTop = el.scrollHeight; setUnread(0); };
 
   /** Loads back to where they left off, when that's more than a page ago. */
@@ -274,7 +292,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     const r = await postMessage(room, body, to?.id ?? null, poll ?? null).catch(() => ({ error: "That didn't send. Check your connection and try again." }) as Awaited<ReturnType<typeof postMessage>>);
     setSending(false);
     if (r.error) { if (to && r.error.includes("has gone")) setAnswering(null); return setError(r.error); } // what they typed stays put
-    lastSent.current = Date.now();
+    lastSent.current = Date.now(); typedAt.current = 0;
     if (poll) setAsking(false); else setText("");
     atEnd.current = true;
     add({ id: r.id!, username: me.username, staff: me.staff, body, held: r.held, mine: true, created_at: r.created_at!, minute: r.minute, reply_to: to?.id, reply_name: to?.username, reply_body: to?.body.slice(0, 140), poll, votes: poll?.map(() => 0) });
@@ -351,6 +369,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     setTimeout(() => el.setSelectionRange(to + 4, to + 4));
   };
 
+  const busyTyping = Object.keys(typers).length;
   const why = info.muted_until ? <>A moderator has muted you until <When at={info.muted_until} />. You can still read.</>
     : info.state === "locked" ? "A moderator has locked this room. You can read it but not post."
     : info.state === "quiet" ? "This room went quiet, so it's read-only. Ask for it again on the title's page to reopen it."
@@ -432,7 +451,10 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         {unread > 0 && <button type="button" className="button jump" onClick={toEnd}>{unread} new {unread === 1 ? "message" : "messages"} ↓</button>}
       </div>
       <div className="composer">
-        <p role="status" className="hint">{live === "no" ? "Reconnecting. New messages will show up when you're back." : note}</p>
+        <div className="line-under">
+          <p role="status" className="hint">{live === "no" ? "Reconnecting. New messages will show up when you're back." : note}</p>
+          {live !== "no" && !note && busyTyping > 0 && <p className="hint typing"><span aria-hidden="true"><i /><i /><i /></span>{busyTyping === 1 ? "Someone is typing" : busyTyping < 5 ? `${busyTyping} people are typing` : "Several people are typing"}</p>}
+        </div>
         <p role="alert" className="error">{error}</p>
         {why ? <p className="closed-note">{why}</p> : asking ? <PollForm busy={sending} post={(q, c) => void send(q, c)} cancel={() => { setAsking(false); setError(""); }} /> : (
           <>
@@ -442,7 +464,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
           <form className="row" onSubmit={(e) => { e.preventDefault(); void (fixing ? saveFix() : send()); }}>
             {info.seen && !fixing && !text ? <button type="button" className="button quiet poll-start" aria-label="Start a poll" title="Start a poll" onClick={() => { setAsking(true); setAnswering(null); setError(""); setNote(""); }}><Icon name="poll" /></button>
               : <button type="button" className="button quiet poll-start" aria-label="Hide selected words" title="Hide selected words" onPointerDown={(e) => e.preventDefault()} onClick={hide}><Icon name="hide" /></button>}
-            <textarea ref={box} aria-label="Your message" aria-autocomplete="list" aria-controls={matches.length ? "names" : undefined} aria-activedescendant={matches.length ? `name-${chosen}` : undefined} placeholder="Say something" rows={1} maxLength={500} value={text} onChange={(e) => { setText(e.target.value); setTyping(typingName(e.target.value, e.target.selectionStart)); setChosen(0); }} onBlur={() => setTyping(null)}
+            <textarea ref={box} aria-label="Your message" aria-autocomplete="list" aria-controls={matches.length ? "names" : undefined} aria-activedescendant={matches.length ? `name-${chosen}` : undefined} placeholder="Say something" rows={1} maxLength={500} value={text} onChange={(e) => { setText(e.target.value); if (e.target.value && !fixing) tellTyping(); setTyping(typingName(e.target.value, e.target.selectionStart)); setChosen(0); }} onBlur={() => setTyping(null)}
               onKeyDown={(e) => {
                 if (matches.length && !e.nativeEvent.isComposing) {
                   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return setChosen((chosen + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length); }

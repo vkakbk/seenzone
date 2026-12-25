@@ -522,6 +522,14 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await say(bob, "the bus was empty all along");
   await expect(said(page, "the bus was empty all along")).toBeVisible({ timeout: 3000 });
 
+  // Ann sees that somebody is typing, but not who. Bob doesn't see his own.
+  await bob.waitForTimeout(3200); // it's told at most every 3 seconds, and he has just sent something
+  await bob.getByLabel("Your message", { exact: true }).pressSequentially("hm", { delay: 50 });
+  await expect(page.getByText("Someone is typing")).toBeVisible();
+  await expect(bob.getByText("Someone is typing")).toHaveCount(0);
+  await bob.getByLabel("Your message", { exact: true }).fill("");
+  await expect(page.getByText("Someone is typing")).toHaveCount(0, { timeout: 10_000 });
+
   // Bob fixes what he said, thinks better of a second message, and Ann sees both changes
   await bob.getByRole("button", { name: "Options for your message" }).last().click();
   await bob.getByRole("button", { name: "Edit", exact: true }).click();

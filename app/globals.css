@@ -642,8 +642,14 @@ button.quote:hover { background: light-dark(rgb(18 22 42 / .15), rgb(11 14 26 / 
 .answering p { flex: 1; margin: 0; font-size: 15px; line-height: 1.35; }
 .answering p span { display: block; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jump { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; }
-.composer { padding-top: 10px; }
-.composer > .hint:empty { display: none; }
+.composer { padding-top: 4px; }
+.line-under { min-height: 22px; } /* always there, so the messages don't jump when it fills in */
+.typing { display: flex; align-items: center; gap: 8px; }
+.typing span { display: flex; gap: 4px; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); animation: typing 1.2s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; }
+.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes typing { 0%, 60%, 100% { opacity: .35; translate: 0 0; } 30% { opacity: 1; translate: 0 -3px; } }
 .composer form { flex-wrap: nowrap; gap: 10px; margin-top: 6px; }
 .composer textarea { flex: 1; min-height: 50px; max-height: 140px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--deep); color: var(--ink); font: inherit; resize: none; field-sizing: content; }
 .composer textarea::placeholder { color: var(--soft); }
