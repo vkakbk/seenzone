@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Link from "next/link";
 import { FilterBar } from "@/components/filter-bar";
 import { Grid, Pager } from "@/components/grid";
 import { TmdbProblem } from "@/components/tmdb-problem";
@@ -40,7 +41,7 @@ export default async function Browse({ searchParams }: PageProps<"/browse">) {
       <FilterBar key={browseHref(filters, 1)} filters={filters} options={data[1]} thisYear={new Date().getFullYear()} services={services} place={place} mine={mine.length > 0} signedIn={!!viewer} />
       {on && <p className="hint credit">Streaming on {on} in {place}. From <a href="https://www.justwatch.com" target="_blank" rel="noopener">JustWatch</a>, through TMDB.</p>}
       {data[0].cards.length ? <Grid cards={data[0].cards} seen={await seenAmong(data[0].cards)} />
-        : <p>{filters.hide && viewer && data[0].pages ? "You've seen everything on this page. Try the next one." : "Nothing matches all of those filters. Remove one or two and try again."}</p>}
+        : filters.hide && viewer && data[0].pages ? <p>You&apos;ve seen everything on this page. Try the next one.</p> : <><p>Nothing matches all of those filters. Remove one or two and try again.</p><p><Link className="button" href={filters.type === "tv" ? "/browse?type=tv" : "/browse"}>Clear filters</Link></p></>}
       <Pager page={filters.page} pages={data[0].pages} href={(p) => browseHref(filters, p)} />
     </div>
   );

@@ -24,10 +24,9 @@ export function SeenButton({ id, initial, signedIn, out, quiet, again = 0, rooms
   };
   return (
     <div>
-      <button type="button" className={quiet || seen ? "button quiet" : "button"} aria-pressed={seen} disabled={busy} onClick={toggle}>
+      <button type="button" className={quiet || seen ? "button quiet" : "button"} aria-pressed={seen} title={seen ? "Press again to undo" : undefined} disabled={busy} onClick={toggle}>
         {busy ? "Saving…" : seen ? "✓ Seen" : "Mark as seen"}
       </button>
-      {seen && !busy && <span className="after">Press again to undo</span>}
       <p role="alert" className="error">{error}</p>
       {fresh && seen && rooms && <AfterSeen spot={{ type: "movie", id, season: null, episode: null }} room={rooms.rooms[0]} needed={rooms.needed} />}
     </div>

@@ -52,19 +52,18 @@ export default async function UserPage({ params, searchParams }: PageProps<"/use
         <Avatar name={p.username} colour={p.colour} picture={p.picture} size={104} />
         <div>
           <h1>{p.username}</h1>
-          <p className="meta">{p.staff && <span className="mod">Moderator</span>}<span>Joined <When at={p.joined} only="date" /></span></p>
+          <p className="meta">{p.staff && <span className="mod">Moderator</span>}<span>Joined <When at={p.joined} only="date" /></span>{stand?.follows_me && <span>Follows you</span>}</p>
           <div className="row">
             {!p.mine && !viewer && <Link className="button" href={`/signin?next=/user/${name}`}>Follow</Link>}
             {stand && (stand.blocked ? <><span>You&apos;ve blocked them.</span><Unblock username={name} /></> : <><FollowButton name={name} on={stand.following} />{(stand.together || (stand.following && stand.follows_me)) && <Link className="button quiet" href={`/user/${name}/together`}>{stand.together === "asks_me" ? "Asked to pick together" : "Pick together"}</Link>}{(stand.taste || (stand.following && stand.follows_me)) && <Link className="button quiet" href={`/user/${name}/taste`}>{stand.taste === "asks_me" ? "Asked to compare taste" : "Compare taste"}</Link>}<ActButton className="plain" act={blockPerson.bind(null, name)} label={`Block ${name}`} sure={`Block ${name}? You won't see their messages in rooms, and neither of you can follow the other. They won't be told.`}>Block</ActButton></>)}
             {p.mine && <Link className="button quiet" href="/account#profile">Edit profile</Link>}{p.mine && <Link className="button quiet" href="/year?y=all">Your stats</Link>}{!p.mine && isStaff(viewer?.role) && <Link className="button quiet" href={`/mod/people/${name}`}>Moderate</Link>}</div>
-          {stand?.follows_me && <p className="hint">Follows you</p>}
         </div>
       </header>
       {s && (
         <section>
           <h2 className="sr">In numbers</h2>
           <dl className="figures">
-            {([["Films seen", s.films], ["Seen this year", s.films_this_year], ["Shows", s.shows], ["Episodes", s.episodes], ["Average rating", s.average?.toFixed(1)]] as const).filter(([, n]) => n !== undefined).map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}
+            {([[s.films === 1 ? "Film seen" : "Films seen", s.films], ["Seen this year", s.films_this_year], [s.shows === 1 ? "Show" : "Shows", s.shows], [s.episodes === 1 ? "Episode" : "Episodes", s.episodes], ["Average rating", s.average?.toFixed(1)]] as const).filter(([, n]) => n !== undefined).map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}
           </dl>
           {p.mine && !p.shows_seen && <p className="hint">Only you can see these numbers and your seen list. You can change that in Edit profile.</p>}
         </section>

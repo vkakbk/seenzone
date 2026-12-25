@@ -403,6 +403,19 @@ One known limit: inline scripts are allowed, because pages are partly built ahea
 - **Favourite directors** come from films only, since a show's episodes have many.
 - **Running times and directors** are fetched the first time, 60 titles per visit, then kept. The page says so while it's still adding titles.
 
+## Going over every screen
+
+Every page was photographed on a phone and a computer, in both looks, with a full account and an empty one. What changed:
+
+- **Rooms on a phone** have the back button and the name on one line, and a slimmer room night, so more of the talk fits.
+- **My list and Following** keep their choices on one line on a phone, sliding sideways, with the chosen one in view.
+- **A film's buttons** line up in two columns on a phone, and joining the chat comes straight after marking it seen.
+- **Somebody new** sees what Seenzone is for at the top of the home page.
+- **Empty pages** always have a button for what to do next.
+- **Charts and big numbers are navy in the light look.** The darker gold is for words, and looked muddy in large areas.
+- **"Rooms waiting to open"** used to be called "Trending around the world", which sounded the same as "Trending now". Rooms you asked for leave that list once they're open.
+- **"Bring in your history"** is on My list while it has fewer than 20 things. After that it's in your account.
+
 ## Backups
 
 - **Every day at 9 pm**, or when the computer is next on. Each copy is tested by building a practice database from it and counting every row. The newest 14 are kept in `backups/`, which git and Vercel ignore. `backups/log.txt` says how each one went.

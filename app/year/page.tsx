@@ -32,7 +32,7 @@ export default async function YearPage({ searchParams }: PageProps<"/year">) {
   const sum = addUp(rows);
   const marks = new Map<string, number>();
   for (const r of rows) marks.set(`${r.type}:${r.id}`, (marks.get(`${r.type}:${r.id}`) ?? 0) + r.times);
-  const facts = [["Films", sum.films.toLocaleString("en")], ["Episodes", sum.episodes.toLocaleString("en")], ["Shows", sum.shows.toLocaleString("en")], ["Films watched again", sum.again ? sum.again.toLocaleString("en") : undefined], ["Average rating", sum.average?.toFixed(1)], ["Reviews", reviews ? reviews.toLocaleString("en") : undefined]] as const;
+  const facts = [[sum.films === 1 ? "Film" : "Films", sum.films.toLocaleString("en")], [sum.episodes === 1 ? "Episode" : "Episodes", sum.episodes.toLocaleString("en")], [sum.shows === 1 ? "Show" : "Shows", sum.shows.toLocaleString("en")], ["Films watched again", sum.again ? sum.again.toLocaleString("en") : undefined], ["Average rating", sum.average?.toFixed(1)], [reviews === 1 ? "Review" : "Reviews", reviews ? reviews.toLocaleString("en") : undefined]] as const;
   return (
     <div className="wrap">
       <h1>{year === now ? `${year} so far` : `Your ${year}`}</h1>

@@ -53,7 +53,7 @@ export default async function NotificationsPage() {
     <div className="wrap">
       <h1>Notifications</h1>
       {newest && <ReadBell until={newest} />}
-      {!list.length && <p>Nothing yet. Replies, mentions, new followers, friends who want to pick together, compare taste or share a list, new work from actors and directors you follow, rooms you asked for, room nights and moderator decisions show up here.</p>}
+      {!list.length && <><p>Nothing yet. You&apos;ll hear here when someone replies to you or follows you, when a room you asked for opens, and when someone you follow has something new.</p><p><Link className="button quiet" href="/rooms">See the rooms</Link></p></>}
       <ul className="notes">
         {list.map((n, i) => {
           const d = describe(n);

@@ -57,6 +57,7 @@ export async function Diary({ month, now, latest }: { month: string; now: string
       </div>
       <div className="diary">
         {rows.length === 0 && <p>{first ? "Nothing this month." : "Mark something as seen and it lands here, on the day you watched it."}</p>}
+        {!first && <p><Link className="button" href="/browse">Find something you&apos;ve watched</Link></p>}
         {[...days].map(([day, list]) => (
           <section key={day} id={`d${Number(day.slice(8))}`}>
             <h3>{weekdayText(day)}</h3>

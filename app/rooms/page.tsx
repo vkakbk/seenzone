@@ -36,8 +36,8 @@ async function Worldwide({ open }: { open: OpenRoom[] }) {
   if (!cards.length) return null;
   return (
     <section>
-      <h2>Trending around the world</h2>
-      <p>What everyone is watching today. A film&apos;s room opens once enough people who&apos;ve seen it ask.</p>
+      <h2>Rooms waiting to open</h2>
+      <p>What everyone is watching today, around the world. A film&apos;s room opens once enough people who&apos;ve seen it ask.</p>
       <RoomCards cards={cards} />
     </section>
   );
@@ -45,7 +45,9 @@ async function Worldwide({ open }: { open: OpenRoom[] }) {
 
 export default async function RoomsPage() {
   if (browseOnly()) redirect("/");
-  const [open, asks, blocks, seen, planned, been] = await Promise.all([openRooms(), myAsks(), myBlocks(), myRooms(), nights(), roomsBeen()]);
+  const [open, asked, blocks, seen, planned, been] = await Promise.all([openRooms(), myAsks(), myBlocks(), myRooms(), nights(), roomsBeen()]);
+  // One that has opened moves up to the open rooms, unless it's news to you.
+  const asks = asked.filter((a) => a.is_news || a.state !== "open");
   const mine = seen.filter((r) => !been.some((b) => b.id === r.id));
   return (
     <div className="wrap stack">

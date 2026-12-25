@@ -41,7 +41,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           {peopleFirst && who}
           {people.length > 0 && data.cards.length > 0 && <h2 className="small">Films and shows</h2>}
           {data.cards.length ? <Grid cards={data.cards} seen={await seenAmong(data.cards)} />
-            : people.length === 0 && <p>No films, shows or people {data.pages > page ? "on this page" : "found"}. Check the spelling, or try the original title.</p>}
+            : people.length === 0 && <><p>No films, shows or people {data.pages > page ? "on this page" : "found"}. Check the spelling, or try the original title.</p><p><Link className="button quiet" href="/browse"><Icon name="filter" />Browse with filters</Link></p></>}
           {!peopleFirst && who}
           <Pager page={page} pages={data.pages} href={(p) => `/search?${new URLSearchParams({ q, page: String(p) })}`} />
         </>

@@ -37,7 +37,7 @@ export async function BigOne({ hottest }: { hottest?: Card }) {
   return (
     <Hero backdrop={t.backdrop} tall>
       <div className="big-one">
-        <p className="lead">What did you just watch?</p>
+        {viewer || browseOnly() ? <p className="lead">What did you just watch?</p> : <p className="lead pitch">Track what you watch, write one honest review, and talk it over with people who&apos;ve seen it too.</p>}
         <h1>{t.name}</h1>
         <p className="meta">
           {t.year && <span>{t.year}</span>}

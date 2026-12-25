@@ -378,6 +378,22 @@ test("want to watch: from a poster, from the title page, and gone once seen", as
   await expect(page.getByText("Nothing here yet.")).toBeVisible();
 });
 
+test("on a phone: the choices are one line with yours in view, and nothing sticks out", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await expect(page.getByText("write one honest review")).toBeVisible(); // what this place is, for somebody new
+  await join(page, "/join?next=/seen");
+  for (const [path, name] of [["/seen?show=for-you", "For you"], ["/following?show=stars", "Actors and directors"], ["/seen", "Seen"]]) {
+    await page.goto(path);
+    const chosen = page.getByRole("navigation", { name: "Show" }).getByRole("link", { name, exact: true });
+    await expect(chosen).toHaveAttribute("aria-current", "page");
+    await expect(chosen).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await passesRules(page);
+  }
+  await expect(page.getByRole("link", { name: "Bring in your history" })).toBeVisible(); // an empty list says what to do
+});
+
 test("My list: search it, sort it, and show only films or TV", async ({ page }) => {
   await join(page, "/join?next=/movie/3");
   for (const path of ["/movie/3", "/movie/1", "/movie/2"]) {
@@ -428,7 +444,7 @@ test("profiles: reviews and favourites show, what you've seen only if you say so
   await expect(visitor.getByRole("heading", { name })).toBeVisible();
   await expect(visitor.locator(".card:visible .name")).toHaveText(["Quiet Orbit"]);
   await expect(visitor.locator(".review-list:visible")).toContainText(word);
-  await expect(visitor.getByText("Films seen")).toHaveCount(0);
+  await expect(visitor.getByText(/Films? seen/)).toHaveCount(0);
   await visitor.goto(`/user/${name}?show=seen`);
   await expect(visitor.getByRole("heading", { name: "Reviews" })).toBeVisible();
 
@@ -442,7 +458,7 @@ test("profiles: reviews and favourites show, what you've seen only if you say so
   await expect(page.getByLabel("Show what I've seen")).toBeChecked();
   await expect(page.locator(".who")).toHaveCSS("background-color", "rgb(142, 59, 208)");
   await visitor.reload();
-  await expect(visitor.getByText("Films seen")).toBeVisible();
+  await expect(visitor.getByText("Film seen", { exact: true })).toBeVisible();
   await visitor.getByRole("link", { name: "Seen", exact: true }).click();
   await expect(visitor.locator(".grid:visible .card .name")).toHaveText(["Quiet Orbit"]);
   await visitor.goto("/user/nobody_here_1");

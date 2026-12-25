@@ -8,6 +8,7 @@ import { Feed } from "@/components/feed";
 import { FollowButton } from "@/components/follow-button";
 import { Face } from "@/components/people";
 import { Grid, StepPager } from "@/components/grid";
+import { Pills } from "@/components/pills";
 import { browseOnly } from "@/lib/env";
 import { parsePage } from "@/lib/filters";
 import { myFeed, myMatches, myPeople, myTastes } from "@/lib/follows";
@@ -23,7 +24,7 @@ const SIZE = 20;
 const day = (date: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date));
 
 async function Stars({ stars }: { stars: Star[] }) {
-  if (!stars.length) return <p>Follow actors, directors and writers to see what they&apos;re making next. Open someone&apos;s page from the cast of a film, and press Follow.</p>;
+  if (!stars.length) return <><p>Follow actors, directors and writers to see what they&apos;re making next. Open someone&apos;s page from the cast of a film, and press Follow.</p><p><Link className="button" href="/search">Search for someone</Link></p></>;
   const soon = new Map<string, Card & { date: string; who: string[] }>();
   for (const s of stars) for (const w of s.coming) {
     if (!w.date) continue;
@@ -65,17 +66,18 @@ export default async function FollowingPage({ searchParams }: PageProps<"/follow
         <div className="bare"><label>Find someone by username<input name="find" defaultValue={find} maxLength={21} autoCapitalize="none" autoComplete="off" spellCheck={false} required /></label><button className="button quiet">Find</button></div>
         {find && <p role="status">Nobody is called {find}. Usernames have to match exactly.</p>}
       </form>
-      <nav className="seasons" aria-label="Show">
-        <Link href="/following" aria-current={show ? undefined : "page"}>Latest</Link>
-        <Link href="/following?show=people" aria-current={show === "people" ? "page" : undefined}>You follow {people.length}</Link>
-        <Link href="/following?show=followers" aria-current={show === "followers" ? "page" : undefined}>Follow you {followers.length}</Link>
-        <Link href="/following?show=together" aria-current={show === "together" ? "page" : undefined}>Together{matches.length + tastes.length ? ` ${matches.length + tastes.length}` : ""}</Link>
-        <Link href="/following?show=stars" aria-current={show === "stars" ? "page" : undefined}>Actors and directors{stars.length ? ` ${stars.length}` : ""}</Link>
-      </nav>
+      <Pills label="Show" items={[
+        { href: "/following", name: "Latest", on: !show },
+        { href: "/following?show=people", name: `You follow ${people.length}`, on: show === "people" },
+        { href: "/following?show=followers", name: `Follow you ${followers.length}`, on: show === "followers" },
+        { href: "/following?show=together", name: `Together${matches.length + tastes.length ? ` ${matches.length + tastes.length}` : ""}`, on: show === "together" },
+        { href: "/following?show=stars", name: `Actors and directors${stars.length ? ` ${stars.length}` : ""}`, on: show === "stars" },
+      ]} />
       {!show ? (
         <>
           {feed.length ? <Feed items={feed.slice(0, SIZE)} />
             : <p>{page > 1 ? "That's everything." : people.length ? "Nothing from them yet. Their new reviews, favourites and public lists show up here." : "You don't follow anyone yet. Open someone's profile from a review, and press Follow."}</p>}
+          {!feed.length && !people.length && page === 1 && <p><Link className="button" href="/browse?sort=top">Find a film with reviews</Link></p>}
           <StepPager page={page} more={feed.length > SIZE} href={(p) => `/following?page=${p}`} />
         </>
       ) : show === "stars" ? <Stars stars={stars} /> : show === "together" ? (
