@@ -23,10 +23,10 @@ async function room(...people) {
   return { id, film };
 }
 /** Listens like a browser does. */
-function listen(who, id, got) {
+function listen(who, id, got, events = ["message", "remove", "room"]) {
   return new Promise((resolve) => {
     const channel = who.db.channel(`room:${id}`, { config: { private: true } });
-    for (const event of ["message", "remove", "room"]) channel.on("broadcast", { event }, (m) => got.push({ event, at: Date.now(), ...m.payload }));
+    for (const event of events) channel.on("broadcast", { event }, (m) => got.push({ event, at: Date.now(), ...m.payload }));
     channel.subscribe((status) => { if (status !== "CLOSED") resolve(status); });
     open.push(who.db);
   });
@@ -195,4 +195,58 @@ test("trending counts people before messages, and visitors can see it", async ()
   assert.ok(at(busy) < at(loud));
   const [state] = ok(await visitor().rpc("film_rooms", { p_ids: [busy.film, 1] }));
   assert.deepEqual([state.tmdb_id, state.room_id, state.state], [busy.film, busy.id, "open"]);
+});
+
+test("reactions: one of each per person, only from people in the room, sent live as numbers", async () => {
+  const [cat, dan] = await Promise.all([person("cat"), person("dan")]);
+  const { id } = await room(cat, dan);
+  const m = ok(await say(cat.id, id, "what a twist"));
+  const got = [];
+  assert.equal(await listen(dan, id, got, ["reaction"]), "SUBSCRIBED");
+  const react = (who, emoji, on = true, message = m.id) => admin.rpc("react", { p_user: who.id, p_message: message, p_emoji: emoji, p_on: on });
+  assert.deepEqual(ok(await react(cat, "🔥")), { "🔥": 1 });
+  assert.deepEqual(ok(await react(cat, "🔥")), { "🔥": 1 });
+  assert.deepEqual(ok(await react(dan, "🔥")), { "🔥": 2 });
+  assert.deepEqual(ok(await react(cat, "🔥", false)), { "🔥": 1 });
+  await fails(react(cat, "💩"), "not_found");
+  await fails(react(ann, "🔥"), "blocked"); // never came in
+  assert.ok((await cat.db.rpc("react", { p_user: dan.id, p_message: m.id, p_emoji: "🔥", p_on: true })).error);
+  const [seen] = await read(dan.db, id);
+  assert.deepEqual([seen.reactions, seen.my_reactions], [{ "🔥": 1 }, ["🔥"]]);
+  await wait(500);
+  assert.deepEqual(got.at(-1).reactions, { "🔥": 1 });
+  assert.ok(!JSON.stringify(got).includes(dan.id));
+  ok(await mod.db.rpc("mod_message", { p_message: m.id, p_action: "remove" }));
+  await fails(react(dan, "🔥"), "not_found");
+});
+
+test("replies quote the message until it's removed, blocked or erased, and stay in their room", async () => {
+  const [cat, dan] = await Promise.all([person("cat2"), person("dan2")]);
+  const { id } = await room(cat, dan), other = await room(cat, dan);
+  const reply = (who, to, where = id) => admin.rpc("post_message", { p_user: who.id, p_room: where, p_body: "agreed", p_hold_reason: null, p_reply_to: to }).single();
+  const first = ok(await say(cat.id, id, "the ending was a dream"));
+  await fails(reply(dan, first.id, other.id), "reply_gone");
+  const back = ok(await reply(dan, first.id));
+  const quote = async (db) => { const m = (await read(db, id)).find((x) => x.id === back.id); return [m.reply_to, m.reply_body]; };
+  assert.deepEqual(await quote(cat.db), [first.id, "the ending was a dream"]);
+  // Somebody who blocked the first person doesn't get their words through a reply
+  const eve = await person("eve2");
+  ok(await eve.db.rpc("accept_warning", { p_room: id }));
+  ok(await eve.db.rpc("block_author", { p_message: first.id }));
+  assert.deepEqual(await quote(eve.db), [first.id, null]);
+  const { username } = ok(await admin.from("profiles").select("username").eq("id", cat.id).single());
+  ok(await admin.rpc("react", { p_user: cat.id, p_message: back.id, p_emoji: "👍", p_on: true }));
+  ok(await admin.rpc("delete_account", { p_user: cat.id, p_username: username }));
+  assert.deepEqual(await quote(dan.db), [first.id, null]);
+  assert.deepEqual((await read(dan.db, id))[0].reactions, {});
+});
+
+test("the count of people in a room is made on the server, once each", async () => {
+  const [cat, dan] = await Promise.all([person("cat3"), person("dan3")]);
+  const { id } = await room(cat, dan);
+  const info = async (who) => ok(await who.db.rpc("room_info", { p_room: id }))[0].people_here;
+  assert.equal(await info(cat), 1);
+  assert.equal(await info(cat), 1);
+  assert.equal(await info(dan), 2);
+  assert.equal(await info(ann), 2); // still at the door, so not counted
 });

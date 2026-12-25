@@ -58,7 +58,7 @@ export function Episodes({ id, season, episodes, initial, signedIn, canTrack, ro
                 {rooms && <RoomDoor spot={{ type: "tv", id, season, episode: e.number }} room={rooms.rooms.find((r) => r.episode_number === e.number)} needed={rooms.needed} seen={done} signedIn={signedIn} superadmin={superadmin} />}
               </div>
               {signedIn && (e.out || done ? (
-                <button type="button" className="button quiet" aria-pressed={done} aria-label={`Episode ${e.number} seen`} disabled={busy} onClick={() => save([e.number], !done)}>
+                <button type="button" className="button quiet" aria-pressed={done} aria-label={`${done ? "✓ Seen" : "Seen it"}: episode ${e.number}`} disabled={busy} onClick={() => save([e.number], !done)}>
                   {done ? "✓ Seen" : "Seen it"}
                 </button>
               ) : <span className="hint">Not out yet</span>)}

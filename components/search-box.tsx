@@ -37,7 +37,7 @@ export function SearchBox({ value = "", id = "q" }: { value?: string; id?: strin
   const go = (to: string) => { setOpen(false); setText(value); input.current?.blur(); router.push(to); };
 
   return (
-    <Form action="/search" className="search" role="search" onSubmit={() => setOpen(false)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+    <Form action="/search" className="search" role="search" aria-label={id === "q" ? "Quick search" : "Search"} onSubmit={() => setOpen(false)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <label htmlFor={id} className="sr">Film, show or person</label>
       <Icon name="search" />
       <input ref={input} id={id} name="q" type="search" required maxLength={100} value={text} placeholder="Films, shows and people" autoComplete="off" enterKeyHint="search"

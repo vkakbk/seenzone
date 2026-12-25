@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Seenzone",
+  "short_name": "Seenzone",
+  "description": "Track what you've seen, review it, and talk about it with people who've just seen it too.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "en",
+  "background_color": "#0b0e1a",
+  "theme_color": "#0b0e1a",
+  "categories": ["entertainment", "social"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Search", "url": "/search" },
+    { "name": "Rooms", "url": "/rooms" },
+    { "name": "My list", "url": "/seen" }
+  ]
+}

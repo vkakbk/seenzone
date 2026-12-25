@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Anton, Archivo } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { myAsks } from "@/lib/rooms";
 import { getViewer } from "@/lib/supabase";
 import { When } from "@/components/when";
 import { Menu } from "@/components/menu";
+import { OfflineReady } from "@/components/offline-ready";
 import { SearchBox } from "@/components/search-box";
 import { Tabs } from "@/components/tabs";
 import { signOut } from "./actions";
@@ -20,7 +21,10 @@ const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "Seenzone", template: "%s | Seenzone" },
   description: "Track what you've seen, write one honest review, and talk it over in a room full of people who've just seen it too.",
+  icons: { apple: "/apple-touch-icon.png" },
+  appleWebApp: { title: "Seenzone", statusBarStyle: "black" },
 };
+export const viewport: Viewport = { themeColor: "#0b0e1a", colorScheme: "dark" };
 
 function Badge({ n, what }: { n: number; what: string }) {
   return <b className="badge"><span className="sr">, </span>{n}<span className="sr"> {what}</span></b>;
@@ -64,6 +68,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${anton.variable} ${archivo.variable}`}>
       <body>
+        {/* Sent with cookies, so it also loads on a preview that sits behind a login. */}
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <a href="#main" className="skip">Skip to content</a>
         <Suspense fallback={null}><BanNotice /></Suspense>
         <header className="top">
@@ -88,6 +94,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/about">About and credits</Link>
         </footer>
         <Suspense fallback={null}><BottomBar /></Suspense>
+        <OfflineReady />
       </body>
     </html>
   );

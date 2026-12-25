@@ -1,33 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { readFile } from "node:fs/promises";
-
-const INBOX = "http://127.0.0.1:57724/api/v1";
-const unique = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-
-async function codeFor(email: string, page: Page, about = /Seenzone/): Promise<string> {
-  let code = "";
-  await expect(async () => {
-    const list = await (await page.request.get(`${INBOX}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-    code = /\d{6}/.exec(list.messages.find((m: { Subject: string }) => about.test(m.Subject))?.Subject ?? "")?.[0] ?? "";
-    expect(code).not.toBe("");
-  }).toPass({ timeout: 10_000 });
-  return code;
-}
-
-async function join(page: Page, from = "/join") {
-  const name = unique();
-  const email = `${name}@example.com`;
-  await page.goto(from);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Username").fill(name);
-  await page.getByLabel("I'm 18 or older").check();
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await page.getByLabel("Code").fill(await codeFor(email, page));
-  await page.getByRole("button", { name: "Join", exact: true }).click();
-  await expect(page.locator(".who")).toHaveText(name);
-  return { name, email };
-}
+import { codeFor, join, passesRules, unique } from "./join";
 
 test("a stranger finds a film, joins, marks it seen, and can undo it", async ({ page }) => {
   await page.goto("/");
@@ -54,16 +28,16 @@ test("a stranger finds a film, joins, marks it seen, and can undo it", async ({ 
 
 test("episodes: blurred until tapped, tracked one by one or by season", async ({ page }) => {
   await join(page, "/join?next=/tv/50");
-  const cover = page.getByRole("button", { name: "Show spoiler: episode 1" });
+  const cover = page.getByRole("button", { name: "Spoiler. Tap to see: episode 1" });
   await expect(cover).toBeVisible();
   await cover.click();
   await expect(cover).toHaveCount(0);
   await expect(page.locator(".spoiler[data-open=true] p")).toHaveCSS("filter", "none");
-  await page.getByRole("button", { name: "Episode 2 seen" }).click();
+  await page.getByRole("button", { name: /[Ss]een.*: episode 2$/ }).click();
   await expect(page.getByText("1 of 3 seen")).toBeVisible();
   await page.getByRole("button", { name: "Mark everything out so far" }).click();
   await expect(page.getByText("2 of 3 seen")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Episode 3 seen" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /[Ss]een.*: episode 3$/ })).toHaveCount(0);
   await page.getByRole("link", { name: "Season 2" }).click();
   await expect(page.getByText("0 of 1 seen")).toBeVisible();
   await page.goto("/seen");
@@ -166,7 +140,7 @@ test("browse-only preview works without accounts or a database", async ({ page }
   await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Reviews" })).toHaveCount(0);
   await at("/tv/50");
-  await expect(page.getByRole("button", { name: "Show spoiler: episode 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Spoiler. Tap to see: episode 1" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
   for (const path of ["/join", "/signin", "/seen", "/rooms", "/account"]) {
     await at(path);
@@ -279,6 +253,10 @@ test("reviews: write, hide a spoiler, edit, vote, report, moderate", async ({ pa
   const item = bob.locator(".queue > li:visible", { hasText: word });
   await expect(item).toContainText("Held by the filter: Link");
   await expect(item).toContainText("Reported once");
+  await passesRules(bob);
+  await bob.goto("/mod");
+  await passesRules(bob);
+  await bob.goto("/mod?show=reviews");
   await item.getByRole("button", { name: "Remove" }).click();
   await expect(item).toHaveCount(0);
   await page.goto("/movie/2");
@@ -291,7 +269,7 @@ test("tv reviews belong to a season; visitors read but can't vote", async ({ pag
   const word = unique();
   await join(page, "/join?next=" + encodeURIComponent("/tv/50?season=2"));
   await expect(page.getByText("Mark at least one episode as seen")).toBeVisible();
-  await page.getByRole("button", { name: "Episode 1 seen" }).click();
+  await page.getByRole("button", { name: /[Ss]een.*: episode 1$/ }).click();
   await page.getByLabel("Review Season 2").fill(`${word} better than the first`);
   await page.getByLabel("The whole review is a spoiler").check();
   await page.getByRole("button", { name: "Post review" }).click();
@@ -299,7 +277,7 @@ test("tv reviews belong to a season; visitors read but can't vote", async ({ pag
 
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto("/tv/50?season=2&sort=new");
-  await review(visitor, word).getByRole("button", { name: /Show spoiler/ }).click();
+  await review(visitor, word).getByRole("button", { name: /Spoiler/ }).click();
   await expect(review(visitor, word)).toContainText("better than the first");
   await review(visitor, word).getByRole("link", { name: "Sign in to upvote" }).click();
   await expect(visitor).toHaveURL(/signin/);
@@ -380,7 +358,7 @@ test("want to watch: from a poster, from the title page, and gone once seen", as
   await expect(mark("Monsoon Heist")).toHaveAttribute("aria-pressed", "true");
   await page.goto("/movie/4"); // not out yet: you can still want it
   await page.getByRole("button", { name: "Want to watch Not Out Yet" }).click();
-  await expect(page.getByRole("button", { name: "Want to watch Not Out Yet" })).toHaveText("On your list");
+  await expect(page.getByRole("button", { name: "Want to watch Not Out Yet" })).toHaveAttribute("aria-pressed", "true");
   await page.goto("/seen");
   await page.getByRole("link", { name: "Want to watch" }).click();
   await expect(page.locator(".card:visible .name")).toHaveText(["Not Out Yet", "Monsoon Heist"]);
@@ -398,7 +376,7 @@ test("profiles: reviews and favourites show, what you've seen only if you say so
   const word = unique();
   await page.getByRole("button", { name: "Mark as seen" }).click();
   await page.getByRole("button", { name: "Favourite Quiet Orbit" }).click();
-  await expect(page.getByRole("button", { name: "Favourite Quiet Orbit" })).toHaveText("A favourite");
+  await expect(page.getByRole("button", { name: "Favourite Quiet Orbit" })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Review Quiet Orbit").fill(`${word} floats along nicely`);
   await page.getByRole("button", { name: "Post review" }).click();
   await page.getByRole("link", { name: "Newest" }).click();
@@ -433,7 +411,7 @@ test("profiles: reviews and favourites show, what you've seen only if you say so
 test("search suggests as you type, by mouse or keyboard, and finds people", async ({ page }) => {
   await page.goto("/about");
   const box = page.getByRole("combobox", { name: "Film, show or person" });
-  const options = page.getByRole("option");
+  const options = page.getByRole("listbox", { name: "Suggestions" }).getByRole("option");
   await box.pressSequentially("train", { delay: 40 });
   await expect(options).toHaveCount(2); // the adult one is left out
   await expect(page.getByRole("option", { name: /Train Person/ })).toContainText("The Last Local Train");
@@ -493,7 +471,7 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   const admin = database();
   const film = 500_000_000 + Math.floor(Math.random() * 400_000_000);
   const said = (p: Page, text: string) => p.locator(".msg:visible", { hasText: text });
-  const say = async (p: Page, text: string) => { await p.getByLabel("Your message").fill(text); await p.keyboard.press("Enter"); await expect(said(p, text)).toBeVisible(); };
+  const say = async (p: Page, text: string) => { await p.getByLabel("Your message", { exact: true }).fill(text); await p.keyboard.press("Enter"); await expect(said(p, text)).toBeVisible(); };
 
   // Ann has seen it and asks. Nine more asks open the room, and she's told.
   await page.goto(`/movie/${film}`);
@@ -528,17 +506,37 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   const { name: bobName } = await join(bob, bob.url());
   await expect(bob.getByRole("heading", { name: "Spoilers ahead" })).toBeVisible();
   await bob.getByRole("button", { name: "Spoil it, let me in" }).click();
-  await expect(bob.getByLabel("Your message")).toBeVisible();
+  await expect(bob.getByLabel("Your message", { exact: true })).toBeVisible();
 
   // They talk, live, both ways
   await expect(async () => { await say(page, `hello ${unique()}`); await expect(bob.locator(".msg:visible")).not.toHaveCount(0, { timeout: 1000 }); }).toPass({ timeout: 15_000 });
   await say(bob, "the bus was empty all along");
   await expect(said(page, "the bus was empty all along")).toBeVisible({ timeout: 3000 });
-  await bob.getByLabel("Your message").fill("see www.example.com/x");
+
+  // Ann reacts and replies; both of them see it, and the count of people
+  await expect(page.getByText("2 people here now")).toBeVisible();
+  await page.getByRole("button", { name: `Options for ${bobName}'s message` }).click();
+  await page.getByRole("button", { name: "Funny" }).click();
+  await expect(said(bob, "the bus was empty").getByRole("button", { name: "Funny, 1" })).toHaveAttribute("aria-pressed", "false");
+  await said(bob, "the bus was empty").getByRole("button", { name: "Funny, 1" }).click();
+  await expect(said(page, "the bus was empty").getByRole("button", { name: "Funny, 2" })).toHaveAttribute("aria-pressed", "true");
+  await said(page, "the bus was empty").getByRole("button", { name: "Funny, 2" }).click();
+  await expect(said(bob, "the bus was empty").getByRole("button", { name: "Funny, 1" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: `Options for ${bobName}'s message` }).click();
+  await page.getByRole("button", { name: "Reply" }).click();
+  await expect(page.getByText(`Replying to ${bobName}`)).toBeVisible();
+  await say(page, "I knew it");
+  await expect(page.getByText(`Replying to ${bobName}`)).toHaveCount(0);
+  await expect(said(bob, "I knew it").getByRole("button", { name: new RegExp(`In reply to ${bobName}\\s*:\\s*the bus was empty all along`) })).toBeVisible();
+  await page.getByRole("button", { name: `Options for ${bobName}'s message` }).click();
+  await passesRules(page);
+  await passesRules(bob);
+  await page.getByRole("button", { name: `Options for ${bobName}'s message` }).click();
+  await bob.getByLabel("Your message", { exact: true }).fill("see www.example.com/x");
   await bob.keyboard.press("Enter");
   await expect(bob.getByText("New accounts can't post links")).toBeVisible();
-  await expect(bob.getByLabel("Your message")).toHaveValue("see www.example.com/x");
-  await bob.getByLabel("Your message").fill("");
+  await expect(bob.getByLabel("Your message", { exact: true })).toHaveValue("see www.example.com/x");
+  await bob.getByLabel("Your message", { exact: true }).fill("");
 
   // Fifty people at once, and both browsers show all of it in the same order
   const id = Number(room.split("/").pop());
@@ -561,7 +559,8 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   const options = page.getByRole("button", { name: `Options for ${bobName}'s message` });
   await options.click();
   await page.getByRole("button", { name: `Block ${bobName}` }).click();
-  await expect(said(page, "the bus was empty")).toHaveCount(0);
+  await expect(options).toHaveCount(0);
+  await expect(said(page, "I knew it")).toContainText("A message that isn't here any more");
   await page.getByRole("link", { name: /^Rooms/ }).click();
   await expect(page.locator("footer")).toBeVisible(); // hidden inside a room, back outside
   await page.getByRole("button", { name: `Unblock ${bobName}` }).click();
@@ -572,12 +571,13 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await options.click();
   await page.getByRole("button", { name: "Mute 1 hour" }).click();
   await expect(page.getByText(`${bobName} is muted for an hour.`)).toBeVisible();
-  await bob.getByLabel("Your message").fill("can I talk?");
+  await bob.getByLabel("Your message", { exact: true }).fill("can I talk?");
   await bob.keyboard.press("Enter");
   await expect(bob.getByText("A moderator has muted you").first()).toBeVisible();
   await options.click();
   await page.getByRole("button", { name: "Remove message" }).click();
-  await expect(said(bob, "the bus was empty")).toHaveCount(0);
+  await expect(bob.locator(".msg:visible .bubble > p", { hasText: "the bus was empty" })).toHaveCount(0);
+  await expect(said(bob, "I knew it")).toContainText("A message that isn't here any more");
 
   // Closing sends everyone out
   page.on("dialog", (d) => d.accept());

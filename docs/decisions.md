@@ -111,7 +111,6 @@ Act 4's finish line, "rooms fill without us begging anyone", needs real people. 
 Still to do before a public launch:
 
 - Set `CONTACT_EMAIL`.
-- Add a button for deleting an account. Until then it's done by hand.
 - Decide how long the moderation log is kept. Nobody can edit it, so it outlives a deleted account.
 - Check the page against where the database ends up being hosted, and against the privacy law that applies.
 
@@ -140,3 +139,12 @@ Still to do before a public launch:
 - **"You've seen 3 of 65"** counts every listed title once, including appearances as themselves.
 - **Suggestions** come from our own server, so TMDB never sees who is typing. They start at two letters, after a 0.18 second pause. Enter still searches for exactly what was typed.
 - **Search results** put people or titles first depending on which the best match is.
+
+## Livelier rooms and finishing touches
+
+- **Reactions** are six fixed emoji, shown as counts. Nobody sees who reacted, so there's no pile-on to watch.
+- **Replies** quote one message from the same room. If that message is removed, erased or from someone you blocked, the quote says "A message that isn't here any more".
+- **"3 people here now"** is counted on the server, once per person, from anyone seen in the last 75 seconds. The notes behind it are cleared after about 10 minutes, and names are never shown.
+- **Emails** use the site's colours and carry the code only: no links, no tracking pictures.
+- **Home screen app:** it can be installed where the site has https. Offline shows one plain page and nothing else is stored, so nothing private stays on a shared phone.
+- **Accessibility:** the browser tests run axe over every page at phone and desktop size, and walk the main pages by keyboard.

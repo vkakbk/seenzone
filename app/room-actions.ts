@@ -17,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   room_closed: "This room isn't taking messages right now.",
   muted: "A moderator has muted you for now. You can still read.",
   no_links_yet: "New accounts can't post links for the first day.",
+  reply_gone: "The message you're replying to has gone. Send it without the reply?",
   slow_mode: "Slow mode is on. Wait a few seconds between messages.",
   own_message: "You can't do that to your own message.",
   staff_target: "You can't mute a moderator.",
@@ -79,14 +80,23 @@ export async function acceptWarning(room: number): Promise<Result> {
   return {};
 }
 
-export async function postMessage(room: number, body: string): Promise<Result & { id?: number; held?: boolean; created_at?: string }> {
+export async function postMessage(room: number, body: string, replyTo: number | null = null): Promise<Result & { id?: number; held?: boolean; created_at?: string }> {
   const viewer = await getViewer();
   if (!viewer) return { error: SIGN_IN };
   const text = String(body ?? "").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (replyTo !== null && !whole(replyTo, 1)) return { error: FAILED };
   if (!whole(room, 1) || !text) return { error: "Write something first." };
   if (text.length > 500) return { error: "That's over 500 characters. Split it in two." };
-  const { data, error } = await adminClient().rpc("post_message", { p_user: viewer.id, p_room: room, p_body: text, p_hold_reason: holdReason(text) }).single();
+  const { data, error } = await adminClient().rpc("post_message", { p_user: viewer.id, p_room: room, p_body: text, p_hold_reason: holdReason(text), p_reply_to: replyTo }).single();
   return error ? explain(error, "post_message") : (data as { id: number; held: boolean; created_at: string });
+}
+
+export async function react(message: number, emoji: string, on: boolean): Promise<Result & { reactions?: Record<string, number> }> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  if (!whole(message, 1)) return { error: FAILED };
+  const { data, error } = await adminClient().rpc("react", { p_user: viewer.id, p_message: message, p_emoji: String(emoji), p_on: on === true });
+  return error ? explain(error, "react") : { reactions: data as Record<string, number> };
 }
 
 export async function reportMessage(message: number, reason: string): Promise<Result> {

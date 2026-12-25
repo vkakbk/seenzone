@@ -3,12 +3,13 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { blockAuthor, chatAccess, modMessage, postMessage, reportMessage } from "@/app/room-actions";
+import { blockAuthor, chatAccess, modMessage, postMessage, react, reportMessage } from "@/app/room-actions";
 import type { Message, RoomInfo } from "@/lib/rooms";
 import { localDay, useHere, When } from "./when";
 
 const PAGE = 50;
 const REASONS = [["spoiler", "Spoiler for something else"], ["abuse", "Abuse or hate"], ["spam", "Spam"], ["other", "Something else"]] as const;
+const EMOJI = [["👍", "Like"], ["❤️", "Love"], ["😂", "Funny"], ["😮", "Surprised"], ["😢", "Sad"], ["🔥", "Fire"]] as const;
 const OOPS = "That didn't work. Check your connection and try again.";
 
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
@@ -49,17 +50,21 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const [live, setLive] = useState<"starting" | "yes" | "no">("starting");
   const [unread, setUnread] = useState(0);
   const [menu, setMenu] = useState<number | null>(null);
+  const [hiddenNames, setHiddenNames] = useState(first.blocked); // the same list as below, for drawing
+  const [reporting, setReporting] = useState(false);
+  const [answering, setAnswering] = useState<Message | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const db = useRef<SupabaseClient | null>(null);
-  const log = useRef<HTMLOListElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   const keep = useRef<number | null>(null); // distance from the bottom to hold while older messages load
   const hidden = useRef(new Set(first.blocked));
   const lastSent = useRef(0);
   const gone = useRef(new Set<number>());
+  const box = useRef<HTMLTextAreaElement>(null);
 
   const add = useCallback((m: Message) => {
     if (hidden.current.has(m.username) || gone.current.has(m.id)) return;
@@ -75,6 +80,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     if (now) {
       if (!now.can_read) return router.refresh();
       hidden.current = new Set(now.blocked);
+      setHiddenNames(now.blocked);
       setInfo(now);
     }
     if (page) setList((old) => merge(old, (page as Message[]).toReversed().filter((m) => !gone.current.has(m.id))));
@@ -91,7 +97,9 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
       db.current = client;
       client.channel(`room:${room}`, { config: { private: true } })
         .on("broadcast", { event: "message" }, ({ payload }) => add(payload as Message))
-        .on("broadcast", { event: "remove" }, ({ payload }) => { gone.current.add(payload.id); setList((old) => old.filter((m) => m.id !== payload.id)); })
+        .on("broadcast", { event: "remove" }, ({ payload }) => { gone.current.add(payload.id); setList((old) => old.filter((m) => m.id !== payload.id).map((m) => (m.reply_to === payload.id ? { ...m, reply_name: null, reply_body: null } : m))); })
+        .on("broadcast", { event: "reaction" }, ({ payload }) => setList((old) => old.map((m) => (m.id === payload.id ? { ...m, reactions: payload.reactions } : m))))
+        .on("broadcast", { event: "people" }, ({ payload }) => setInfo((old) => ({ ...old, people_here: payload.n })))
         .on("broadcast", { event: "room" }, () => void catchUp())
         .subscribe((status) => {
           if (ended) return;
@@ -148,13 +156,14 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     // The normal two-second gap is waited out quietly. Longer slow modes explain themselves.
     const gap = info.slow_seconds <= 2 ? lastSent.current + info.slow_seconds * 1000 + 50 - Date.now() : 0;
     if (gap > 0) await new Promise((done) => setTimeout(done, gap));
-    const r = await postMessage(room, body).catch(() => ({ error: "That didn't send. Check your connection and try again." }) as Awaited<ReturnType<typeof postMessage>>);
+    const r = await postMessage(room, body, answering?.id ?? null).catch(() => ({ error: "That didn't send. Check your connection and try again." }) as Awaited<ReturnType<typeof postMessage>>);
     setSending(false);
-    if (r.error) return setError(r.error); // what they typed stays put
+    if (r.error) { if (answering && r.error.includes("has gone")) setAnswering(null); return setError(r.error); } // what they typed stays put
     lastSent.current = Date.now();
     setText("");
     atEnd.current = true;
-    add({ id: r.id!, username: me.username, staff: me.staff, body, held: r.held, mine: true, created_at: r.created_at! });
+    add({ id: r.id!, username: me.username, staff: me.staff, body, held: r.held, mine: true, created_at: r.created_at!, reply_to: answering?.id, reply_name: answering?.username, reply_body: answering?.body.slice(0, 140) });
+    setAnswering(null);
   };
 
   const run = async (act: Promise<{ error?: string }>, done: string, then?: () => void) => {
@@ -164,6 +173,22 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     setMenu(null); setNote(done); then?.();
   };
 
+  const mark = async (m: Message, emoji: string) => {
+    const on = !m.my_reactions?.includes(emoji);
+    setMenu(null); setError("");
+    const r = await react(m.id, emoji, on).catch(() => ({ error: OOPS }) as Awaited<ReturnType<typeof react>>);
+    if (r.error) return setError(r.error);
+    const mine = (had: string[] = []) => (on ? [...new Set([...had, emoji])] : had.filter((e) => e !== emoji));
+    setList((old) => old.map((o) => (o.id === m.id ? { ...o, reactions: r.reactions, my_reactions: mine(o.my_reactions) } : o)));
+  };
+  const answer = (m: Message) => { setAnswering(m); setMenu(null); box.current?.focus(); };
+  const show = (id: number) => {
+    const el = log.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
+    if (!el) return setNote("That message is further back. Press Earlier messages to find it.");
+    el.scrollIntoView({ block: "center" });
+    el.focus();
+  };
+
   const why = info.muted_until ? <>A moderator has muted you until <When at={info.muted_until} />. You can still read.</>
     : info.state === "locked" ? "A moderator has locked this room. You can read it but not post."
     : info.state === "quiet" ? "This room went quiet, so it's read-only. Ask for it again on the title's page to reopen it."
@@ -171,14 +196,15 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
 
   return (
     <div className="chat">
+      <p className="live here">{info.people_here > 1 ? `${info.people_here} people here now` : "Just you here now"}</p>
       <div className="log-frame">
-        <ol ref={log} className="log" role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => {
+        <div ref={log} className="log" role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => {
           const el = e.currentTarget;
           atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
           if (atEnd.current && unread) setUnread(0);
         }}>
-          {more && <li className="centre"><button type="button" className="button quiet" onClick={older}>Earlier messages</button></li>}
-          {!list.length && <li className="centre">Nobody has said anything yet. Go first.</li>}
+          {more && <div className="centre"><button type="button" className="button quiet" onClick={older}>Earlier messages</button></div>}
+          {!list.length && <div className="centre">Nobody has said anything yet. Go first.</div>}
           {list.map((m, i) => {
             const before = list[i - 1];
             const mine = m.username === me.username;
@@ -186,46 +212,65 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
             const follows = !newDay && before?.username === m.username && Date.parse(m.created_at) - Date.parse(before.created_at) < 300_000;
             return (
               <Fragment key={m.id}>
-                {newDay && <li className="centre day">{localDay(m.created_at)}</li>}
-                <li className="msg" data-mine={mine} data-follows={follows}>
+                {newDay && <div className="centre day">{localDay(m.created_at)}</div>}
+                <div className="msg" data-mine={mine} data-follows={follows} data-id={m.id} tabIndex={-1}>
                   {!follows && !mine && <p className="by"><Link href={`/user/${m.username}`}><b>{m.username}</b></Link>{m.staff && <span className="mod">Moderator</span>}</p>}
                   <div className="line">
-                    <p className="bubble">{m.body}<span className="at"> <When at={m.created_at} only="time" /></span></p>
-                    {!mine && <button type="button" className="dots" aria-label={`Options for ${m.username}'s message`} aria-expanded={menu === m.id} onClick={() => setMenu(menu === m.id ? null : m.id)}>⋯</button>}
+                    <div className="bubble">
+                      {m.reply_to && (m.reply_name && m.reply_body && !hiddenNames.includes(m.reply_name)
+                        ? <button type="button" className="quote" onClick={() => show(m.reply_to!)}><b><span className="sr">In reply to </span>{m.reply_name}<span className="sr">: </span></b><span>{m.reply_body}</span></button>
+                        : <span className="quote">A message that isn&apos;t here any more</span>)}
+                      <p>{m.body}<span className="at"> <When at={m.created_at} only="time" /></span></p>
+                    </div>
+                    {!m.held && <button type="button" className="dots" aria-label={mine ? "Options for your message" : `Options for ${m.username}'s message`} aria-expanded={menu === m.id} onClick={() => { setReporting(false); setMenu(menu === m.id ? null : m.id); }}>⋯</button>}
                   </div>
+                  {m.reactions && Object.keys(m.reactions).length > 0 && (
+                    <div className="reactions">
+                      {EMOJI.filter(([e]) => m.reactions![e]).map(([e, label]) => (
+                        <button key={e} type="button" aria-pressed={!!m.my_reactions?.includes(e)} aria-label={`${label}, ${m.reactions![e]}`} disabled={!!why} onClick={() => mark(m, e)}><span aria-hidden="true">{e}</span> {m.reactions![e]}</button>
+                      ))}
+                    </div>
+                  )}
                   {m.held && <p className="hint">Waiting for a moderator. Only you can see it.</p>}
                   {menu === m.id && (
                     <div className="msg-menu" ref={reveal}>
-                      <p><b>Report it</b></p>
-                      <div className="row">{REASONS.map(([value, label]) => <button key={value} type="button" className="button quiet" onClick={() => run(reportMessage(m.id, value), "Reported. A moderator will look at it.")}>{label}</button>)}</div>
+                      {!why && <div className="pick" role="group" aria-label="React">{EMOJI.map(([e, label]) => <button key={e} type="button" aria-label={label} title={label} aria-pressed={!!m.my_reactions?.includes(e)} onClick={() => mark(m, e)}>{e}</button>)}</div>}
+                      {reporting && <p><b>What&apos;s wrong with it?</b></p>}
+                      {reporting && <div className="row">{REASONS.map(([value, label]) => <button key={value} type="button" className="button quiet" onClick={() => run(reportMessage(m.id, value), "Reported. A moderator will look at it.")}>{label}</button>)}</div>}
                       <div className="row">
-                        <button type="button" className="plain" onClick={() => run(blockAuthor(m.id), `You won't see messages from ${m.username} any more. You can undo that on the Rooms page.`, () => {
+                        {!why && <button type="button" className="plain" onClick={() => answer(m)}>Reply</button>}
+                        {!mine && !reporting && <button type="button" className="plain" onClick={() => setReporting(true)}>Report</button>}
+                        {!mine && <button type="button" className="plain" onClick={() => run(blockAuthor(m.id), `You won't see messages from ${m.username} any more. You can undo that on the Rooms page.`, () => {
                           hidden.current.add(m.username);
                           setList((old) => old.filter((o) => o.username !== m.username));
-                        })}>Block {m.username}</button>
+                          setHiddenNames([...hidden.current]);
+                        })}>Block {m.username}</button>}
                         {staff && <button type="button" className="plain" onClick={() => run(modMessage(m.id, "remove"), "Removed.")}>Remove message</button>}
-                        {staff && !m.staff && <button type="button" className="plain" onClick={() => run(modMessage(m.id, "mute_hour"), `${m.username} is muted for an hour.`)}>Mute 1 hour</button>}
+                        {staff && !mine && !m.staff && <button type="button" className="plain" onClick={() => run(modMessage(m.id, "mute_hour"), `${m.username} is muted for an hour.`)}>Mute 1 hour</button>}
                         {staff && !m.staff && <button type="button" className="plain" onClick={() => run(modMessage(m.id, "mute_day"), `${m.username} is muted for a day.`)}>Mute 1 day</button>}
                         {staff && !m.staff && <Link href={`/mod/people/${m.username}?from=message:${m.id}`}>Strike or ban</Link>}
                       </div>
                     </div>
                   )}
-                </li>
+                </div>
               </Fragment>
             );
           })}
-        </ol>
+        </div>
         {unread > 0 && <button type="button" className="button jump" onClick={toEnd}>{unread} new {unread === 1 ? "message" : "messages"} ↓</button>}
       </div>
       <div className="composer">
         <p role="status" className="hint">{live === "no" ? "Reconnecting. New messages will show up when you're back." : note}</p>
         <p role="alert" className="error">{error}</p>
         {why ? <p className="closed-note">{why}</p> : (
+          <>
+          {answering && <div className="answering"><p><b>Replying to {answering.username === me.username ? "yourself" : answering.username}</b><span>{answering.body}</span></p><button type="button" className="dots" aria-label="Cancel reply" onClick={() => { setAnswering(null); box.current?.focus(); }}>×</button></div>}
           <form className="row" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-            <textarea aria-label="Your message" placeholder="Say something" rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
+            <textarea ref={box} aria-label="Your message" placeholder="Say something" rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape") setAnswering(null); if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
             <button className="button" disabled={sending || !text.trim()}>Send</button>
           </form>
+          </>
         )}
         {!why && (info.slow_seconds > 2 || text.length > 400) && (
           <p className="hint">{[info.slow_seconds > 2 && `Slow mode: one message every ${info.slow_seconds} seconds.`, text.length > 400 && `${500 - text.length} characters left.`].filter(Boolean).join(" ")}</p>

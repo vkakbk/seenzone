@@ -23,4 +23,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/|favicon.ico|.*\\.svg$).*)"] };
+export const config = { matcher: ["/((?!_next/|favicon.ico|sw.js|offline.html|.*\\.(?:svg|png|webmanifest)$).*)"] };

@@ -35,7 +35,7 @@ export function WantButton({ type, id, name, on, signedIn }: Props & { signedIn:
   if (!signedIn) return <Link className="button quiet" href={`/signin?next=/${type}/${id}`}><Icon name="list" />Want to watch</Link>;
   return (
     <div>
-      <button type="button" className="button quiet" aria-pressed={shown} aria-label={`Want to watch ${name}`} disabled={busy} onClick={toggle}><Icon name="list" />{shown ? "On your list" : "Want to watch"}</button>
+      <button type="button" className="button quiet" aria-pressed={shown} aria-label={`Want to watch ${name}`} disabled={busy} onClick={toggle}><Icon name="list" />Want to watch</button>
       <p role="alert" className="error">{error}</p>
     </div>
   );
@@ -45,7 +45,7 @@ export function FavouriteButton({ type, id, name, on }: Props) {
   const { shown, error, busy, toggle } = useToggle(on, (v) => setFavourite(type, id, v));
   return (
     <div>
-      <button type="button" className="button quiet" aria-pressed={shown} aria-label={`Favourite ${name}`} disabled={busy} onClick={toggle}><Icon name="heart" />{shown ? "A favourite" : "Favourite"}</button>
+      <button type="button" className="button quiet" aria-pressed={shown} aria-label={`Favourite ${name}`} disabled={busy} onClick={toggle}><Icon name="heart" />Favourite</button>
       <p role="alert" className="error">{error}</p>
     </div>
   );
