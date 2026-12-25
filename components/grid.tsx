@@ -30,11 +30,24 @@ export function Grid({ cards, seen }: { cards: Card[]; seen: Map<string, number>
 
 export function Pager({ page, pages, href }: { page: number; pages: number; href: (page: number) => string }) {
   if (pages <= 1) return null;
+  const jump = (label: string, to: number) => <Link href={href(to)} className="button quiet">{label}</Link>;
   return (
     <nav className="pager" aria-label="Pages">
-      {page > 1 && <Link href={href(page - 1)} className="button quiet">Previous</Link>}
-      <span>Page {page.toLocaleString("en")} of {pages.toLocaleString("en")}</span>
-      {page < pages && <Link href={href(page + 1)} className="button quiet">Next</Link>}
+      <p>Page {page.toLocaleString("en")} of {pages.toLocaleString("en")}</p>
+      {page > 1 && (
+        <div>
+          {page > 2 && jump("First", 1)}
+          {page > 10 && jump("Back 10", page - 10)}
+          {jump("Previous", page - 1)}
+        </div>
+      )}
+      {page < pages && (
+        <div>
+          {jump("Next", page + 1)}
+          {page + 10 <= pages && jump("Skip 10", page + 10)}
+          {page < pages - 1 && jump("Last", pages)}
+        </div>
+      )}
     </nav>
   );
 }

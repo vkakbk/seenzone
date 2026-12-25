@@ -75,7 +75,9 @@ button, input, select { font: inherit; }
 .stub { position: absolute; left: -6px; bottom: 14px; padding: 5px 20px 5px 12px; background: var(--pop); color: var(--deep); font-weight: 800; font-size: 15px; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 17%, 100% 34%, calc(100% - 7px) 50%, 100% 67%, calc(100% - 7px) 84%, 100% 100%, 0 100%); }
 .name { display: block; margin-top: 10px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 2px 0 0; color: var(--soft); font-size: 15px; }
-.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 36px; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 36px; }
+.pager p { margin: 0; }
+.pager div { display: flex; gap: 8px; }
 .notice { background: var(--deep); padding: 26px; border-radius: 8px; }
 
 .title { display: grid; grid-template-columns: minmax(220px, 380px) minmax(0, 1fr); gap: 28px 52px; align-items: start; margin-bottom: 48px; }
@@ -118,5 +120,7 @@ button, input, select { font: inherit; }
   .episodes li { grid-template-columns: 36px minmax(0, 1fr); }
   .episodes li > :last-child:not(div) { grid-column: 2; justify-self: start; }
   .search .button { padding: 0 18px; }
+  .pager p, .pager div { width: 100%; }
+  .pager div .button { flex: 1; padding: 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

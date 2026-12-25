@@ -6,7 +6,7 @@ const show = { id: 50, name: "Harbour Nights", media_type: "tv", poster_path: nu
 const films = [film(1, "The Last Local Train"), film(2, "Monsoon Heist"), film(3, "Quiet Orbit"), film(4, "Not Out Yet", { release_date: "2099-01-01", vote_count: 0 })];
 const genre = { id: 53, name: "Thriller" };
 const more = { overview: "A driver finds out who is on the night train.", original_language: "te", origin_country: ["IN"], genres: [genre], credits: { cast: [{ id: 1, name: "Asha Rao", character: "Driver" }], crew: [{ name: "V. Kumar", job: "Director" }] } };
-const page = (results) => ({ page: 1, total_pages: 3, total_results: results.length, results });
+const page = (results) => ({ page: 1, total_pages: 37, total_results: results.length, results });
 
 let dropped = false;
 createServer((req, res) => {
