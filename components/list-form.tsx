@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteList, saveList } from "@/app/lists-actions";
 
-export function ListForm({ list }: { list?: { id: number; name: string; about: string; public: boolean } }) {
+export function ListForm({ list, shared }: { list?: { id: number; name: string; about: string; public: boolean }; shared?: boolean }) {
   const router = useRouter();
   const [note, setNote] = useState<{ error?: string; done?: string }>({});
   const [busy, start] = useTransition();
@@ -20,7 +20,7 @@ export function ListForm({ list }: { list?: { id: number; name: string; about: s
       <label>Name<input name="name" defaultValue={list?.name} maxLength={80} required placeholder="Best heist films" /></label>
       <label>What&apos;s it about? (optional)<textarea name="about" rows={2} maxLength={500} defaultValue={list?.about} /></label>
       <label className="check"><input type="checkbox" name="public" defaultChecked={list?.public} /> Public: show it on my profile</label>
-      <p className="hint">Leave this off and only you can see it.</p>
+      <p className="hint">{shared ? "Leave this off and only the people on it can see it." : "Leave this off and only you can see it."}{!list && " You can invite friends to add to it once it's made."}</p>
       <p role="alert" className="error">{note.error}</p>
       <p role="status" className="done">{note.done}</p>
       <div className="row"><button className="button" disabled={busy}>{list ? "Save" : "Make list"}</button></div>

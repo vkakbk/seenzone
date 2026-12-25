@@ -1329,3 +1329,45 @@ test("replies to a review: answer it, hear about it, hide a spoiler, report, mod
   await visitor.reload();
   await expect(visitor.locator(".replies li:visible")).toHaveCount(1);
 });
+
+test("a shared list: invite a friend, they join and add, then leave", async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  const admin = database();
+  const ann = await join(page, "/join?next=/list/new");
+  await page.goto("/list/new");
+  await page.getByLabel("Name").fill("Rainy nights");
+  await page.getByRole("button", { name: "Make list" }).click();
+  await expect(page.getByText("You can invite people once you follow each other.")).toBeVisible();
+  const other = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+  const bob = await join(other, "/join");
+  const ids = Object.fromEntries((await admin.from("profiles").select("id, username").in("username", [ann.name, bob.name])).data!.map((p) => [p.username, p.id]));
+  await admin.rpc("set_follow", { p_user: ids[ann.name], p_username: bob.name, p_on: true });
+  await admin.rpc("set_follow", { p_user: ids[bob.name], p_username: ann.name, p_on: true });
+  await page.reload();
+  await page.getByLabel("Someone who follows you back").selectOption(bob.name);
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  const on = page.getByRole("list", { name: "People on this list" });
+  await expect(on).toContainText("Invited");
+  await passesRules(page);
+
+  await other.goto("/notifications");
+  await other.getByRole("link", { name: /invited you to add to their list Rainy nights/ }).click();
+  await expect(other.getByRole("heading", { name: `${ann.name} invited you to add to this list` })).toBeVisible();
+  await passesRules(other);
+  await other.getByRole("button", { name: "Join the list" }).click();
+  await other.getByRole("link", { name: "Add titles" }).click();
+  await other.getByLabel("Add a film or show").fill("monsoon");
+  await other.getByRole("button", { name: "Add Monsoon Heist" }).click();
+  await expect(other.getByRole("list", { name: "On this list" })).toContainText(`added by ${bob.name}`);
+  await expect(other.getByRole("button", { name: "Delete this list" })).toHaveCount(0);
+  await passesRules(other);
+  await other.goto("/seen?show=lists");
+  await expect(other.getByText(`1 title, by ${ann.name}`)).toBeVisible();
+
+  await page.goto("/notifications");
+  await expect(page.locator("main")).toContainText(`${bob.name} joined your list Rainy nights`);
+  await other.getByRole("link", { name: /Rainy nights/ }).click();
+  other.once("dialog", (d) => d.accept());
+  await other.getByRole("button", { name: "Leave list" }).click();
+  await expect(other.getByRole("heading", { name: "We can't find that one" })).toBeVisible();
+});

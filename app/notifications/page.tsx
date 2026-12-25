@@ -30,6 +30,8 @@ function describe(n: Notice): { icon: "calendar" | "chat" | "check" | "flag" | "
     case "night_new": return { icon: "calendar", href: `/room/${n.room_id}`, text: <>A room night is planned for a room you asked for: <b>{where(n)}</b>, <When at={n.words!} weekday /></> };
     case "night_off": return { icon: "calendar", href: "/rooms", text: <>The room night for <b>{where(n)}</b> on <When at={n.words!} weekday /> was called off</> };
     case "list_ok": return { icon: "check", href: "/seen?show=lists", text: <>A moderator checked your list <b>{n.title}</b>, and it&apos;s up</> };
+    case "list_invite": return { icon: "list", href: `/list/${n.room_id}`, text: <><b>{n.who}</b> invited you to add to their list <b>{n.title}</b></> };
+    case "list_join": return { icon: "list", href: `/list/${n.room_id}`, text: <><b>{n.who}</b> joined your list <b>{n.title}</b></> };
     case "list_removed": return { icon: "flag", href: "/account", text: <>A moderator removed your list <b>{n.title}</b></> };
     case "strike": return { icon: "flag", href: "/account", text: <>You got a strike: <b>{ruleName(n.words)}</b></> };
     case "appeal_yes": return { icon: "check", href: "/account", text: <>Your appeal was accepted, and the {n.words} was undone</> };
@@ -46,7 +48,7 @@ export default async function NotificationsPage() {
     <div className="wrap">
       <h1>Notifications</h1>
       {newest && <ReadBell until={newest} />}
-      {!list.length && <p>Nothing yet. Replies, mentions, new followers, friends who want to pick together, rooms you asked for, room nights and moderator decisions show up here.</p>}
+      {!list.length && <p>Nothing yet. Replies, mentions, new followers, friends who want to pick together or share a list, rooms you asked for, room nights and moderator decisions show up here.</p>}
       <ul className="notes">
         {list.map((n, i) => {
           const d = describe(n);

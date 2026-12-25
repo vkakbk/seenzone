@@ -227,6 +227,15 @@ Still to do before a public launch:
 - **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
 - The person who planned it can call it off until it starts, and so can moderators.
 
+## Shared lists
+
+- **The maker invites people who follow them back,** up to 10. They have to say yes. A no isn't reported to the maker, and asking again doesn't ring a second time.
+- **Everyone on it can add, move and take off titles.** Only the maker can rename it, make it public, invite people or delete it.
+- **Private still means private:** only the people on it can see it. Its words are checked when the first person is invited, because until then nobody else could read them. A shared list with held words disappears for the others until a moderator has looked.
+- **A moderator can only open a private shared list if someone on it has reported it,** or the filter held it.
+- **On a public list,** the names of the people on it show, but who added what is only for them.
+- **Leaving, or deleting your account, leaves the titles you added.** Blocking takes the two of you off each other's lists. Unfollowing doesn't, because you both agreed to this list.
+
 ## Replies to reviews
 
 - **Short and flat:** up to 500 characters, in order of time, with no replies to replies and no votes. Rooms are the place for a long back and forth.

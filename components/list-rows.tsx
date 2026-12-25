@@ -59,7 +59,7 @@ export function ListRows({ list, items }: { list: number; items: ListItem[] }) {
       <ol className="list-rows" aria-label="On this list">
         {items.map((i, n) => (
           <li key={`${i.type}:${i.id}`}>
-            <span className="found"><Poster path={i.poster} name={i.name} size={342} /><span><b>{i.name}</b><span className="hint">{i.year ?? "No date"}</span></span></span>
+            <span className="found"><Poster path={i.poster} name={i.name} size={342} /><span><b>{i.name}</b><span className="hint">{i.year ?? "No date"}{i.by && `, added by ${i.by}`}</span></span></span>
             <span className="moves">
               <button type="button" className="plain" disabled={busy || n === 0} aria-label={`Move ${i.name} up`} title="Up" onClick={() => run(() => moveOnList(list, i.type, i.id, "up"))}><span className="turn"><Icon name="left" size={18} /></span></button>
               <button type="button" className="plain" disabled={busy || n === items.length - 1} aria-label={`Move ${i.name} down`} title="Down" onClick={() => run(() => moveOnList(list, i.type, i.id, "down"))}><span className="turn"><Icon name="right" size={18} /></span></button>

@@ -3,6 +3,7 @@ import { refresh } from "next/cache";
 import { clean } from "@/lib/clean";
 import type { MediaType } from "@/lib/filters";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
+import { getList } from "@/lib/lists";
 import { getTitle } from "@/lib/tmdb";
 import { holdReason } from "@/lib/word-filter";
 
@@ -13,6 +14,10 @@ const MESSAGES: Record<string, string> = {
   lists_full: "You have 100 lists already. Delete one first.",
   one_list_full: "This list is full. It can hold 200 titles.",
   removed: "A moderator removed this list, so it can't be changed.",
+  list_waiting: "A moderator needs to check this list before you can invite anyone.",
+  list_words: "Change the name or description first: it has a link or a word that isn't allowed.",
+  list_people_full: "A list can have 10 people besides you.",
+  not_mutual: "You both need to follow each other first.",
   own_list: "You can't do that to your own list.",
   too_fast: "You're going a bit fast. Take a break and try again later.",
   not_found: "That list isn't there any more. Refresh the page.",
@@ -66,6 +71,22 @@ export async function moveOnList(list: number, type: MediaType, id: number, to: 
   if (!viewer) return { error: SIGN_IN };
   if (!whole(list) || !real(type, id)) return { error: FAILED };
   return finish((await adminClient().rpc("move_on_list", { p_user: viewer.id, p_id: list, p_type: type, p_tmdb_id: id, p_to: to })).error, "move_on_list");
+}
+
+export async function inviteToList(list: number, username: string, on: boolean): Promise<Result> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  if (!whole(list)) return { error: FAILED };
+  const l = on === true ? await getList(list).catch(() => null) : null;
+  return finish((await adminClient().rpc("invite_to_list", { p_user: viewer.id, p_id: list, p_username: String(username), p_on: on === true, p_hold_reason: l && holdReason(`${l.name}\n${l.about}`) })).error, "invite_to_list");
+}
+
+/** Yes joins. No turns it down, or leaves a list you'd joined. */
+export async function answerListInvite(list: number, yes: boolean): Promise<Result> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: SIGN_IN };
+  if (!whole(list)) return { error: FAILED };
+  return finish((await adminClient().rpc("answer_list_invite", { p_user: viewer.id, p_id: list, p_yes: yes === true })).error, "answer_list_invite");
 }
 
 export async function reportList(list: number, reason: string, details: string): Promise<Result> {
