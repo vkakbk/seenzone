@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { castOf, crewOf, type Person, type RawPerson } from "./credits";
 import { worksOf, type RawCredit } from "./filmography";
 import { bestMatch } from "./match";
+import { inOrder, seriesName } from "./series";
 import { officialSite, pickTrailer, type RawPlace, type RawVideo } from "./watch";
 import { discoverQuery, lasting, onServices, type Filters, type MediaType, type Watching } from "./filters";
 import type { Ask } from "./tonight";
@@ -35,6 +36,7 @@ type RawDetails = RawCard & {
   videos?: { results: RawVideo[] };
   "watch/providers"?: { results: Record<string, RawPlace> };
   recommendations?: { results: RawCard[] };
+  belongs_to_collection?: { id: number; name: string } | null;
   created_by?: { id: number; name: string }[];
   seasons?: { season_number: number; name: string; episode_count: number }[];
 };
@@ -204,9 +206,18 @@ export async function getTitle(type: MediaType, id: number) {
     trailer: pickTrailer(raw.videos?.results ?? [], raw.original_language),
     watch: raw["watch/providers"]?.results ?? {}, homepage: officialSite(raw.homepage),
     similar: (raw.recommendations?.results ?? []).filter((r) => !r.adult).slice(0, 14).map((r) => toCard(r, type)),
+    series: raw.belongs_to_collection?.id ?? null,
     seasons: (raw.seasons ?? []).filter((s) => s.episode_count > 0)
       .map((s) => ({ number: s.season_number, name: s.name, episodes: s.episode_count })),
   };
+}
+
+/** Every film in a series, oldest first. */
+export async function getSeries(id: number) {
+  const raw = await tmdb<{ id: number; name: string; overview?: string; parts: RawCard[] }>(`/collection/${id}`, {}, 6 * HOUR);
+  const parts = inOrder(raw.parts.filter((r) => !r.adult && !r.softcore).map((r) => ({ ...toCard(r, "movie"), released: r.release_date || null })));
+  if (!parts.length) throw new TmdbError("missing");
+  return { id: raw.id, name: seriesName(raw.name), overview: raw.overview ?? "", parts };
 }
 
 type RawFullPerson = {

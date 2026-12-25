@@ -8,7 +8,7 @@ async function check(page: Page, path: string) {
   await expect(page.locator(".waiting:visible")).toHaveCount(0);
   await passesRules(page);
 }
-const PUBLIC = ["/", "/browse", "/browse?type=tv", "/movie/1", "/tv/50", "/person/9", "/search", "/search?q=train", "/tonight", "/tonight?go=1", "/rooms", "/join", "/signin", "/about", "/rules", "/privacy", "/contact", "/goodbye", "/nothing/here"];
+const PUBLIC = ["/", "/browse", "/browse?type=tv", "/movie/1", "/tv/50", "/person/9", "/series/700", "/search", "/search?q=train", "/tonight", "/tonight?go=1", "/rooms", "/join", "/signin", "/about", "/rules", "/privacy", "/contact", "/goodbye", "/nothing/here"];
 
 for (const [device, size] of [["computer", { width: 1280, height: 800 }], ["phone", { width: 360, height: 740 }]] as const) {
   test(`signed-out pages pass the accessibility rules on a ${device}`, async ({ page }) => {

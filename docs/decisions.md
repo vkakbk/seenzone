@@ -227,6 +227,13 @@ Still to do before a public launch:
 - **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
 - The person who planned it can call it off until it starts, and so can moderators.
 
+## Film series
+
+- **`/series/123`** shows every film TMDB puts in the same collection, in the order they came out, with undated ones at the end. A film's page has a row of the others.
+- **"Next"** is the first one out after the furthest you've seen. If you've seen the latest, it's the first one you skipped. It doesn't show before you've started.
+- **"You've seen 2 of 3"** only counts films that are out, so you can be caught up while one is still coming.
+- TMDB decides what's in a series, so spin-offs are often in one of their own.
+
 ## Keeping details fresh
 
 - **Names, posters and years are looked up again after 150 days,** a month inside TMDB's six-month limit. Running times and genres are cleared at the same moment and asked for again when someone opens their year.

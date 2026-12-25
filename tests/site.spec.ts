@@ -1410,3 +1410,23 @@ test("compare taste: ask, agree, see how alike, and stop", async ({ page, browse
   await page.getByRole("button", { name: "Stop comparing" }).click();
   await expect(page.getByRole("button", { name: `Ask ${bob.name}` })).toBeVisible();
 });
+
+test("a film series: in order, what you've seen and what's next", async ({ page }) => {
+  await join(page, "/join?next=/movie/3");
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(page.getByRole("button", { name: /Seen/ }).first()).toBeVisible();
+  await page.getByRole("link", { name: "All 3 in order" }).click();
+  await expect(page.getByRole("heading", { name: "The Night Train" })).toBeVisible();
+  await expect(page.locator(".grid:visible .name")).toHaveText(["Quiet Orbit", "The Last Local Train", "Not Out Yet"]);
+  await expect(page.getByText("You've seen 1 of 2")).toBeVisible();
+  await expect(page.getByText("1 not out yet")).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("link", { name: "Next: The Last Local Train" }).click();
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(page.getByRole("button", { name: /Seen/ }).first()).toBeVisible();
+  await page.goto("/series/700");
+  await expect(page.getByText("You're all caught up")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Next:/ })).toHaveCount(0);
+  await page.goto("/series/701");
+  await expect(page.getByRole("heading", { name: "We can't find that one" })).toBeVisible();
+});

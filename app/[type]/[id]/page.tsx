@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache, Fragment } from "react";
+import { cache, Fragment, Suspense } from "react";
 import { feature } from "@/app/people-actions";
 import { ActForm } from "@/components/act-form";
 import { AddToList } from "@/components/add-to-list";
@@ -17,6 +17,7 @@ import { Poster } from "@/components/poster";
 import { Reviews } from "@/components/reviews";
 import { RoomDoor } from "@/components/room-door";
 import { WatchDates } from "@/components/watch-dates";
+import { Series } from "@/components/series";
 import { SeenButton } from "@/components/seen-button";
 import { Stars } from "@/components/stars";
 import { TmdbProblem } from "@/components/tmdb-problem";
@@ -152,6 +153,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
             {film && !browseOnly() && <Reviews type="movie" id={t.id} season={null} name={t.name} seen={seenIt} query={query} />}
           </div>
         </div>
+        {t.series && <Suspense fallback={null}><Series id={t.series} /></Suspense>}
         {t.similar.length > 0 && <section><h2>More like this</h2><Grid cards={t.similar} seen={seen} shelf /></section>}
       </div>
     </>

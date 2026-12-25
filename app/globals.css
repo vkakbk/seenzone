@@ -452,6 +452,7 @@ a.square:focus-visible { outline-offset: 2px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 12px; background: var(--pop); color: var(--deep); font-size: 14px; font-weight: 800; }
 .door .hint, .after-ask { margin-top: 14px; }
 .door-row { margin-top: 12px; }
+.button.long { height: auto; padding-block: 10px; white-space: normal; text-align: left; }
 .alike { height: 10px; max-width: 560px; margin: 4px 0 16px; border-radius: 5px; background: var(--deep); overflow: hidden; }
 .alike span { display: block; height: 100%; border-radius: 5px; background: var(--pop); }
 .versus { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px 28px; }
