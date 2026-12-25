@@ -104,4 +104,13 @@ Act 4's finish line, "rooms fill without us begging anyone", needs real people. 
 | Cast and crew | Everyone TMDB lists, once per department with all their jobs. No photo means initials. |
 | Where to watch | From JustWatch through TMDB, which must be credited. TMDB gives one page per country rather than a link per service, so a service links straight to the title only when the title's official page is on that service. |
 
-Still to do before a public launch: a privacy page and a contact page.
+## Privacy and contact
+
+`/privacy` lists what the database really stores, so update it whenever that changes. `/contact` shows the address in `CONTACT_EMAIL`, read when the site is built.
+
+Still to do before a public launch:
+
+- Set `CONTACT_EMAIL`.
+- Add a button for deleting an account. Until then it's done by hand.
+- Decide how long the moderation log is kept. Nobody can edit it, so it outlives a deleted account.
+- Check the page against where the database ends up being hosted, and against the privacy law that applies.

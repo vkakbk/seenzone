@@ -34,7 +34,7 @@ export function AuthForm({ mode, next, invite }: { mode: "join" | "signin"; next
             <small id="uh">3 to 20 letters, numbers or underscores</small></label>
           {invite && (invite.needed || invite.code) && <label>Invite code<input name="invite" required={invite.needed} maxLength={20} autoCapitalize="characters" autoComplete="off" defaultValue={state.invite ?? invite.code} />{invite.needed && <small>Seenzone is invite only for now</small>}</label>}
           <label className="check"><input name="adult" type="checkbox" required /> I&apos;m 18 or older</label>
-          <p>By joining you agree to <Link href="/rules">the rules</Link>.</p>
+          <p>By joining you agree to <Link href="/rules">the rules</Link>. <Link href="/privacy">What we keep about you</Link></p>
         </>
       )}
       <p role="alert" className="error">{state.error}</p>

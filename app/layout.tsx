@@ -83,6 +83,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </a>
           <p>Film and TV data and images come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
           <Link href="/rules">Rules</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/contact">Contact</Link>
           <Link href="/about">About and credits</Link>
         </footer>
         <Suspense fallback={null}><BottomBar /></Suspense>

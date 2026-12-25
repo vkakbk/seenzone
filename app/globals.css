@@ -225,7 +225,10 @@ span.arrow { opacity: .3; }
 .figures { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 0 0 14px; }
 .figures dd { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.15; }
 .figures div { display: flex; flex-direction: column-reverse; }
-.rules { margin: 0 0 36px; max-width: 68ch; }
+.prose h2 { margin-top: 38px; }
+.prose h1 + .hint { margin-bottom: 14px; }
+.prose li { max-width: 68ch; }
+.rules { margin: 0; max-width: 68ch; }
 .rules dt { font-weight: 800; }
 .rules dd { margin: 0 0 16px; }
 .ladder { margin: 0 0 14px; padding-left: 24px; }

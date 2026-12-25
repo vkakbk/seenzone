@@ -5,17 +5,29 @@ import { roomStates } from "@/lib/rooms";
 import { seenAmong } from "@/lib/seen";
 import { browseOnly } from "@/lib/env";
 import { getViewer } from "@/lib/supabase";
-import { getTitle, type Card } from "@/lib/tmdb";
+import { getTitle, TmdbError, type Card } from "@/lib/tmdb";
 import { Hero } from "./hero";
 import { Icon, Score } from "./icon";
 import { SeenButton } from "./seen-button";
 
+/** The first of these TMDB still has. One missing title shouldn't take the home page down. */
+async function firstFound(list: Pick<Card, "type" | "id">[]) {
+  for (const { type, id } of list) {
+    try {
+      return await getTitle(type, id);
+    } catch (error) {
+      if (!(error instanceof TmdbError)) throw error;
+    }
+  }
+  return null;
+}
+
 /** One big title at the top of the home page: the one staff picked, or else the hottest film. */
 export async function BigOne({ hottest }: { hottest?: Card }) {
   const picked = browseOnly() ? [] : await featured();
-  const first = picked[0] ? { type: picked[0].media_type, id: picked[0].tmdb_id } : hottest;
-  if (!first) return null;
-  const t = await getTitle(first.type, first.id);
+  const t = await firstFound([...picked.map((p) => ({ type: p.media_type, id: p.tmdb_id })), ...(hottest ? [hottest] : [])]);
+  if (!t) return null;
+  const other = picked.find((p) => p.media_type !== t.type || p.tmdb_id !== t.id);
   const film = t.type === "movie";
   const [viewer, seen, rooms] = await Promise.all([getViewer(), seenAmong([t]), film && !browseOnly() ? roomStates("movie", t.id, null) : null]);
   const room = rooms?.rooms[0]?.state === "open" ? rooms.rooms[0].room_id : null;
@@ -37,7 +49,7 @@ export async function BigOne({ hottest }: { hottest?: Card }) {
           {film && viewer && isOut(t.released, new Date()) && <SeenButton key={`${viewer.id}-${t.id}`} id={t.id} initial={seen.size > 0} signedIn out quiet={!!room} />}
           <Link className={room || viewer ? "button quiet" : "button"} href={page}>{room || viewer ? "Details" : "Seen it? Say so"}</Link>
         </div>
-        {picked[1] && <p className="also">Also big right now: <Link href={`/${picked[1].media_type}/${picked[1].tmdb_id}`}>{picked[1].title}</Link></p>}
+        {other && <p className="also">Also big right now: <Link href={`/${other.media_type}/${other.tmdb_id}`}>{other.title}</Link></p>}
       </div>
     </Hero>
   );

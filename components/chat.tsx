@@ -127,8 +127,11 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   const toEnd = () => { const el = log.current!; atEnd.current = true; el.scrollTop = el.scrollHeight; setUnread(0); };
 
   const older = async () => {
+    // Pressed before the chat has finished connecting: give it a moment.
+    for (let i = 0; !db.current && i < 50; i++) await new Promise((done) => setTimeout(done, 100));
     const client = db.current;
     if (!client) return setError(OOPS);
+    setError("");
     const { data, error: failed } = await client.rpc("list_messages", { p_room: room, p_before: list[0]?.id ?? null });
     if (failed) return setError(OOPS);
     const page = (data as Message[]).toReversed();
