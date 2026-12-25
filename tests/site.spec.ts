@@ -481,7 +481,9 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   const { name: ann } = await join(page, `/join?next=/movie/${film}`);
   await expect(page.getByText("Mark the film as seen to ask.")).toBeVisible();
   await page.getByRole("button", { name: "Mark as seen" }).click();
-  await page.getByRole("button", { name: "Ask for the room" }).click();
+  await expect(page.locator(".after-seen")).toContainText("The room opens when 10 more people ask."); // the nudge right where they pressed
+  await page.getByRole("button", { name: "Ask for its room" }).click();
+  await expect(page.locator(".after-seen")).toContainText("9 more people and it opens");
   await expect(page.getByText("1 of 10 asked")).toBeVisible();
   const spot = { p_type: "movie", p_tmdb_id: film, p_season: null, p_episode: null };
   const crowd = await Promise.all(Array.from({ length: 50 }, async (_, i) => {

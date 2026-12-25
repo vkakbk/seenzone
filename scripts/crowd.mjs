@@ -66,7 +66,7 @@ insert into public.audit_log (actor_id, action, target_table, target_id, before,
   const [[room]] = sql("select room_id from public.messages group by 1 order by count(*) desc limit 1", DB);
   const ids = `array[${Array.from({ length: 60 }, (_, i) => i * 4 + 1)}]`;
   const asked = { // as the busiest person; the last few as staff
-    "home: seen marks": `seen_among('movie', ${ids})`, "home: open rooms": "open_rooms()", "home: film rooms": `film_rooms(${ids})`, "home: up next": "my_shows(12)", "home: suggestions": "my_likes(12)", "home: following": "my_feed(40, 0)",
+    "home: seen marks": `seen_among('movie', ${ids})`, "home: open rooms": "open_rooms()", "home: rooms for what you've seen": "my_rooms()", "home: film rooms": `film_rooms(${ids})`, "home: up next": "my_shows(12)", "home: suggestions": "my_likes(12)", "home: following": "my_feed(40, 0)",
     "every page: bell": "bell_count()", "every page: notices": "my_notices()", "title: score": "title_score('movie', 1, null)", "title: reviews": "list_reviews('movie', 1, null, 'top', 10, 0)", "title: newest": "list_reviews('movie', 1, null, 'new', 10, 0)",
     "title: late page": "list_reviews('movie', 1, null, 'top', 10, 3000)", "title: rooms": "room_states('movie', 1, null)", "title: my lists": "lists_for('movie', 1)", "my list": "my_seen(49, 0)", "my list, page 40": "my_seen(49, 1920)", "want list": "my_wants()",
     "profile": "public_profile('person_3')", "profile: reviews": "profile_reviews('person_1', 10, 0)", "profile: seen": "profile_seen('person_3', 49, 0)", "profile: lists": "lists_of('person_1')", "following, page 5": "my_feed(21, 80)", "picking together": "my_matches()", "picking together: titles": "both_want('person_2')", "followers": "my_people(true)",

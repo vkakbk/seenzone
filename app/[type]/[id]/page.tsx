@@ -113,7 +113,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
               <Score value={t.rating} by="on TMDB" />
             </p>
             <div className="actions">
-              {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={seenIt} signedIn={!!viewer} out={isOut(t.released, new Date())} again={dates?.again.length} />}
+              {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={seenIt} signedIn={!!viewer} out={isOut(t.released, new Date())} again={dates?.again.length} rooms={rooms} />}
               {!browseOnly() && (seenIt ? <FavouriteButton type={t.type} id={t.id} name={t.name} on={favourite} /> : <WantButton type={t.type} id={t.id} name={t.name} on={!!wants?.has(`${t.type}:${t.id}`)} signedIn={!!viewer} />)}
               {viewer && <AddToList type={t.type} id={t.id} name={t.name} lists={lists} />}
               {room?.state === "open" ? <Link className="button quiet" href={`/room/${room.room_id}`}><Icon name="chat" />Join the chat</Link>

@@ -452,6 +452,10 @@ a.square:focus-visible { outline-offset: 2px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 12px; background: var(--pop); color: var(--deep); font-size: 14px; font-weight: 800; }
 .door .hint, .after-ask { margin-top: 14px; }
 .door-row { margin-top: 12px; }
+.after-seen { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; padding: 14px 16px; border: 2px solid var(--pop); border-radius: 12px; background: var(--deep); max-width: 620px; }
+.after-seen .icon { flex: none; color: var(--pop); }
+.after-seen p { flex: 1 1 220px; margin: 0; }
+.after-seen .button { flex: none; }
 /* Seats that fill up as people ask */
 .seats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .seats span { width: 30px; height: 32px; border-radius: 9px 9px 4px 4px; border: 2px solid var(--line); border-bottom-width: 8px; }

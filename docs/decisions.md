@@ -213,6 +213,11 @@ Still to do before a public launch:
 - **How it's going is hidden until you vote**, so early votes don't sway later ones.
 - Votes are counted without names, to everyone including moderators.
 
+## From "seen" to the room
+
+- **Right after marking a film or episode as seen**, a box on the spot leads to its room, or says how many more people are needed and offers to ask. Marking a whole season points at its last episode.
+- **"For what you've seen"** at the top of Rooms, and first in the row on the home page: open rooms, then the ones closest to opening. Rooms you've already asked for stay in their own list.
+
 ## Welcome
 
 - New people land on it after joining, unless they were on their way to a page. Everyone else who hasn't marked anything yet sees a link to it on the home page.

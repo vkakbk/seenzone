@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { placeName } from "@/lib/place";
-import { asksNeeded, filmRooms, openRooms, type OpenRoom } from "@/lib/rooms";
+import { asksNeeded, filmRooms, myRooms, openRooms, type MyRoom, type OpenRoom } from "@/lib/rooms";
 import { trending, type Card } from "@/lib/tmdb";
 import { Poster } from "./poster";
 import { Shelf } from "./shelf";
@@ -14,6 +14,11 @@ const talking = (r: OpenRoom) => {
 export const openCard = (r: OpenRoom): RoomCard => ({
   key: `room:${r.id}`, href: `/room/${r.id}`, name: placeName(r), poster: r.poster_path, state: "Open now", line: talking(r), open: true,
 });
+
+/** A room for something you've seen. One that isn't open yet leads to the page where you can ask. */
+export const seenCard = (r: MyRoom): RoomCard => (r.state === "open"
+  ? { key: `room:${r.id}`, href: `/room/${r.id}`, name: placeName(r), poster: r.poster_path, state: "Open now", line: r.people_today ? `${r.people_today} ${r.people_today === 1 ? "person" : "people"} talking today` : "You've seen it, so go straight in", open: true }
+  : { key: `room:${r.id}`, href: r.season_number === null ? `/movie/${r.tmdb_id}#room` : `/tv/${r.tmdb_id}?season=${r.season_number}`, name: placeName(r), poster: r.poster_path, state: `${r.asks} of ${r.needed} asked`, line: "You've seen it. Ask too, and it opens sooner", open: false });
 
 /** Titles trending around the world today, and how close each one's room is. Leaves out rooms already open. */
 export async function worldwide(open: OpenRoom[]): Promise<RoomCard[]> {
@@ -49,8 +54,10 @@ export function RoomCards({ cards, shelf, label }: { cards: RoomCard[]; shelf?: 
 
 /** "People are talking", for the home page. */
 export async function RoomShelf() {
-  const open = await openRooms();
-  const cards = [...open.map(openCard), ...(await worldwide(open))].slice(0, 10);
+  const [open, mine] = await Promise.all([openRooms(), myRooms()]);
+  // What you've seen comes first, then whatever is busiest.
+  const used = new Set<string>(), once = (c: RoomCard) => { const at = c.open ? c.href : `${c.name}`; return !used.has(at) && !!used.add(at); };
+  const cards = [...mine.slice(0, 4).map(seenCard), ...open.map(openCard), ...(await worldwide(open))].filter(once).slice(0, 10);
   if (!cards.length) return null;
   return (
     <section>

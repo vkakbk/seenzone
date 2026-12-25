@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { openCard, RoomCards, worldwide } from "@/components/room-cards";
+import { openCard, RoomCards, seenCard, worldwide } from "@/components/room-cards";
 import { Unblock } from "@/components/unblock";
 import { browseOnly } from "@/lib/env";
 import { placeName } from "@/lib/place";
-import { myAsks, myBlocks, openRooms, type Ask, type OpenRoom } from "@/lib/rooms";
+import { myAsks, myBlocks, myRooms, openRooms, type Ask, type OpenRoom } from "@/lib/rooms";
 import { TmdbError } from "@/lib/tmdb";
 
 export const metadata: Metadata = { title: "Rooms" };
@@ -43,10 +43,11 @@ async function Worldwide({ open }: { open: OpenRoom[] }) {
 
 export default async function RoomsPage() {
   if (browseOnly()) redirect("/");
-  const [open, asks, blocks] = await Promise.all([openRooms(), myAsks(), myBlocks()]);
+  const [open, asks, blocks, mine] = await Promise.all([openRooms(), myAsks(), myBlocks(), myRooms()]);
   return (
     <div className="wrap stack">
       <h1>Rooms</h1>
+      {mine.length > 0 && <section><h2>For what you&apos;ve seen</h2><RoomCards cards={mine.map(seenCard)} /></section>}
       <section>
         <h2>Trending now</h2>
         {open.length ? <RoomCards cards={open.map(openCard)} />

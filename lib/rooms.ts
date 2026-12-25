@@ -12,6 +12,7 @@ export type Message = { id: number; username: string; staff: boolean; body: stri
   poll?: string[] | null; votes?: number[] | null; my_vote?: number | null;
 };
 export type OpenRoom = Place & { id: number; poster_path: string | null; last_message: string | null; people_today: number; messages_today: number };
+export type MyRoom = Place & { id: number; poster_path: string | null; state: RoomStatus; asks: number; needed: number; asked: boolean; people_today: number };
 export type FilmRoom = { tmdb_id: number; room_id: number; state: RoomStatus; asks: number };
 export type Ask = Place & { id: number; state: RoomStatus; asks: number; needed: number; is_news: boolean };
 export type ModMessage = {
@@ -40,6 +41,8 @@ export const openRooms = () => call<OpenRoom[]>("open_rooms");
 export const filmRooms = (ids: number[]) => call<FilmRoom[]>("film_rooms", { p_ids: ids });
 export const asksNeeded = () => call<number | null>("asks_needed");
 export const myAsks = cache(async () => ((await getViewer()) ? call<Ask[]>("my_asks") : []));
+/** Rooms for things you've seen: open, or on their way. */
+export const myRooms = async () => ((await getViewer()) ? call<MyRoom[]>("my_rooms") : []);
 export const myBlocks = async () => ((await getViewer()) ? call<{ username: string }[]>("my_blocks") : []);
 export const modMessages = () => call<ModMessage[]>("mod_messages");
 export const modRooms = () => call<ModRoom[]>("mod_rooms");
