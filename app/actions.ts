@@ -2,6 +2,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isOut, safeNext, type MediaType } from "@/lib/filters";
+import { browseOnly } from "@/lib/env";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { getSeason, getTitle } from "@/lib/tmdb";
 
@@ -59,6 +60,7 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 
 /** One action for both forms: ask for a code, then check it. */
 export async function authenticate(prev: AuthState, form: FormData): Promise<AuthState> {
+  if (browseOnly()) return { step: "email", error: "Accounts are off in this preview." };
   const intent = text(form, "intent");
   if (intent === "restart") return { step: "email", email: prev.email, username: prev.username };
 

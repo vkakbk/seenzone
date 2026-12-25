@@ -133,3 +133,20 @@ test("a dropped connection to TMDB is retried", async ({ page }) => {
   await page.goto("/movie/3");
   await expect(page.getByRole("heading", { name: "Quiet Orbit" })).toBeVisible();
 });
+
+test("browse-only preview works without accounts or a database", async ({ page }) => {
+  const at = (path: string) => page.goto("http://localhost:3102" + path);
+  await at("/");
+  await expect(page.locator(".card:visible")).toHaveCount(4);
+  await expect(page.getByRole("link", { name: "Join" })).toHaveCount(0);
+  await at("/movie/1");
+  await expect(page.getByRole("heading", { name: "The Last Local Train" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
+  await at("/tv/50");
+  await expect(page.getByRole("button", { name: "Show spoiler: episode 1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
+  for (const path of ["/join", "/signin", "/seen"]) {
+    await at(path);
+    await expect(page).toHaveURL("http://localhost:3102/");
+  }
+});

@@ -9,6 +9,7 @@ import { SeenButton } from "@/components/seen-button";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { isOut, type MediaType, type Params } from "@/lib/filters";
 import { seenAmong, seenEpisodes } from "@/lib/seen";
+import { browseOnly } from "@/lib/env";
 import { getViewer } from "@/lib/supabase";
 import { filterOptions, getSeason, getTitle, TmdbError } from "@/lib/tmdb";
 
@@ -49,7 +50,7 @@ async function Season({ id, seasons, chosen }: { id: number; seasons: { number: 
           <Link key={s.number} href={`/tv/${id}?season=${s.number}`} scroll={false} aria-current={s.number === season.number ? "page" : undefined}>{s.name}</Link>
         ))}
       </nav>
-      <Episodes key={`${viewer?.id}-${season.number}`} id={id} season={season.number} signedIn={!!viewer} initial={seen}
+      <Episodes key={`${viewer?.id}-${season.number}`} id={id} season={season.number} signedIn={!!viewer} canTrack={!browseOnly()} initial={seen}
         episodes={episodes.map((e) => ({ ...e, out: isOut(e.airDate, now) }))} />
     </section>
   );
@@ -83,7 +84,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
             <li><Link href={`/?type=${t.type}&language=${t.language}`}>{label(options.languages, t.language)}</Link></li>
             {t.genres.map((g) => <li key={g.id}><Link href={`/?type=${t.type}&genre=${g.id}`}>{g.name}</Link></li>)}
           </ul>
-          {film && <SeenButton key={viewer?.id} id={t.id} initial={!!seen?.size} signedIn={!!viewer} out={isOut(t.released, new Date())} />}
+          {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={!!seen?.size} signedIn={!!viewer} out={isOut(t.released, new Date())} />}
           <p>{t.overview || "TMDB has no description for this one yet."}</p>
           {t.madeBy.length > 0 && <p><b>{film ? "Directed by" : "Created by"}</b> {t.madeBy.join(", ")}</p>}
           {t.cast.length > 0 && (

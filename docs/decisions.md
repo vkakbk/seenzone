@@ -32,3 +32,7 @@ The full plan is the "Seenzone Build Plan" artifact. This file records what was 
 ## Non-commercial rule
 
 Seenzone uses TMDB's free Developer plan, which is for personal, non-commercial use only. So: no ads, payments, subscriptions, donations, sponsorships, affiliate links or selling data. The "Making money" stage in the build plan is on hold. Get TMDB's written approval before changing any of this, and check with them before a public launch.
+
+## Private preview on Vercel
+
+A browse-only copy (`SEENZONE_BROWSE_ONLY=1`, no database) runs on Vercel behind a Vercel login. It isn't connected to GitHub, so updates are deployed by hand. Vercel's login lock did not cover the project's short production address, so that address was removed. After every deploy, open each address while signed out and confirm it asks for a login.

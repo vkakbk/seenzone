@@ -1,0 +1,8 @@
+.env*
+supabase
+tests
+docs
+scripts
+playwright.config.ts
+.dev.log
+test-results

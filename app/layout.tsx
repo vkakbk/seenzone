@@ -3,6 +3,7 @@ import { Anton, Archivo } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { browseOnly } from "@/lib/env";
 import { getViewer } from "@/lib/supabase";
 import { signOut } from "./actions";
 import "./globals.css";
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 };
 
 async function Account() {
+  if (browseOnly()) return <span className="who">Browse-only preview</span>;
   const viewer = await getViewer();
   if (!viewer) return <><Link href="/signin">Sign in</Link><Link href="/join" className="button">Join</Link></>;
   return (

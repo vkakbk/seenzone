@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { env } from "./env";
+import { browseOnly, env } from "./env";
 
 /** Acts as the signed-in person. Row security applies. */
 export async function userClient() {
@@ -31,6 +31,7 @@ export function adminClient() {
 }
 
 export const getViewer = cache(async () => {
+  if (browseOnly()) return null;
   await io(); // the session check reads the clock
   const db = await userClient();
   const { data } = await db.auth.getUser();

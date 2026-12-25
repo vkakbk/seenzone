@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Grid } from "@/components/grid";
 import { parsePage } from "@/lib/filters";
 import { mySeen } from "@/lib/seen";
+import { browseOnly } from "@/lib/env";
 import { getViewer } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "My list" };
@@ -11,6 +12,7 @@ const SIZE = 48;
 
 export default async function SeenPage({ searchParams }: PageProps<"/seen">) {
   const page = parsePage(await searchParams);
+  if (browseOnly()) redirect("/");
   if (!(await getViewer())) redirect("/signin?next=/seen");
   const rows = await mySeen(SIZE + 1, (page - 1) * SIZE);
   const items = rows.slice(0, SIZE);

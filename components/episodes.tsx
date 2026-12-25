@@ -6,8 +6,8 @@ import { Spoiler } from "./spoiler";
 
 type Episode = { number: number; name: string; overview: string; airDate: string | null; runtime: number | null; out: boolean };
 
-export function Episodes({ id, season, episodes, initial, signedIn }: {
-  id: number; season: number; episodes: Episode[]; initial: number[]; signedIn: boolean;
+export function Episodes({ id, season, episodes, initial, signedIn, canTrack }: {
+  id: number; season: number; episodes: Episode[]; initial: number[]; signedIn: boolean; canTrack: boolean;
 }) {
   const [seen, setLocal] = useState(() => new Set(initial));
   const [error, setError] = useState("");
@@ -29,7 +29,7 @@ export function Episodes({ id, season, episodes, initial, signedIn }: {
 
   return (
     <div>
-      <div className="row">
+      {canTrack && <div className="row">
         {!signedIn ? <Link className="button big" href={`/signin?next=${encodeURIComponent(`/tv/${id}?season=${season}`)}`}>Sign in to track episodes</Link>
           : out.length > 0 && (
             <>
@@ -39,7 +39,7 @@ export function Episodes({ id, season, episodes, initial, signedIn }: {
               <span>{seen.size} of {episodes.length} seen</span>
             </>
           )}
-      </div>
+      </div>}
       <p role="alert" className="error">{error}</p>
       <ol className="episodes">
         {episodes.map((e) => {

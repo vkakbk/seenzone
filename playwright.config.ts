@@ -10,5 +10,10 @@ export default defineConfig({
   webServer: [
     { command: "node tests/mock-tmdb.mjs", port: 3199 },
     { command: `npx next start -p ${port}`, port, env: { TMDB_API_URL: "http://127.0.0.1:3199", TMDB_ACCESS_TOKEN: "test" } },
+    // The browse-only preview: no database settings at all.
+    {
+      command: "npx next start -p 3102", port: 3102,
+      env: { TMDB_API_URL: "http://127.0.0.1:3199", TMDB_ACCESS_TOKEN: "test", SEENZONE_BROWSE_ONLY: "1", SUPABASE_URL: "", SUPABASE_PUBLISHABLE_KEY: "", SUPABASE_SECRET_KEY: "" },
+    },
   ],
 });
