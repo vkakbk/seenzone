@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { askForRoom, openRoom, type Spot } from "@/app/room-actions";
+import type { Night } from "@/lib/nights";
 import type { RoomState } from "@/lib/rooms";
 import { ActButton } from "./act-button";
+import { PlanNight } from "./night";
 
-type Props = { spot: Spot; room?: RoomState; needed: number; seen: boolean; signedIn: boolean; superadmin: boolean };
+type Props = { spot: Spot; room?: RoomState; needed: number; seen: boolean; signedIn: boolean; superadmin: boolean; nights: Night[]; children?: React.ReactNode };
 
 function OpenNow({ spot }: { spot: Spot }) {
   const router = useRouter();
@@ -19,7 +21,7 @@ function OpenNow({ spot }: { spot: Spot }) {
 }
 
 /** Asking for a chat room, or going in. Small for an episode, bigger for a film. */
-export function RoomDoor({ spot, room, needed, seen, signedIn, superadmin }: Props) {
+export function RoomDoor({ spot, room, needed, seen, signedIn, superadmin, nights, children }: Props) {
   const film = spot.episode === null;
   const state = room?.state ?? "gathering";
   const asks = room?.asks ?? 0;
@@ -35,17 +37,22 @@ export function RoomDoor({ spot, room, needed, seen, signedIn, superadmin }: Pro
   const ask = waiting && signedIn && seen && !room?.asked && (
     <ActButton className={film ? "button" : "button quiet"} label={about && `Ask for a room for ${about}`} act={() => askForRoom(spot)}>{film ? "Ask for the room" : "Ask for a room"}</ActButton>
   );
+  const canPlan = signedIn && seen && state !== "locked" && nights.length < 3;
   const count = `${asks} of ${needed} asked`;
 
   if (!film) {
-    if (!enter && !ask && !superadmin && !asks) return null;
+    if (!enter && !ask && !superadmin && !asks && !nights.length) return null;
     return (
+      <>
       <div className="door-row row">
         {enter}{ask}
         {waiting && room?.asked && <span className="hint">You asked for a room</span>}
         {waiting && (asks > 0 || ask) && <span className="hint">{count}</span>}
         {waiting && superadmin && <OpenNow spot={spot} />}
+        {canPlan && (room?.asked || !waiting) && <PlanNight spot={spot} about={about} />}
       </div>
+      {children}
+      </>
     );
   }
   return (
@@ -67,6 +74,8 @@ export function RoomDoor({ spot, room, needed, seen, signedIn, superadmin }: Pro
       {waiting && (!signedIn ? <p><Link className="button quiet" href={`/signin?next=/movie/${spot.id}`}>Sign in to ask</Link></p>
         : room?.asked ? <p className="after-ask">✓ You&apos;ve asked. &ldquo;Rooms&rdquo; at the top will show a number when it opens.</p>
         : !seen && <p className="hint">Mark the film as seen to ask.</p>)}
+      {children}
+      {canPlan && <PlanNight spot={spot} />}
     </section>
   );
 }

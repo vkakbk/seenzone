@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { setSeen } from "@/app/actions";
 import { localToday } from "@/lib/dates";
+import type { Night } from "@/lib/nights";
 import type { RoomState } from "@/lib/rooms";
 import { AfterSeen } from "./after-seen";
 import { RoomDoor } from "./room-door";
@@ -10,10 +11,10 @@ import { Spoiler } from "./spoiler";
 
 type Episode = { number: number; name: string; overview: string; airDate: string | null; runtime: number | null; out: boolean };
 
-export function Episodes({ id, season, episodes, initial, signedIn, canTrack, rooms, superadmin, again, children }: {
+export function Episodes({ id, season, episodes, initial, signedIn, canTrack, rooms, superadmin, again, nights, children }: {
   id: number; season: number; episodes: Episode[]; initial: number[]; signedIn: boolean; canTrack: boolean;
   rooms: { needed: number; rooms: RoomState[] } | null; superadmin: boolean;
-  again: number; children?: React.ReactNode;
+  again: number; nights: { episode: number; list: Night[]; rows: React.ReactNode }[]; children?: React.ReactNode;
 }) {
   const [seen, setLocal] = useState(() => new Set(initial));
   const [fresh, setFresh] = useState<number | null>(null); // the last episode marked just now
@@ -65,7 +66,7 @@ export function Episodes({ id, season, episodes, initial, signedIn, canTrack, ro
                 <p className="meta"><span>{e.airDate ?? "No date yet"}</span>{e.runtime ? <span>{e.runtime} min</span> : null}</p>
                 {e.overview && (done ? <p>{e.overview}</p> : <Spoiler label={`episode ${e.number}`}>{e.overview}</Spoiler>)}
                 {rooms && fresh === e.number && done ? <AfterSeen spot={{ type: "tv", id, season, episode: e.number }} room={rooms.rooms.find((r) => r.episode_number === e.number)} needed={rooms.needed} />
-                  : rooms && <RoomDoor spot={{ type: "tv", id, season, episode: e.number }} room={rooms.rooms.find((r) => r.episode_number === e.number)} needed={rooms.needed} seen={done} signedIn={signedIn} superadmin={superadmin} />}
+                  : rooms && <RoomDoor spot={{ type: "tv", id, season, episode: e.number }} room={rooms.rooms.find((r) => r.episode_number === e.number)} needed={rooms.needed} seen={done} signedIn={signedIn} superadmin={superadmin} nights={nights.find((n) => n.episode === e.number)?.list ?? []}>{nights.find((n) => n.episode === e.number)?.rows}</RoomDoor>}
               </div>
               {signedIn && (e.out || done ? (
                 <button type="button" className="button quiet" aria-pressed={done} aria-label={`${done ? "✓ Seen" : "Seen it"}: episode ${e.number}`} disabled={busy} onClick={() => save([e.number], !done)}>

@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { nights } from "@/lib/nights";
 import { placeName } from "@/lib/place";
 import { asksNeeded, filmRooms, myRooms, openRooms, type MyRoom, type OpenRoom } from "@/lib/rooms";
 import { trending, type Card } from "@/lib/tmdb";
+import { Nights } from "./nights";
 import { Poster } from "./poster";
 import { Shelf } from "./shelf";
 
@@ -54,7 +56,7 @@ export function RoomCards({ cards, shelf, label }: { cards: RoomCard[]; shelf?: 
 
 /** "People are talking", for the home page. */
 export async function RoomShelf() {
-  const [open, mine] = await Promise.all([openRooms(), myRooms()]);
+  const [open, mine, planned] = await Promise.all([openRooms(), myRooms(), nights()]);
   // What you've seen comes first, then whatever is busiest.
   const used = new Set<string>(), once = (c: RoomCard) => { const at = c.open ? c.href : `${c.name}`; return !used.has(at) && !!used.add(at); };
   const cards = [...mine.slice(0, 4).map(seenCard), ...open.map(openCard), ...(await worldwide(open))].filter(once).slice(0, 10);
@@ -62,6 +64,7 @@ export async function RoomShelf() {
   return (
     <section>
       <div className="head"><h2>People are talking</h2><Link className="button quiet small" href="/rooms">All rooms</Link></div>
+      <Nights list={planned.slice(0, 2)} named />
       <RoomCards cards={cards} shelf label="Rooms" />
     </section>
   );

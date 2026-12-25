@@ -452,6 +452,19 @@ a.square:focus-visible { outline-offset: 2px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 12px; background: var(--pop); color: var(--deep); font-size: 14px; font-weight: 800; }
 .door .hint, .after-ask { margin-top: 14px; }
 .door-row { margin-top: 12px; }
+.nights { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 10px; max-width: 760px; }
+.night { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; border-radius: 12px; background: var(--field); }
+.night > .icon { flex: none; color: var(--pop); }
+.night > div { flex: 1 1 200px; }
+.night p { margin: 0; }
+.night .row { gap: 8px 14px; }
+.night-when { font-weight: 700; }
+.night[data-on="true"] { outline: 2px solid var(--pop); }
+.plan-night { margin-top: 20px; }
+.plan-night label { display: grid; gap: 6px; font-weight: 700; }
+.plan-night input { width: 100%; max-width: 320px; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+.plan-night .hint { margin: 8px 0 12px; }
+.door > .button { margin-top: 4px; }
 .after-seen { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; padding: 14px 16px; border: 2px solid var(--pop); border-radius: 12px; background: var(--deep); max-width: 620px; }
 .after-seen .icon { flex: none; color: var(--pop); }
 .after-seen p { flex: 1 1 220px; margin: 0; }

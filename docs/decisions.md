@@ -218,6 +218,15 @@ Still to do before a public launch:
 - **Right after marking a film or episode as seen**, a box on the spot leads to its room, or says how many more people are needed and offers to ask. Marking a whole season points at its last episode.
 - **"For what you've seen"** at the top of Rooms, and first in the row on the home page: open rooms, then the ones closest to opening. Rooms you've already asked for stay in their own list.
 
+## Room nights
+
+- **Anyone who's seen it can pick a time**, from half an hour to a month away. Three planned per room at once, at least 3 hours apart, and three a day each. There's no title or note to write, so there's nothing to moderate.
+- **Anyone signed in can say they're coming**, seen it or not: they have until then to watch it. The spoiler warning still applies at the door.
+- **A room that isn't open yet opens for its night if 5 people are coming.** That's fewer than the usual 10 asks because they'll all be there at once. It's `nights_to_open` in `moderation_settings`. A locked or closed room stays that way.
+- **No timer runs.** Whether a night is on is worked out when someone looks. The first person in makes the opening real, and the room then lasts like any other. If nobody walks in within 3 hours, nothing changes.
+- **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
+- The person who planned it can call it off until it starts, and so can moderators.
+
 ## Welcome
 
 - New people land on it after joining, unless they were on their way to a page. Everyone else who hasn't marked anything yet sees a link to it on the home page.

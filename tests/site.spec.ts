@@ -1,7 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { codeFor, join, passesRules, unique } from "./join";
+
+/** Straight to the local database, for moving clocks. */
+const sql = (q: string) => expect(spawnSync("docker", ["exec", "-i", "supabase_db_seenzone", "psql", "-U", "postgres", "-Atq"], { input: q, encoding: "utf8", windowsHide: true }).stderr).toBe("");
 
 test("a stranger finds a film, joins, marks it seen, and can undo it", async ({ page }) => {
   await page.goto("/");
@@ -1169,4 +1173,51 @@ test("an attacker's tricks: framing, stolen cookies, scripts in words, bad links
   expect(action.status()).toBeGreaterThanOrEqual(400);
   expect((await page.context().request.get("/account/data")).status()).toBe(200);
   expect((await (await browser.newContext()).request.get("/account/data")).status()).toBe(401);
+});
+
+test("a room night: plan it, others join, and the room opens for it", async ({ page, browser }) => {
+  const admin = database(), film = 500_000_000 + Math.floor(Math.random() * 400_000_000);
+  await join(page, `/join?next=/movie/${film}`);
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await page.getByRole("button", { name: "Plan a room night" }).click();
+  await page.getByLabel("When shall we talk about it?").fill("2031-01-01T20:00");
+  await page.getByRole("button", { name: "Plan it" }).click(); // the browser itself says it's too far away
+  await expect(page.locator(".night:visible")).toHaveCount(0);
+  const tomorrow = await page.evaluate(() => { const d = new Date(Date.now() + 86_400_000); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 11) + "20:00"; });
+  await page.getByLabel("When shall we talk about it?").fill(tomorrow);
+  await page.getByRole("button", { name: "Plan it" }).click();
+  const night = page.locator(".night:visible");
+  await expect(night).toContainText("8:00 pm");
+  await expect(night).toContainText("1 person is coming. The room opens if 4 more say yes.");
+  await passesRules(page);
+
+  // Someone who hasn't seen it finds it on Rooms and says yes
+  const bob = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+  await join(bob);
+  await bob.goto("/rooms");
+  const row = bob.locator(".night:visible", { hasText: `Night Bus ${film}` });
+  await row.getByRole("button", { name: /^I'm coming/ }).click();
+  await expect(row).toContainText("2 people are coming");
+  await expect(row.getByRole("button", { name: /^✓ Coming/ })).toBeVisible();
+  await expect(row.getByRole("button", { name: /Call it off/ })).toHaveCount(0);
+  await passesRules(bob);
+  expect(await bob.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const { data: planned } = await admin.from("nights").select("id, room_id, rooms!inner(titles!inner(tmdb_id))").eq("rooms.titles.tmdb_id", film).single();
+  await bob.goto(`/room/${planned!.room_id}`); // early: a waiting page, not an error
+  await expect(bob.getByText("This room isn't open yet")).toBeVisible();
+
+  // Three more make five. The moment comes, and the door opens by itself.
+  await Promise.all([1, 2, 3].map(async () => {
+    const username = unique();
+    const { data } = await admin.auth.admin.createUser({ email: `${username}@example.com`, email_confirm: true, user_metadata: { username, adult_confirmed: true } });
+    expect((await admin.rpc("join_night", { p_user: data.user!.id, p_night: planned!.id, p_on: true })).error).toBeNull();
+  }));
+  sql(`update public.nights set starts_at = now() + interval '6 seconds' where id = ${planned!.id};`);
+  await bob.reload();
+  await expect(bob.getByRole("heading", { name: "Spoilers ahead" })).toBeVisible({ timeout: 15_000 });
+  await page.goto("/notifications");
+  await expect(page.locator(".notes")).toContainText(`Room night: Night Bus ${film}`);
+  await page.getByRole("link", { name: /Room night: Night Bus/ }).click();
+  await expect(page.getByLabel("Your message", { exact: true })).toBeVisible();
+  await expect(page.locator(".night:visible")).toContainText("On now");
 });

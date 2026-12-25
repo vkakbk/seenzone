@@ -158,13 +158,12 @@ test("FINISH LINE: 50 people talk at once and everyone gets every message", { ti
 
   const sent = new Map(), slow = [];
   for (let round = 0; round < 3; round++) {
-    const start = Date.now();
     await Promise.all(people.map(async (p, i) => {
       const t = Date.now();
       const m = ok(await say(p.id, id, `round ${round} from ${i}`));
       sent.set(m.id, t); slow.push(Date.now() - t);
     }));
-    await wait(Math.max(0, 2200 - (Date.now() - start)));
+    await wait(2100);
   }
   await wait(1500);
   assert.equal(sent.size, 150);

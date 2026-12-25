@@ -11,6 +11,7 @@ import { Grid } from "@/components/grid";
 import { Hero } from "@/components/hero";
 import { Icon, Score } from "@/components/icon";
 import { CastAndCrew } from "@/components/people";
+import { Nights } from "@/components/nights";
 import { Poster } from "@/components/poster";
 import { Reviews } from "@/components/reviews";
 import { RoomDoor } from "@/components/room-door";
@@ -27,6 +28,7 @@ import { isOut, type MediaType, type Params } from "@/lib/filters";
 import { featured, isAdmin } from "@/lib/people";
 import { isFavourite, myWants } from "@/lib/profiles";
 import { listsFor } from "@/lib/lists";
+import { nights as nightsOf } from "@/lib/nights";
 import { titleScore } from "@/lib/ratings";
 import { roomStates } from "@/lib/rooms";
 import { seenAmong, seenEpisodes } from "@/lib/seen";
@@ -63,7 +65,8 @@ async function Season({ id, seasons, query }: { id: number; seasons: { number: n
   }
   await io();
   const now = new Date();
-  const [viewer, seen, rooms, dates] = await Promise.all([getViewer(), seenEpisodes(id, season.number), browseOnly() ? null : roomStates("tv", id, season.number), browseOnly() ? null : myDates("tv", id, season.number)]);
+  const [viewer, seen, rooms, dates, nights] = await Promise.all([getViewer(), seenEpisodes(id, season.number), browseOnly() ? null : roomStates("tv", id, season.number), browseOnly() ? null : myDates("tv", id, season.number), browseOnly() ? [] : nightsOf({ type: "tv", id, season: season.number })]);
+  const planned = Map.groupBy(nights, (n) => n.episode_number!);
   return (
     <>
     <section>
@@ -74,7 +77,7 @@ async function Season({ id, seasons, query }: { id: number; seasons: { number: n
         ))}
       </nav>
       <Episodes key={`${viewer?.id}-${season.number}`} id={id} season={season.number} signedIn={!!viewer} canTrack={!browseOnly()} initial={seen} rooms={rooms} superadmin={viewer?.role === "superadmin"}
-        episodes={episodes.map((e) => ({ ...e, out: isOut(e.airDate, now) }))} again={dates?.again.length ?? 0}>{dates && <WatchDates type="tv" id={id} season={season.number} dates={dates} />}</Episodes>
+        episodes={episodes.map((e) => ({ ...e, out: isOut(e.airDate, now) }))} again={dates?.again.length ?? 0} nights={[...planned].map(([episode, list]) => ({ episode, list, rows: <Nights list={list} /> }))}>{dates && <WatchDates type="tv" id={id} season={season.number} dates={dates} />}</Episodes>
     </section>
     {!browseOnly() && <Reviews type="tv" id={id} season={season.number} name={season.name} seen={seen.length > 0} query={query} />}
     </>
@@ -89,9 +92,9 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
 
   const { title: t, options } = data;
   const film = t.type === "movie";
-  const [viewer, seen, rooms, query, country, ours, wants, favourite, lists, dates] = await Promise.all([
+  const [viewer, seen, rooms, query, country, ours, wants, favourite, lists, dates, nights] = await Promise.all([
     getViewer(), seenAmong([t, ...t.similar]), film && !browseOnly() ? roomStates("movie", t.id, null) : null, searchParams as Promise<Params>, myCountry(), browseOnly() ? null : titleScore(t.type, t.id, null),
-    browseOnly() ? null : myWants(), browseOnly() ? false : isFavourite(t.type, t.id), browseOnly() ? [] : listsFor(t.type, t.id), film && !browseOnly() ? myDates("movie", t.id, null) : null,
+    browseOnly() ? null : myWants(), browseOnly() ? false : isFavourite(t.type, t.id), browseOnly() ? [] : listsFor(t.type, t.id), film && !browseOnly() ? myDates("movie", t.id, null) : null, film && !browseOnly() ? nightsOf({ type: "movie", id: t.id, season: null }) : [],
   ]);
   await io();
   const onHome = isAdmin(viewer?.role) ? (await featured()).some((f) => f.media_type === t.type && f.tmdb_id === t.id) : null;
@@ -136,7 +139,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
       <div className="wrap stack">
         <div className="columns">
           <aside>
-            {rooms && <RoomDoor spot={{ type: "movie", id: t.id, season: null, episode: null }} room={room} needed={rooms.needed} seen={seenIt} signedIn={!!viewer} superadmin={viewer?.role === "superadmin"} />}
+            {rooms && <RoomDoor spot={{ type: "movie", id: t.id, season: null, episode: null }} room={room} needed={rooms.needed} seen={seenIt} signedIn={!!viewer} superadmin={viewer?.role === "superadmin"} nights={nights}><Nights list={nights} /></RoomDoor>}
             <WhereToWatch places={t.watch} homepage={t.homepage} country={country} countries={options.countries} />
             {t.trailer && <Trailer video={t.trailer} title={t.name} picture={t.backdrop} />}
           </aside>

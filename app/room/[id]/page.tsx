@@ -4,8 +4,10 @@ import { notFound, redirect } from "next/navigation";
 import { Chat } from "@/components/chat";
 import { Gate } from "@/components/gate";
 import { Icon } from "@/components/icon";
+import { Nights } from "@/components/nights";
 import { RoomControls } from "@/components/room-controls";
 import { browseOnly } from "@/lib/env";
+import { nights } from "@/lib/nights";
 import { notices } from "@/lib/people";
 import { placeName } from "@/lib/place";
 import { messages, roomInfo } from "@/lib/rooms";
@@ -19,6 +21,18 @@ export default async function RoomPage({ params }: PageProps<"/room/[id]">) {
   const viewer = await getViewer();
   if (!viewer) redirect(`/signin?next=/room/${id}`);
   const info = await roomInfo(Number(id));
+  const planned = await nights({ room: Number(id) });
+  if (!info && planned.length) {
+    const n = planned[0];
+    return (
+      <div className="wrap">
+        <h1>{placeName(n)}</h1>
+        <p>This room isn&apos;t open yet. It opens for its room night if {n.needed} people say they&apos;re coming.{!n.seen && " You have until then to watch it."}</p>
+        <Nights list={planned} />
+        <p><Link className="button quiet" href={n.season_number === null ? `/movie/${n.tmdb_id}` : `/tv/${n.tmdb_id}?season=${n.season_number}`}>Back to {n.title}</Link></p>
+      </div>
+    );
+  }
   if (!info) notFound();
   const name = placeName(info);
   const back = `/${info.media_type}/${info.tmdb_id}${info.season_number === null ? "" : `?season=${info.season_number}`}`;
@@ -45,6 +59,7 @@ export default async function RoomPage({ params }: PageProps<"/room/[id]">) {
         <h1><Link href={back}>{name}</Link></h1>
         {staff && <details><summary>Room controls</summary><RoomControls id={info.id} state={info.state} slow={info.slow_seconds} /></details>}
       </header>
+      <Nights list={planned.slice(0, 1)} here />
       <Chat key={info.id} info={info} initial={await messages(info.id)} me={{ username: viewer.username, staff }} staff={staff} />
     </div>
   );
