@@ -1,11 +1,13 @@
 "use server";
 import { refresh } from "next/cache";
+import { starNow } from "@/lib/stars";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 
 const MESSAGES: Record<string, string> = {
   blocked: "You can't do that while you're banned.",
   cant_follow: "You can't follow this person.",
   follow_full: "You follow 1,000 people already. Stop following someone first.",
+  stars_full: "You follow 200 already. Stop following someone first.",
   not_mutual: "You both need to follow each other first.",
   too_fast: "You're going a bit fast. Take a break and try again later.",
   not_found: "That person isn't here any more. Refresh the page.",
@@ -23,6 +25,15 @@ export async function setFollow(username: string, on: boolean): Promise<Result> 
   if (!viewer) return { error: "Your sign-in has expired. Sign in again to do that." };
   const { error } = await adminClient().rpc("set_follow", { p_user: viewer.id, p_username: String(username), p_on: on === true });
   return finish(error, "set_follow");
+}
+/** An actor, director or anyone else TMDB lists. */
+export async function followStar(id: number, on: boolean): Promise<Result> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Your sign-in has expired. Sign in again to do that." };
+  if (!Number.isSafeInteger(id) || id < 1 || id >= 2 ** 31) return { error: "That didn't work. Try again." };
+  const star = on === true ? await starNow(id).catch(() => null) : { id };
+  if (!star || "gone" in star) return { error: "TMDB isn't answering. Try again." };
+  return finish((await adminClient().rpc("follow_star", { p_user: viewer.id, p_star: star, p_on: on === true })).error, "follow_star");
 }
 export async function dropFollower(username: string): Promise<Result> {
   return finish((await (await userClient()).rpc("drop_follower", { p_username: String(username) })).error, "drop_follower");

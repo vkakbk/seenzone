@@ -71,6 +71,7 @@ details[open] > summary:not(.button, .everyone *) { margin-bottom: 14px; }
 .note-words { color: var(--soft); }
 .avatar { flex: none; display: grid; place-items: center; border-radius: 50%; object-fit: cover; object-position: center 20%; color: #fff; font-weight: 700; line-height: 1; }
 .by-line { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); text-decoration: none; }
+.by-line .hint { display: block; }
 .by-line:hover b { color: var(--pop); }
 .by-line:hover .avatar { outline: 2px solid var(--pop); outline-offset: 2px; }
 .profile { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 26px; }

@@ -17,7 +17,7 @@ const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-");
 const newest = (a: Work, b: Work) => (b.date || "9999").localeCompare(a.date || "9999") || b.votes - a.votes;
 
 /** Everything a person worked on, by kind of work, with all their jobs on one title together. */
-export function worksOf(cast: RawCredit[], crew: RawCredit[], mainly: string): { groups: WorkGroup[]; knownFor: Work[]; all: Work[] } {
+export function worksOf(cast: RawCredit[], crew: RawCredit[], mainly: string): { groups: WorkGroup[]; knownFor: Work[]; all: Work[]; /** Without chat shows, appearances as themselves and thank-yous */ real: Work[] } {
   const groups = new Map<string, Map<string, { raw: RawCredit; roles: Set<string> }>>();
   const add = (group: string, raw: RawCredit, role: string) => {
     if (raw.adult || raw.softcore || (raw.media_type !== "movie" && raw.media_type !== "tv")) return;
@@ -43,8 +43,9 @@ export function worksOf(cast: RawCredit[], crew: RawCredit[], mainly: string): {
   const chat = new Set([...cast, ...crew].filter((c) => c.genre_ids?.some((g) => CHAT.has(g))).map((c) => `${c.media_type}:${c.id}`));
   const main = list.find((g) => g.name === mainly) ?? list[0];
   const all = new Map(list.flatMap((g) => g.works.map((w) => [`${w.type}:${w.id}`, w])));
+  const own = new Set(list.filter((g) => g.name !== "As themselves" && g.name !== "Thanks").flatMap((g) => g.works.map((w) => `${w.type}:${w.id}`)));
   return {
-    groups: list, all: [...all.values()],
+    groups: list, all: [...all.values()], real: [...all].filter(([key]) => own.has(key) && !chat.has(key)).map(([, w]) => w),
     knownFor: [...(main?.works ?? [])].filter((w) => w.votes >= 50 && !chat.has(`${w.type}:${w.id}`)).sort((a, b) => b.votes - a.votes).slice(0, 10),
   };
 }

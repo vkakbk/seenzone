@@ -23,4 +23,9 @@ test("ages", () => {
   assert.equal(ageAt("1980-06-15", "2026-06-14"), 45);
   assert.equal(ageAt("1980-06-15", "2026-06-15T00:00:00Z"), 46);
 });
-test("somebody with no credits", () => assert.deepEqual(worksOf([], [], ""), { groups: [], knownFor: [], all: [] }));
+test("what counts as their own work, for telling followers", () => {
+  const { real, all } = worksOf([film(1, "", { character: "Lead" }), film(2, "2020-01-01", { character: "Self" }), film(3, "2020-01-01", { character: "Guest", genre_ids: [10767] })], [film(4, "2020-01-01", { department: "Thanks", job: "Thanks" }), film(2, "2020-01-01", { department: "Production", job: "Producer" })], "Acting");
+  assert.deepEqual([real.map((w) => w.id), all.length], [[1, 2], 4]);
+});
+
+test("somebody with no credits", () => assert.deepEqual(worksOf([], [], ""), { groups: [], knownFor: [], all: [], real: [] }));

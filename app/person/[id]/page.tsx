@@ -3,12 +3,15 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { FollowButton } from "@/components/follow-button";
 import { Grid, Pager } from "@/components/grid";
 import { Face } from "@/components/people";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { ageAt } from "@/lib/filmography";
 import { parsePage } from "@/lib/filters";
+import { browseOnly } from "@/lib/env";
 import { seenAmong } from "@/lib/seen";
+import { followsStar } from "@/lib/stars";
 import { getViewer } from "@/lib/supabase";
 import { getPerson, TmdbError } from "@/lib/tmdb";
 
@@ -38,7 +41,7 @@ export default async function PersonPage({ params, searchParams }: PageProps<"/p
   const p = data.person;
   const page = parsePage(query);
   const group = p.groups.find((g) => g.slug === query.show) ?? p.groups[0];
-  const [viewer, seen] = await Promise.all([getViewer(), seenAmong(p.all)]);
+  const [viewer, seen, following] = await Promise.all([getViewer(), seenAmong(p.all), browseOnly() ? false : followsStar(p.id)]);
   await io();
   const today = new Date().toISOString();
   const href = (show: string, to = 1) => {
@@ -61,6 +64,7 @@ export default async function PersonPage({ params, searchParams }: PageProps<"/p
             {p.died && <span>Died {day(p.died)}{p.born ? ` (${ageAt(p.born, p.died)})` : ""}</span>}
             {p.from && <span>{p.from}</span>}
           </p>
+          {!browseOnly() && !p.died && <div className="row">{viewer ? <FollowButton name={p.name} on={following} star={p.id} /> : <Link className="button" href={`/signin?next=/person/${p.id}`}>Follow</Link>}<span className="hint">{following ? "The bell tells you when something new is coming." : "Hear when something new is coming."}</span></div>}
           {viewer && p.all.length > 0 && <p className="tally"><b>You&apos;ve seen {seen.size} of {p.all.length}</b></p>}
         </div>
       </header>

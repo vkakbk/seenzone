@@ -227,6 +227,14 @@ Still to do before a public launch:
 - **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
 - The person who planned it can call it off until it starts, and so can moderators.
 
+## Following actors and directors
+
+- **Anyone TMDB lists** can be followed from their page, except people who have died. Up to 200 each. Only you can see who.
+- **The bell rings when** a new film or show appears on their page, and again on the day it's out. Not for what was already there when you followed them, chat shows, appearances as themselves, or thank-yous. One day's news is five notices per person at most.
+- **They're checked once a day,** by the same quiet check that keeps film details fresh. A new season of a running show isn't noticed, because TMDB gives one date per show.
+- **If TMDB leaves a title out for a day or two,** it isn't announced again when it's back. It's forgotten after two weeks.
+- Someone nobody follows any more is dropped.
+
 ## Film series
 
 - **`/series/123`** shows every film TMDB puts in the same collection, in the order they came out, with undated ones at the end. A film's page has a row of the others.

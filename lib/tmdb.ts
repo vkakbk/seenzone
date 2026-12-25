@@ -225,8 +225,9 @@ type RawFullPerson = {
   profile_path: string | null; known_for_department?: string; combined_credits?: { cast: RawCredit[]; crew: RawCredit[] };
 };
 
-export async function getPerson(id: number) {
-  const raw = await tmdb<RawFullPerson>(`/person/${id}`, { append_to_response: "combined_credits" }, 6 * HOUR);
+/** `now` skips saved answers. */
+export async function getPerson(id: number, now = false) {
+  const raw = await tmdb<RawFullPerson>(`/person/${id}`, { append_to_response: "combined_credits" }, now ? 0 : 6 * HOUR);
   if (raw.adult) throw new TmdbError("missing");
   const mainly = raw.known_for_department ?? "";
   return {

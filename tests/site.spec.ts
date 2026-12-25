@@ -1430,3 +1430,29 @@ test("a film series: in order, what you've seen and what's next", async ({ page 
   await page.goto("/series/701");
   await expect(page.getByRole("heading", { name: "We can't find that one" })).toBeVisible();
 });
+
+test("follow a director: what's coming, the bell, and stopping", async ({ page }) => {
+  await page.goto("/person/10");
+  await expect(page.getByRole("link", { name: "Follow", exact: true })).toHaveAttribute("href", "/signin?next=/person/10");
+  const { name } = await join(page, "/join?next=/person/10");
+  await page.goto("/person/10");
+  const saved = page.waitForResponse((r) => r.request().method() === "POST");
+  await page.getByRole("button", { name: "Follow Meera Sen" }).click();
+  await (await saved).finished();
+  await expect(page.getByRole("button", { name: "Following Meera Sen" })).toBeVisible();
+  await passesRules(page);
+  await page.goto("/following");
+  await page.getByRole("link", { name: "Actors and directors 1" }).click();
+  await expect(page.locator(".shelf:visible .card")).toContainText(["1 Jan 2099, Meera Sen"]);
+  await expect(page.getByText("1 coming up")).toBeVisible();
+  await passesRules(page);
+  // The daily check finds a new film
+  const admin = database();
+  expect((await admin.rpc("refresh_star", { p_star: { id: 10, name: "Meera Sen", photo: null, works: [{ type: "movie", id: 4, name: "Not Out Yet", poster: null, date: "2099-01-01" }, { type: "movie", id: 3, name: `Quiet ${name}`, poster: null, date: "2098-01-01" }] } })).error).toBeNull();
+  await page.goto("/notifications");
+  await expect(page.getByRole("link", { name: `Meera Sen has something new coming: Quiet ${name}` })).toHaveAttribute("href", "/movie/3");
+  await passesRules(page);
+  await page.goto("/following?show=stars");
+  await page.getByRole("button", { name: "Following Meera Sen" }).click();
+  await expect(page.getByText("Follow actors, directors and writers to see")).toBeVisible();
+});
