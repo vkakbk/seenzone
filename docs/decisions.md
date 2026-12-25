@@ -133,3 +133,10 @@ Still to do before a public launch:
 - **"Marked this year"** goes by when a film was marked, because we don't ask when it was watched.
 - **Want to watch** is private to you. Marking a title as seen takes it off. Things that aren't out yet can go on it. Limit 2,000.
 - Profile pages ask search engines not to list them.
+
+## People pages and search as you type
+
+- **A person's page** groups everything they've done by kind of work, newest first, with their main line of work on top. Appearances as themselves get their own tab. Anything TMDB marks as adult is left out.
+- **"You've seen 3 of 65"** counts every listed title once, including appearances as themselves.
+- **Suggestions** come from our own server, so TMDB never sees who is typing. They start at two letters, after a 0.18 second pause. Enter still searches for exactly what was typed.
+- **Search results** put people or titles first depending on which the best match is.

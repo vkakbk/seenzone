@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Fragment } from "react";
 import { feature } from "@/app/people-actions";
 import { ActForm } from "@/components/act-form";
 import { Episodes } from "@/components/episodes";
@@ -117,7 +117,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
             </div>
             {film && ours && viewer && seenIt && <Stars key={`stars-${viewer.id}`} type="movie" id={t.id} season={null} name={t.name} initial={ours.mine} />}
             <p className="blurb">{t.overview || "TMDB has no description for this one yet."}</p>
-            {t.madeBy.length > 0 && <p><span className="soft">{film ? "Directed by" : "Created by"}</span> <b>{t.madeBy.join(", ")}</b></p>}
+            {t.madeBy.length > 0 && <p><span className="soft">{film ? "Directed by" : "Created by"}</span> {t.madeBy.map((m, i) => <Fragment key={m.id}>{i > 0 && ", "}<Link href={`/person/${m.id}`}><b>{m.name}</b></Link></Fragment>)}</p>}
             <ul className="tags" aria-label="Find similar">
               {t.genres.map((g) => <li key={g.id}><Link href={`/browse?type=${t.type}&genre=${g.id}`}>{g.name}</Link></li>)}
               <li><Link href={`/browse?type=${t.type}&language=${t.language}`}>{label(options.languages, t.language)}</Link></li>

@@ -23,6 +23,7 @@ const page = (results) => ({ page: 1, total_pages: 37, total_results: results.le
 
 let dropped = false;
 createServer((req, res) => {
+  req.url = req.url.replace(/^\/run\d+/, "") || "/";
   if (req.url.startsWith("/movie/3?") && !dropped) { dropped = true; req.socket.destroy(); return; }
   const url = new URL(req.url, "http://x"), p = url.pathname, q = url.searchParams;
   const id = Number(p.split("/")[2]);
@@ -33,11 +34,13 @@ createServer((req, res) => {
   else if (p === "/trending/movie/week") body = page(films);
   else if (p === "/trending/tv/week") body = page([show]);
   else if (p === "/trending/all/day") body = page([films[1], show, films[0]]);
-  else if (p === "/search/multi") body = page([...films, show, { id: 9, name: "Train Person", media_type: "person" }].filter((x) => (x.title ?? x.name).toLowerCase().includes(q.get("query").toLowerCase())));
+  else if (p === "/search/multi") body = page([...films, show, { id: 9, name: "Train Person", media_type: "person", profile_path: null, known_for_department: "Acting", known_for: [films[0]] }, { id: 66, name: "Adult Train", media_type: "person", adult: true }].filter((x) => (x.title ?? x.name).toLowerCase().includes(q.get("query").toLowerCase())));
   else if (p.startsWith("/genre/")) body = { genres: [genre, { id: 99, name: "Western" }] };
   else if (p === "/configuration/languages") body = [["en", "English"], ["te", "Telugu"], ["hi", "Hindi"]].map(([a, b]) => ({ iso_639_1: a, english_name: b }));
   else if (p === "/configuration/countries") body = [["IN", "India"], ["US", "United States of America"]].map(([a, b]) => ({ iso_3166_1: a, english_name: b }));
   else if (/^\/movie\/\d+$/.test(p) && films[id - 1]) body = { ...films[id - 1], ...more, credits, runtime: 128 };
+  else if (p === "/person/9") body = { id: 9, name: "Train Person", known_for_department: "Acting", biography: "First part.\n\nSecond part.", birthday: "1980-06-15", deathday: null, place_of_birth: "Hyderabad, India", profile_path: null,
+    combined_credits: { cast: [{ ...films[0], character: "Driver", genre_ids: [] }, { ...films[1], character: "Guard", genre_ids: [] }, { ...show, character: "Sailor" }, { ...films[2], character: "Self" }], crew: [{ ...films[0], job: "Director", department: "Directing" }, { ...films[0], job: "Producer", department: "Production" }] } };
   // Any big number is a film of its own, so chat tests start with a fresh room every run.
   else if (/^\/movie\/[5-9]\d{8}$/.test(p)) body = { ...film(id, `Night Bus ${id}`), ...more, credits, runtime: 100 };
   else if (p === "/tv/50") body = { ...show, ...more, aggregate_credits: aggregate, seasons: [{ season_number: 1, name: "Season 1", episode_count: 3 }, { season_number: 2, name: "Season 2", episode_count: 1 }] };

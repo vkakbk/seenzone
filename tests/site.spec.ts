@@ -31,7 +31,7 @@ async function join(page: Page, from = "/join") {
 
 test("a stranger finds a film, joins, marks it seen, and can undo it", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("searchbox", { name: "Film or show name" }).fill("local train");
+  await page.getByRole("combobox", { name: "Film, show or person" }).fill("local train");
   await page.keyboard.press("Enter");
   await expect(page.locator(".card:visible")).toHaveCount(1);
   await page.getByRole("link", { name: /The Last Local Train/ }).click();
@@ -141,7 +141,7 @@ test("privacy and contact are linked from every page and when joining", async ({
 
 test("fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/", "/movie/1", "/tv/50", "/join", "/browse", "/search", "/rooms", "/privacy", "/contact"]) {
+  for (const path of ["/", "/movie/1", "/tv/50", "/person/9", "/search?q=train", "/join", "/browse", "/search", "/rooms", "/privacy", "/contact"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
@@ -428,6 +428,55 @@ test("profiles: reviews and favourites show, what you've seen only if you say so
   await expect(visitor.locator(".grid:visible .card .name")).toHaveText(["Quiet Orbit"]);
   await visitor.goto("/user/nobody_here_1");
   await expect(visitor.getByRole("heading", { name: "We can't find that one" })).toBeVisible();
+});
+
+test("search suggests as you type, by mouse or keyboard, and finds people", async ({ page }) => {
+  await page.goto("/about");
+  const box = page.getByRole("combobox", { name: "Film, show or person" });
+  const options = page.getByRole("option");
+  await box.pressSequentially("train", { delay: 40 });
+  await expect(options).toHaveCount(2); // the adult one is left out
+  await expect(page.getByRole("option", { name: /Train Person/ })).toContainText("The Last Local Train");
+  await box.press("ArrowDown");
+  await expect(options.first()).toHaveAttribute("aria-selected", "true");
+  await box.press("Escape");
+  await expect(options).toHaveCount(0);
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/search\?q=train$/);
+  await expect(page.locator(".found-people:visible li")).toHaveCount(1);
+  await expect(page.locator(".card:visible")).toHaveCount(1);
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/search");
+  await page.getByRole("combobox").fill("harbour");
+  await page.getByRole("option", { name: /Harbour Nights/ }).click();
+  await expect(page).toHaveURL(/\/tv\/50$/);
+  await page.setViewportSize({ width: 1280, height: 740 });
+  await box.fill("train person");
+  await expect(options).toHaveCount(1);
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/person\/9$/);
+});
+
+test("a person's page: their work by kind, with what you've seen ticked", async ({ page }) => {
+  await join(page, "/join?next=/movie/1");
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(page.getByRole("button", { name: "✓ Seen" })).toBeVisible();
+  await page.locator(".leads").getByRole("link", { name: /Asha Rao/ }).click();
+  await expect(page.getByRole("heading", { name: "We can't find that one" })).toBeVisible(); // the pretend TMDB only knows one person
+  await page.goto("/person/9");
+  await expect(page.getByRole("heading", { name: "Train Person" })).toBeVisible();
+  await expect(page.getByText("You've seen 1 of 4")).toBeVisible();
+  await expect(page.getByText("Born 15 June 1980")).toBeVisible();
+  const works = page.locator("#works");
+  await expect(works.locator(".card")).toHaveCount(3);
+  await expect(works.locator(".card", { hasText: "The Last Local Train" })).toContainText("Driver");
+  await expect(works.locator(".card", { hasText: "The Last Local Train" }).locator(".stub")).toHaveText("Seen");
+  await page.getByText("Read more").click();
+  await expect(page.getByText("Second part.")).toBeVisible();
+  await works.getByRole("link", { name: "As themselves 1" }).click();
+  await expect(works.locator(".card .name")).toHaveText(["Quiet Orbit"]);
 });
 
 test("throwaway emails are turned away", async ({ page }) => {

@@ -1,6 +1,7 @@
 import "server-only";
 import { io } from "next/cache";
-import { castOf, crewOf, type RawPerson } from "./credits";
+import { castOf, crewOf, type Person, type RawPerson } from "./credits";
+import { worksOf, type RawCredit } from "./filmography";
 import { officialSite, pickTrailer, type RawPlace, type RawVideo } from "./watch";
 import { discoverQuery, type Filters, type MediaType } from "./filters";
 
@@ -10,13 +11,14 @@ export class TmdbError extends Error {
   }
 }
 
-export type Card = { type: MediaType; id: number; name: string; poster: string | null; backdrop: string | null; year: number | null; rating: number | null };
+export type Card = { type: MediaType; id: number; name: string; poster: string | null; backdrop: string | null; year: number | null; rating: number | null; note?: string };
 export type CardPage = { cards: Card[]; page: number; pages: number; total: number };
 export type Option = { value: string; label: string };
 
 type RawCard = {
   id: number; media_type?: string; title?: string; name?: string; poster_path: string | null; backdrop_path?: string | null;
-  release_date?: string; first_air_date?: string; vote_average?: number; vote_count?: number; adult?: boolean;
+  release_date?: string; first_air_date?: string; vote_average?: number; vote_count?: number; adult?: boolean; softcore?: boolean;
+  profile_path?: string | null; known_for_department?: string; known_for?: RawCard[];
 };
 type RawPage = { results: RawCard[]; page: number; total_pages: number; total_results: number };
 
@@ -31,7 +33,7 @@ type RawDetails = RawCard & {
   videos?: { results: RawVideo[] };
   "watch/providers"?: { results: Record<string, RawPlace> };
   recommendations?: { results: RawCard[] };
-  created_by?: { name: string }[];
+  created_by?: { id: number; name: string }[];
   seasons?: { season_number: number; name: string; episode_count: number }[];
 };
 type RawSeason = { episodes: { episode_number: number; name: string; overview: string; air_date: string | null; runtime: number | null }[] };
@@ -89,10 +91,18 @@ export async function browse(filters: Filters): Promise<CardPage> {
   return toPage(raw, raw.results.map((r) => toCard(r, filters.type)));
 }
 
-export async function search(query: string, page: number): Promise<CardPage> {
+export type SearchHit = { kind: "title"; card: Card } | { kind: "person"; person: Person };
+
+/** Titles and people together in TMDB's order, and the titles on their own. */
+export async function search(query: string, page: number): Promise<CardPage & { all: SearchHit[] }> {
   const raw = await tmdb<RawPage>("/search/multi", { query, page: String(page), include_adult: "false" });
-  return toPage(raw, raw.results.flatMap((r) =>
-    !r.adult && (r.media_type === "movie" || r.media_type === "tv") ? [toCard(r, r.media_type)] : []));
+  const all = raw.results.flatMap((r): SearchHit[] => {
+    if (r.adult || r.softcore) return [];
+    if (r.media_type === "movie" || r.media_type === "tv") return [{ kind: "title", card: toCard(r, r.media_type) }];
+    const role = (r.known_for ?? []).filter((k) => !k.adult && !k.softcore).slice(0, 2).map((k) => k.title || k.name).join(", ");
+    return r.media_type === "person" ? [{ kind: "person", person: { id: r.id, name: r.name ?? "", photo: r.profile_path ?? null, role: role || r.known_for_department || "", episodes: null } }] : [];
+  });
+  return { ...toPage(raw, all.flatMap((h) => (h.kind === "title" ? [h.card] : []))), all };
 }
 
 /** What the whole world is looking at. */
@@ -114,14 +124,30 @@ export async function getTitle(type: MediaType, id: number) {
     overview: raw.overview, tagline: raw.tagline || null, runtime: raw.runtime || null,
     genres: raw.genres, language: raw.original_language, countries: raw.origin_country ?? [],
     madeBy: type === "movie"
-      ? (raw.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name)
-      : (raw.created_by ?? []).map((c) => c.name),
+      ? (raw.credits?.crew ?? []).filter((c) => c.job === "Director").map(({ id, name }) => ({ id, name }))
+      : (raw.created_by ?? []).map(({ id, name }) => ({ id, name })),
     cast: castOf(credits?.cast ?? []), crew: crewOf(credits?.crew ?? []),
     trailer: pickTrailer(raw.videos?.results ?? [], raw.original_language),
     watch: raw["watch/providers"]?.results ?? {}, homepage: officialSite(raw.homepage),
     similar: (raw.recommendations?.results ?? []).filter((r) => !r.adult).slice(0, 14).map((r) => toCard(r, type)),
     seasons: (raw.seasons ?? []).filter((s) => s.episode_count > 0)
       .map((s) => ({ number: s.season_number, name: s.name, episodes: s.episode_count })),
+  };
+}
+
+type RawFullPerson = {
+  id: number; name: string; adult?: boolean; biography?: string; birthday?: string | null; deathday?: string | null; place_of_birth?: string | null;
+  profile_path: string | null; known_for_department?: string; combined_credits?: { cast: RawCredit[]; crew: RawCredit[] };
+};
+
+export async function getPerson(id: number) {
+  const raw = await tmdb<RawFullPerson>(`/person/${id}`, { append_to_response: "combined_credits" }, 6 * HOUR);
+  if (raw.adult) throw new TmdbError("missing");
+  const mainly = raw.known_for_department ?? "";
+  return {
+    id: raw.id, name: raw.name, photo: raw.profile_path, mainly, biography: raw.biography ?? "",
+    born: raw.birthday || null, died: raw.deathday || null, from: raw.place_of_birth || null,
+    ...worksOf(raw.combined_credits?.cast ?? [], raw.combined_credits?.crew ?? [], mainly),
   };
 }
 

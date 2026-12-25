@@ -36,7 +36,7 @@ export default function Privacy() {
       <h2 className="small">Other companies involved</h2>
       <dl className="rules">
         <div><dt>Vercel and Supabase</dt><dd>Vercel hosts the website. Supabase handles accounts, the database and live chat.</dd></div>
-        <div><dt>TMDB</dt><dd>Posters and photos load straight from TMDB, so it sees your internet address, as with any picture on the web. What you search for also goes to TMDB, but from our server and without your name.</dd></div>
+        <div><dt>TMDB</dt><dd>Posters and photos load straight from TMDB, so it sees your internet address, as with any picture on the web. What you type in the search box also goes to TMDB, but from our server and without your name.</dd></div>
         <div><dt>YouTube</dt><dd>Nothing loads from YouTube until you press play on a trailer. Then <a href="https://www.youtube.com/t/terms">YouTube&apos;s terms</a> and <a href="https://policies.google.com/privacy">Google&apos;s privacy policy</a> apply.</dd></div>
       </dl>
       <p>Links to streaming services and official sites take you to their own pages, with their own rules.</p>

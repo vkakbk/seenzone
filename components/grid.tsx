@@ -25,6 +25,7 @@ export async function Grid({ cards, seen, shelf }: { cards: Card[]; seen: Map<st
                 {c.type === "tv" && <span>TV</span>}
                 <Score value={c.rating} />
               </span>
+              {c.note && <span className="note">{c.note}</span>}
             </Link>
             {wants && !count && <WantMark type={c.type} id={c.id} name={c.name} on={wants.has(`${c.type}:${c.id}`)} />}
           </li>

@@ -53,6 +53,11 @@ button, input, select { font: inherit; }
 .by-line:hover b { text-decoration: underline; }
 .profile { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 26px; }
 .profile h1 { margin: 0; }
+.person .face { width: 150px; height: 150px; font-size: 40px; }
+.person .tally { margin: 12px 0 0; color: var(--pop); }
+.more summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.more[open] summary { display: none; }
+.note { display: block; color: var(--soft); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .profile .row { margin: 10px 0 0; }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; padding: 0; border: 0; }
 .swatches legend { padding: 0 0 8px; }
@@ -118,6 +123,17 @@ button, input, select { font: inherit; }
 .search input:not([type="hidden"]) { flex: 1; width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: rgb(11 14 26 / .7); color: var(--ink); font-size: 16px; }
 .search .icon ~ input:not([type="hidden"]) { padding-left: 44px; }
 .search input::placeholder { color: var(--soft); opacity: 1; }
+.suggestions { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; width: max(100%, min(400px, 90vw)); max-height: 70dvh; margin: 0; padding: 6px; overflow-y: auto; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--deep); box-shadow: 0 18px 40px rgb(0 0 0 / .5); }
+.search-page .suggestions { left: 0; right: auto; width: 100%; }
+.suggestions li { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.suggestions li[aria-selected="true"] { background: var(--field); }
+.suggestions img, .suggestions .blank { flex: none; display: grid; place-items: center; width: 40px; height: 60px; border-radius: 5px; object-fit: cover; background: var(--field); color: var(--soft); font-weight: 700; }
+.suggestions [data-person="true"] { height: 40px; border-radius: 50%; }
+.suggestions b, .suggestions li > span:last-child > span { display: block; line-height: 1.3; overflow-wrap: anywhere; }
+.suggestions li > span:last-child > span { color: var(--soft); font-size: 15px; }
+.found-people { margin-block: 26px; }
+.found-people .people { padding-bottom: 8px; }
+.found-people summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .search-page > .search { max-width: 640px; margin-bottom: 28px; }
 
 .filters { margin-bottom: 32px; }
@@ -194,9 +210,11 @@ span.arrow { opacity: .3; }
 
 .face { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: center 20%; background: var(--field); color: var(--soft); font-weight: 700; font-size: 16px; }
 .leads > li { flex-basis: 124px; text-align: center; font-size: 15px; line-height: 1.3; }
+.leads a, .people a { text-decoration: none; }
+.leads a:hover b, .people a:hover b { text-decoration: underline; }
 .leads .face { width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 10px; font-size: 32px; }
-.leads b, .leads li > span:not(.face) { display: block; overflow-wrap: anywhere; }
-.leads li > span:not(.face), .people span span { color: var(--soft); }
+.leads b, .leads a > span:not(.face) { display: block; overflow-wrap: anywhere; }
+.leads a > span:not(.face), .people span span { color: var(--soft); }
 .everyone { border-top: 1px solid var(--field); }
 .everyone:first-of-type { margin-top: 18px; }
 .everyone:last-of-type { border-bottom: 1px solid var(--field); }
@@ -206,8 +224,8 @@ span.arrow { opacity: .3; }
 .everyone summary span { color: var(--soft); font-weight: 400; }
 .everyone h3 { margin: 14px 0 10px; }
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 20px; list-style: none; margin: 0; padding: 4px 0 22px; }
-.people li { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
-.people li > span:last-child > * { display: block; }
+.people a { display: flex; min-height: 48px; align-items: center; gap: 12px; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.people a > span:last-child > * { display: block; }
 
 .room-cards:not(.shelf) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
 .shelf.room-cards > li { flex-basis: min(380px, 82vw); }
