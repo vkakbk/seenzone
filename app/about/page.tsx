@@ -1,0 +1,14 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "About and credits" };
+
+export default function About() {
+  return (
+    <div className="wrap prose">
+      <h1>About Seenzone</h1>
+      <p>Find any film or show, and keep track of what you&apos;ve seen. Shows are tracked by episode, and descriptions of episodes you haven&apos;t seen stay blurred until you tap them.</p>
+      <h2 className="small">Credits</h2>
+      <p>Titles, descriptions, ratings and images come from <a href="https://www.themoviedb.org">The Movie Database (TMDB)</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </div>
+  );
+}

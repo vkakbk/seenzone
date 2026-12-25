@@ -1,0 +1,121 @@
+import "server-only";
+import { io } from "next/cache";
+import { discoverQuery, type Filters, type MediaType } from "./filters";
+
+export class TmdbError extends Error {
+  constructor(readonly kind: "no-key" | "bad-key" | "missing" | "down") {
+    super(`TMDB: ${kind}`);
+  }
+}
+
+export type Card = { type: MediaType; id: number; name: string; poster: string | null; year: number | null; rating: number | null };
+export type CardPage = { cards: Card[]; page: number; pages: number; total: number };
+export type Option = { value: string; label: string };
+
+type RawCard = {
+  id: number; media_type?: string; title?: string; name?: string; poster_path: string | null;
+  release_date?: string; first_air_date?: string; vote_average?: number; vote_count?: number; adult?: boolean;
+};
+type RawPage = { results: RawCard[]; page: number; total_pages: number; total_results: number };
+
+type RawDetails = RawCard & {
+  overview: string; tagline?: string; status?: string; runtime?: number | null; original_language: string;
+  genres: { id: number; name: string }[];
+  origin_country?: string[];
+  spoken_languages?: { iso_639_1: string; english_name: string }[];
+  credits?: { cast: { id: number; name: string; character: string }[]; crew: { name: string; job: string }[] };
+  created_by?: { name: string }[];
+  seasons?: { season_number: number; name: string; episode_count: number }[];
+};
+type RawSeason = { episodes: { episode_number: number; name: string; overview: string; air_date: string | null; runtime: number | null }[] };
+
+const HOUR = 3600;
+
+async function tmdb<T>(path: string, query: Record<string, string> = {}, revalidate = HOUR): Promise<T> {
+  const token = process.env.TMDB_ACCESS_TOKEN;
+  if (!token) throw new TmdbError("no-key");
+  const url = `${process.env.TMDB_API_URL || "https://api.themoviedb.org/3"}${path}?${new URLSearchParams(query)}`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      cache: "force-cache",
+      next: { revalidate },
+    });
+  } catch {
+    throw new TmdbError("down");
+  }
+  if (res.status === 401) throw new TmdbError("bad-key");
+  if (res.status === 404) throw new TmdbError("missing");
+  if (!res.ok) throw new TmdbError("down");
+  return res.json() as Promise<T>;
+}
+
+const yearOf = (d?: string) => (d ? Number(d.slice(0, 4)) || null : null);
+
+function toCard(raw: RawCard, type: MediaType): Card {
+  return {
+    type, id: raw.id, name: raw.title || raw.name || "Untitled", poster: raw.poster_path,
+    year: yearOf(raw.release_date || raw.first_air_date),
+    rating: raw.vote_count ? (raw.vote_average ?? null) : null,
+  };
+}
+
+const toPage = (raw: RawPage, cards: Card[]): CardPage => ({
+  cards, page: raw.page, pages: Math.min(raw.total_pages, 500), total: raw.total_results,
+});
+
+export async function browse(filters: Filters): Promise<CardPage> {
+  await io(); // "today" must be the visitor's today, not the build's
+  const raw = await tmdb<RawPage>(`/discover/${filters.type}`, discoverQuery(filters, new Date()));
+  return toPage(raw, raw.results.map((r) => toCard(r, filters.type)));
+}
+
+export async function search(query: string, page: number): Promise<CardPage> {
+  const raw = await tmdb<RawPage>("/search/multi", { query, page: String(page), include_adult: "false" });
+  return toPage(raw, raw.results.flatMap((r) =>
+    !r.adult && (r.media_type === "movie" || r.media_type === "tv") ? [toCard(r, r.media_type)] : []));
+}
+
+export async function getTitle(type: MediaType, id: number) {
+  const raw = await tmdb<RawDetails>(`/${type}/${id}`, { append_to_response: "credits" }, 6 * HOUR);
+  if (raw.adult) throw new TmdbError("missing");
+  return {
+    ...toCard(raw, type),
+    released: (type === "movie" ? raw.release_date : raw.first_air_date) || null,
+    overview: raw.overview, tagline: raw.tagline || null, runtime: raw.runtime || null,
+    genres: raw.genres, language: raw.original_language, countries: raw.origin_country ?? [],
+    madeBy: type === "movie"
+      ? (raw.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name)
+      : (raw.created_by ?? []).map((c) => c.name),
+    cast: (raw.credits?.cast ?? []).slice(0, 8).map(({ id, name, character }) => ({ id, name, character })),
+    seasons: (raw.seasons ?? []).filter((s) => s.episode_count > 0)
+      .map((s) => ({ number: s.season_number, name: s.name, episodes: s.episode_count })),
+  };
+}
+
+export async function getSeason(id: number, season: number) {
+  const raw = await tmdb<RawSeason>(`/tv/${id}/season/${season}`, {}, 6 * HOUR);
+  return raw.episodes.map((e) => ({
+    number: e.episode_number, name: e.name, overview: e.overview, airDate: e.air_date || null, runtime: e.runtime,
+  }));
+}
+
+const byLabel = (a: Option, b: Option) => a.label.localeCompare(b.label, "en");
+
+export async function filterOptions() {
+  const DAY = 24 * HOUR;
+  const [film, tv, languages, countries] = await Promise.all([
+    tmdb<{ genres: { id: number; name: string }[] }>("/genre/movie/list", {}, DAY),
+    tmdb<{ genres: { id: number; name: string }[] }>("/genre/tv/list", {}, DAY),
+    tmdb<{ iso_639_1: string; english_name: string }[]>("/configuration/languages", {}, DAY),
+    tmdb<{ iso_3166_1: string; english_name: string }[]>("/configuration/countries", {}, DAY),
+  ]);
+  const genres = (g: { id: number; name: string }[]) => g.map((x) => ({ value: String(x.id), label: x.name })).sort(byLabel);
+  return {
+    genres: { movie: genres(film.genres), tv: genres(tv.genres) },
+    languages: languages.filter((l) => l.iso_639_1 !== "xx").map((l) => ({ value: l.iso_639_1, label: l.english_name })).sort(byLabel),
+    countries: countries.map((c) => ({ value: c.iso_3166_1, label: c.english_name })).sort(byLabel),
+  };
+}
+export type FilterOptions = Awaited<ReturnType<typeof filterOptions>>;

@@ -1,0 +1,45 @@
+import "server-only";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { io } from "next/cache";
+import { cookies } from "next/headers";
+import { cache } from "react";
+import { env } from "./env";
+
+/** Acts as the signed-in person. Row security applies. */
+export async function userClient() {
+  const jar = await cookies();
+  return createServerClient(env("SUPABASE_URL"), env("SUPABASE_PUBLISHABLE_KEY"), {
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll: (list) => {
+        try {
+          list.forEach(({ name, value, options }) => jar.set(name, value, options));
+        } catch {
+          // Pages can't set cookies. proxy.ts refreshes the session instead.
+        }
+      },
+    },
+  });
+}
+
+/** Bypasses row security. Only call it after checking who is asking. */
+export function adminClient() {
+  return createClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export const getViewer = cache(async () => {
+  await io(); // the session check reads the clock
+  const db = await userClient();
+  const { data } = await db.auth.getUser();
+  if (!data.user) return null;
+  const { data: profile } = await db
+    .from("profiles")
+    .select("username, role")
+    .eq("id", data.user.id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  return profile ? { id: data.user.id, username: profile.username as string, role: profile.role as string } : null;
+});

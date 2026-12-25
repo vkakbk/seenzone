@@ -1,0 +1,34 @@
+{
+  "name": "seenzone",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "lint": "eslint",
+    "setup": "node scripts/setup.mjs",
+    "make-superadmin": "node --env-file=.env.local scripts/make-superadmin.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --env-file=.env.local --test tests/*.test.*",
+    "test:site": "next build && playwright test"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "supabase": "^3.8.0",
+    "typescript": "^5"
+  }
+}

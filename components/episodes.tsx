@@ -1,0 +1,66 @@
+"use client";
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { setSeen } from "@/app/actions";
+import { Spoiler } from "./spoiler";
+
+type Episode = { number: number; name: string; overview: string; airDate: string | null; runtime: number | null; out: boolean };
+
+export function Episodes({ id, season, episodes, initial, signedIn }: {
+  id: number; season: number; episodes: Episode[]; initial: number[]; signedIn: boolean;
+}) {
+  const [seen, setLocal] = useState(() => new Set(initial));
+  const [error, setError] = useState("");
+  const [busy, start] = useTransition();
+  const out = episodes.filter((e) => e.out).map((e) => e.number);
+  const all = out.length > 0 && out.every((n) => seen.has(n));
+
+  const save = (numbers: number[], value: boolean) => start(async () => {
+    setError("");
+    const result = await setSeen({ type: "tv", id, season, episodes: numbers, seen: value })
+      .catch(() => ({ error: "That didn't save. Check your connection and try again." }));
+    if (result.error) return setError(result.error);
+    setLocal((old) => {
+      const next = new Set(old);
+      numbers.forEach((n) => (value ? next.add(n) : next.delete(n)));
+      return next;
+    });
+  });
+
+  return (
+    <div>
+      <div className="row">
+        {!signedIn ? <Link className="button big" href={`/signin?next=${encodeURIComponent(`/tv/${id}?season=${season}`)}`}>Sign in to track episodes</Link>
+          : out.length > 0 && (
+            <>
+              <button type="button" className="button big" disabled={busy} onClick={() => save(out, !all)}>
+                {all ? "Unmark the season" : out.length === episodes.length ? "Mark the whole season seen" : "Mark everything out so far"}
+              </button>
+              <span>{seen.size} of {episodes.length} seen</span>
+            </>
+          )}
+      </div>
+      <p role="alert" className="error">{error}</p>
+      <ol className="episodes">
+        {episodes.map((e) => {
+          const done = seen.has(e.number);
+          return (
+            <li key={e.number}>
+              <span className="num">{e.number}</span>
+              <div>
+                <h3>{e.name}</h3>
+                <p className="meta"><span>{e.airDate ?? "No date yet"}</span>{e.runtime ? <span>{e.runtime} min</span> : null}</p>
+                {e.overview && (done ? <p>{e.overview}</p> : <Spoiler label={`episode ${e.number}`}>{e.overview}</Spoiler>)}
+              </div>
+              {signedIn && (e.out || done ? (
+                <button type="button" className="button quiet" aria-pressed={done} aria-label={`Episode ${e.number} seen`} disabled={busy} onClick={() => save([e.number], !done)}>
+                  {done ? "✓ Seen" : "Seen it"}
+                </button>
+              ) : <span className="hint">Not out yet</span>)}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

@@ -1,0 +1,100 @@
+import type { Metadata } from "next";
+import { io } from "next/cache";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { Episodes } from "@/components/episodes";
+import { Poster } from "@/components/poster";
+import { SeenButton } from "@/components/seen-button";
+import { TmdbProblem } from "@/components/tmdb-problem";
+import { isOut, type MediaType, type Params } from "@/lib/filters";
+import { seenAmong, seenEpisodes } from "@/lib/seen";
+import { getViewer } from "@/lib/supabase";
+import { filterOptions, getSeason, getTitle, TmdbError } from "@/lib/tmdb";
+
+const load = cache(async (type: string, id: string) => {
+  if ((type !== "movie" && type !== "tv") || !/^[1-9]\d{0,8}$/.test(id)) return { missing: true as const };
+  try {
+    const [title, options] = await Promise.all([getTitle(type as MediaType, Number(id)), filterOptions()]);
+    return { title, options };
+  } catch (error) {
+    if (error instanceof TmdbError && error.kind === "missing") return { missing: true as const };
+    return { error };
+  }
+});
+
+export async function generateMetadata({ params }: PageProps<"/[type]/[id]">): Promise<Metadata> {
+  const { type, id } = await params;
+  const data = await load(type, id);
+  return { title: "title" in data && data.title ? data.title.name : "Not found" };
+}
+
+async function Season({ id, seasons, chosen }: { id: number; seasons: { number: number; name: string }[]; chosen: string }) {
+  if (!seasons.length) return <p>No episodes are listed yet.</p>;
+  const season = seasons.find((s) => String(s.number) === chosen) ?? seasons.find((s) => s.number > 0) ?? seasons[0];
+  let episodes;
+  try {
+    episodes = await getSeason(id, season.number);
+  } catch (error) {
+    return <TmdbProblem error={error} />;
+  }
+  await io();
+  const now = new Date();
+  const [viewer, seen] = await Promise.all([getViewer(), seenEpisodes(id, season.number)]);
+  return (
+    <section>
+      <h2>Episodes</h2>
+      <nav className="seasons" aria-label="Seasons">
+        {seasons.map((s) => (
+          <Link key={s.number} href={`/tv/${id}?season=${s.number}`} scroll={false} aria-current={s.number === season.number ? "page" : undefined}>{s.name}</Link>
+        ))}
+      </nav>
+      <Episodes key={`${viewer?.id}-${season.number}`} id={id} season={season.number} signedIn={!!viewer} initial={seen}
+        episodes={episodes.map((e) => ({ ...e, out: isOut(e.airDate, now) }))} />
+    </section>
+  );
+}
+
+export default async function TitlePage({ params, searchParams }: PageProps<"/[type]/[id]">) {
+  const { type, id } = await params;
+  const data = await load(type, id);
+  if ("missing" in data) notFound();
+  if ("error" in data) return <div className="wrap"><TmdbProblem error={data.error} /></div>;
+
+  const { title: t, options } = data;
+  const film = t.type === "movie";
+  const [viewer, seen, query] = await Promise.all([getViewer(), film ? seenAmong([t]) : null, searchParams as Promise<Params>]);
+  await io();
+  const label = (list: { value: string; label: string }[], v: string) => list.find((o) => o.value === v)?.label ?? v;
+
+  return (
+    <div className="wrap">
+      <article className="title">
+        <div className="frame"><Poster path={t.poster} name={t.name} size={500} eager /></div>
+        <div>
+          <h1>{t.name}</h1>
+          <p className="meta">
+            <span>{t.year ?? "No date"}</span>
+            {t.runtime ? <span>{Math.floor(t.runtime / 60)}h {t.runtime % 60}m</span> : null}
+            {t.rating ? <span>★ {t.rating.toFixed(1)} on TMDB</span> : null}
+          </p>
+          <ul className="tags" aria-label="Find similar">
+            {t.countries.map((c) => <li key={c}><Link href={`/?type=${t.type}&country=${c}`}>{label(options.countries, c)}</Link></li>)}
+            <li><Link href={`/?type=${t.type}&language=${t.language}`}>{label(options.languages, t.language)}</Link></li>
+            {t.genres.map((g) => <li key={g.id}><Link href={`/?type=${t.type}&genre=${g.id}`}>{g.name}</Link></li>)}
+          </ul>
+          {film && <SeenButton key={viewer?.id} id={t.id} initial={!!seen?.size} signedIn={!!viewer} out={isOut(t.released, new Date())} />}
+          <p>{t.overview || "TMDB has no description for this one yet."}</p>
+          {t.madeBy.length > 0 && <p><b>{film ? "Directed by" : "Created by"}</b> {t.madeBy.join(", ")}</p>}
+          {t.cast.length > 0 && (
+            <>
+              <h2 className="small">Cast</h2>
+              <ul className="cast">{t.cast.map((c, i) => <li key={`${c.id}-${i}`}><b>{c.name}</b>{c.character && <span>{c.character}</span>}</li>)}</ul>
+            </>
+          )}
+        </div>
+      </article>
+      {!film && <Season id={t.id} seasons={t.seasons} chosen={String(query.season ?? "")} />}
+    </div>
+  );
+}
