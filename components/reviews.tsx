@@ -1,18 +1,34 @@
 import Link from "next/link";
 import { reportReview } from "@/app/review-actions";
 import { parsePage, type MediaType, type Params } from "@/lib/filters";
-import { listReviews, myReview, REVIEWS_PER_PAGE } from "@/lib/reviews";
+import { listReviews, myReview, REVIEWS_PER_PAGE, type Review, type ReviewReply } from "@/lib/reviews";
 import { titleScore } from "@/lib/ratings";
 import { getViewer } from "@/lib/supabase";
 import { Avatar } from "./avatar";
 import { Pager } from "./grid";
 import { Icon } from "./icon";
 import { Report } from "./report";
+import { ReviewReplies } from "./review-replies";
 import { ReviewEditor } from "./review-editor";
 import { ReviewText } from "./review-text";
 import { Stars } from "./stars";
 import { Vote } from "./vote";
 import { When } from "./when";
+
+/** One review in a list, or on its own page with `first`, the replies already fetched. */
+export function ReviewItem({ r, viewer, signIn, first }: { r: Review; viewer: boolean; signIn: string | null; first?: ReviewReply[] }) {
+  return (
+    <li>
+      <p className="meta"><Link className="by-line" href={`/user/${r.username}`}><Avatar name={r.username} colour={r.colour} picture={r.picture} /><b>{r.username}</b></Link>{r.rating && <span className="rating"><Icon name="star" size={15} /><span><span className="sr">Rated it </span>{r.rating}<span aria-hidden="true">/10</span><span className="sr"> out of 10</span></span></span>}<When at={r.created_at} />{r.edited && <span>Edited</span>}</p>
+      <ReviewText key={r.body} body={r.body} spoiler={r.spoiler} by={r.username} />
+      <div className="row">
+        <Vote key={`${viewer}-${r.score}-${r.my_vote}-${r.frozen}`} id={r.id} by={r.username} score={r.score} frozen={r.frozen} mine={r.mine} initial={r.my_vote} signIn={signIn} />
+        {viewer && !r.mine && <Report what={`${r.username}'s review`} send={reportReview.bind(null, r.id)} />}
+        <ReviewReplies key={`replies-${viewer}`} review={r.id} by={r.username} count={r.replies} covered={r.spoiler} signedIn={viewer} signIn={signIn} first={first} />
+      </div>
+    </li>
+  );
+}
 
 export async function Reviews({ type, id, season, name, seen, query }: {
   type: MediaType; id: number; season: number | null; name: string; seen: boolean; query: Params;
@@ -47,14 +63,7 @@ export async function Reviews({ type, id, season, name, seen, query }: {
       {!reviews.length && <p>{page > 1 ? "No more reviews." : "No reviews yet."}</p>}
       <ul className="review-list">
         {reviews.map((r) => (
-          <li key={r.id}>
-            <p className="meta"><Link className="by-line" href={`/user/${r.username}`}><Avatar name={r.username} colour={r.colour} picture={r.picture} /><b>{r.username}</b></Link>{r.rating && <span className="rating"><Icon name="star" size={15} /><span><span className="sr">Rated it </span>{r.rating}<span aria-hidden="true">/10</span><span className="sr"> out of 10</span></span></span>}<When at={r.created_at} />{r.edited && <span>Edited</span>}</p>
-            <ReviewText key={r.body} body={r.body} spoiler={r.spoiler} by={r.username} />
-            <div className="row">
-              <Vote key={`${viewer?.id}-${r.score}-${r.my_vote}-${r.frozen}`} id={r.id} by={r.username} score={r.score} frozen={r.frozen} mine={r.mine} initial={r.my_vote} signIn={signIn} />
-              {viewer && !r.mine && <Report what={`${r.username}'s review`} send={reportReview.bind(null, r.id)} />}
-            </div>
-          </li>
+          <ReviewItem key={r.id} r={r} viewer={!!viewer} signIn={signIn} />
         ))}
       </ul>
       <Pager page={page} pages={Math.ceil(total / REVIEWS_PER_PAGE)} href={(p) => href(p)} />

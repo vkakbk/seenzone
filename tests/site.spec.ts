@@ -1257,3 +1257,75 @@ test("highlights: a quiet room's best-liked messages, covered if you haven't see
   await expect(page.locator(".highlights:visible")).toContainText("The driver never blinked");
   await expect(page.locator(".highlights:visible")).toContainText("😮 2");
 });
+
+test("replies to a review: answer it, hear about it, hide a spoiler, report, moderate", async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  const admin = database();
+  const word = unique();
+  await join(page, "/join?next=/movie/2");
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await page.getByLabel("Review Monsoon Heist").fill(`${word} loved the rain`);
+  await page.getByRole("button", { name: "Post review" }).click();
+  await expect(page.getByRole("heading", { name: "Your review" })).toBeVisible();
+
+  // Bob hasn't seen it and can still ask
+  const bob = await (await browser.newContext()).newPage();
+  const { name: bobName } = await join(bob, "/join?next=" + encodeURIComponent("/movie/2?sort=new"));
+  const there = review(bob, word);
+  await there.getByRole("button", { name: /^Reply/ }).click();
+  const box = there.getByRole("textbox", { name: /^Reply to/ });
+  await expect(box).toBeFocused();
+  await box.fill("Is it worth seeing in a cinema?");
+  await there.getByRole("button", { name: "Send reply" }).click();
+  await expect(there.locator(".replies li")).toHaveCount(1);
+  await expect(there.getByRole("button", { name: /^1 reply/ })).toBeVisible();
+  await box.fill("So the driver did it");
+  await there.getByLabel("It has a spoiler").check();
+  await there.getByRole("button", { name: "Send reply" }).click();
+  await expect(there.locator(".replies li")).toHaveCount(2);
+  await box.fill("watch at https://bad.example/free");
+  await there.getByRole("button", { name: "Send reply" }).click();
+  await expect(there.getByText("New accounts can't post links")).toBeVisible();
+  await passesRules(bob);
+
+  // Ann hears about it, goes to the review, and the spoiler is covered both in the bell and there
+  await page.goto("/notifications");
+  await expect(page.locator("main")).toContainText("Is it worth seeing in a cinema?");
+  await expect(page.locator("main")).not.toContainText("the driver did it");
+  await passesRules(page);
+  await page.getByRole("link", { name: /replied to your review/ }).first().click();
+  await expect(page).toHaveURL(/\/review\/\d+$/);
+  const replies = page.locator(".replies li:visible");
+  await expect(replies).toHaveCount(2);
+  await expect(replies.nth(1).getByRole("button", { name: /^Spoiler/  })).toBeVisible();
+  await passesRules(page);
+  await page.getByRole("textbox", { name: /^Reply to/ }).fill("Yes, for the sound");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(replies).toHaveCount(3);
+  page.once("dialog", (d) => d.accept());
+  await replies.nth(2).getByRole("button", { name: /^Delete/ }).click();
+  await expect(replies).toHaveCount(2);
+  await replies.nth(0).getByRole("button", { name: /^Report/ }).click();
+  await replies.nth(0).getByLabel("Abuse or hate").check();
+  await replies.nth(0).getByRole("button", { name: "Send report" }).click();
+  await expect(replies.nth(0).getByText("Reported. A moderator will look at it.")).toBeVisible();
+
+  // A visitor reads, and is asked to sign in to answer
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(page.url());
+  await expect(visitor.locator(".replies li:visible")).toHaveCount(2);
+  await expect(visitor.getByRole("link", { name: "Sign in to reply" })).toBeVisible();
+
+  // Another person, a moderator, removes it
+  const mod = await (await browser.newContext()).newPage();
+  const { name: modName } = await join(mod, "/join");
+  await admin.from("profiles").update({ role: "moderator" }).eq("username", modName);
+  await mod.goto("/mod?show=replies");
+  const item = mod.locator(".queue > li:visible", { hasText: bobName });
+  await expect(item).toContainText("Reported once");
+  await passesRules(mod);
+  await item.getByRole("button", { name: "Remove" }).click();
+  await expect(item).toHaveCount(0);
+  await visitor.reload();
+  await expect(visitor.locator(".replies li:visible")).toHaveCount(1);
+});

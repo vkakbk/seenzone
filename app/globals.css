@@ -452,6 +452,18 @@ a.square:focus-visible { outline-offset: 2px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 12px; background: var(--pop); color: var(--deep); font-size: 14px; font-weight: 800; }
 .door .hint, .after-ask { margin-top: 14px; }
 .door-row { margin-top: 12px; }
+.reply-open { display: inline-flex; align-items: center; gap: 8px; }
+.replies { flex-basis: 100%; margin-top: 4px; padding-left: 18px; border-left: 3px solid var(--line); max-width: 720px; }
+.replies ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 18px; }
+.replies .meta { margin-bottom: 6px; }
+.replies .review-text { margin: 0 0 8px; }
+.replies textarea { display: block; width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--deep); color: var(--ink); font: inherit; resize: vertical; margin-bottom: 10px; }
+.replies textarea::placeholder { color: var(--soft); }
+.replies .check { margin: 0; }
+.one-review { max-width: 900px; margin-inline: auto; width: 100%; padding-inline: 20px; }
+.one-review header { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
+.one-review header .poster { width: 74px; height: 111px; border-radius: 8px; font-size: 11px; padding: 4px; }
+.one-review h1 { font-size: clamp(24px, 3.4vw, 34px); margin: 0; }
 .mention { padding: 0 3px; border-radius: 4px; color: var(--pop); font-weight: 700; text-decoration: none; }
 .mention:hover { text-decoration: underline; }
 .mention[data-me="true"] { background: var(--pop); color: var(--deep); }

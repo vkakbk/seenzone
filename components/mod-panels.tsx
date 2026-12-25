@@ -11,13 +11,13 @@ const personHref = (name: string) => `/mod/people/${name}`;
 
 export async function Overview() {
   const o = await overview();
-  const waiting = [["reviews", "Reviews", o.reviews], ["messages", "Messages", o.messages], ["lists", "Lists", o.lists], ["appeals", "Appeals", o.appeals]] as const;
+  const waiting = [["reviews", "Reviews", o.reviews], ["replies", "Replies", o.replies], ["messages", "Messages", o.messages], ["lists", "Lists", o.lists], ["appeals", "Appeals", o.appeals]] as const;
   const week = [["Joined", o.new_members], ["Took part", o.active], ["Reviews", o.reviews_week], ["Messages", o.messages_week]] as const;
   return (
     <>
       <section className="part">
         <h2>Waiting for you</h2>
-        {o.reviews + o.messages + o.lists + o.appeals === 0 ? <p>Nothing. All clear.</p> : (
+        {o.reviews + o.messages + o.lists + o.appeals + o.replies === 0 ? <p>Nothing. All clear.</p> : (
           <>
             <ul className="tiles">{waiting.map(([show, label, n]) => <li key={show}><Link href={`/mod?show=${show}`} data-busy={n > 0}><b>{n}</b>{label}</Link></li>)}</ul>
             {o.oldest && <p>The oldest has been waiting since <When at={o.oldest} />.</p>}
@@ -113,6 +113,8 @@ function describe({ target_table: table, action, before, after, person }: LogRow
     case "profiles": return changed("role") ? `changed ${who} from ${before?.role} to ${after?.role}` : `updated ${who}`;
     case "reviews": return changed("status") ? `${after?.status === "removed" ? "removed" : "approved"} ${who}'s review` : changed("votes_frozen_at") ? `settled the votes on ${who}'s review` : `marked ${who}'s review as a spoiler`;
     case "messages": return `${after?.status === "removed" ? "removed" : "approved"} ${who}'s message`;
+    case "review_replies": return `${changed("status") && after?.status === "removed" ? "removed" : changed("spoiler") ? "marked as a spoiler" : "approved"} ${who}'s reply to a review`;
+    case "nights": return "called off a room night";
     case "lists": return `${after?.status === "removed" ? "removed" : "approved"} ${who}'s list`;
     case "rooms": return changed("status") ? `changed a room from ${before?.status} to ${after?.status}` : changed("slow_seconds") ? `set a room's slow mode to ${after?.slow_seconds} seconds` : "updated a room";
     case "invites": return action === "insert" ? `made an invite${after?.note ? ` for ${after.note}` : ""}` : "cancelled an invite";
@@ -133,5 +135,5 @@ export async function Log({ before }: { before: number | null }) {
   );
 }
 
-export const tabsFor = (role: string) => [["", "Overview"], ["reviews", "Reviews"], ["messages", "Messages"], ["lists", "Lists"], ["appeals", "Appeals"], ["people", "People"], ["rooms", "Rooms"],
+export const tabsFor = (role: string) => [["", "Overview"], ["reviews", "Reviews"], ["replies", "Replies"], ["messages", "Messages"], ["lists", "Lists"], ["appeals", "Appeals"], ["people", "People"], ["rooms", "Rooms"],
   ...(isAdmin(role) ? [["invites", "Invites"]] : []), ["removed", "Removed reviews"], ["log", "Log"]];

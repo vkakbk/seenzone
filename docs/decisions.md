@@ -227,6 +227,15 @@ Still to do before a public launch:
 - **The bell** rings an hour before, and when a night is called off. People who'd asked for that room hear when one is planned. Only a count of who's coming is shown, never names.
 - The person who planned it can call it off until it starts, and so can moderators.
 
+## Replies to reviews
+
+- **Short and flat:** up to 500 characters, in order of time, with no replies to replies and no votes. Rooms are the place for a long back and forth.
+- **You don't need to have seen it to reply,** because asking a question about a review is fine. Anyone can read them; only members can write.
+- **Spoilers:** a tick covers a reply, and every reply under a review that's marked as a spoiler is covered.
+- **The same rules as reviews and messages:** the word filter, reports, a moderator queue, strikes with a copy of the words. 20 an hour each. A blocked person can't reply to you, and you don't see each other's.
+- **`/review/123`** is a page for one review and its replies. The bell leads there, and it doesn't quote a reply that has a spoiler.
+- Deleting your own reply removes it for good. Once a moderator has removed one, its author can't delete the record.
+
 ## Mentions
 
 - **`@name` rings the bell** for someone who has already said something in that room. Anyone else's name stays plain text, so a mention can't be used to pester a stranger or to check whether somebody exists.

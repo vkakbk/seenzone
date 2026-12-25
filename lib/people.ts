@@ -11,7 +11,7 @@ export type Penalty = {
 };
 export type Appeal = { id: number; username: string; kind: Penalty["kind"]; rule: string | null; note: string | null; evidence: string | null; body: string; created_at: string; judge: string | null; can_decide: boolean };
 export type Overview = {
-  reviews: number; messages: number; lists: number; appeals: number; oldest: string | null; members: number; new_members: number; active: number; messages_week: number; reviews_week: number;
+  reviews: number; messages: number; lists: number; appeals: number; replies: number; oldest: string | null; members: number; new_members: number; active: number; messages_week: number; reviews_week: number;
   rooms_open: number; rooms_gathering: number; opened_by_asks: number; opened_by_staff: number; bans: number; invite_only: boolean; rooms_enabled: boolean;
 };
 export type Role = "member" | "moderator" | "admin" | "superadmin";

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { judgeList } from "@/app/lists-actions";
+import { judgeReply } from "@/app/reply-actions";
 import type { Decision } from "@/app/review-actions";
 import { ActButton } from "@/components/act-button";
 import { Decisions } from "@/components/decisions";
@@ -13,7 +14,7 @@ import { browseOnly } from "@/lib/env";
 import { modLists } from "@/lib/lists";
 import { placeName } from "@/lib/place";
 import { isAdmin } from "@/lib/people";
-import { modQueue, type QueueItem } from "@/lib/reviews";
+import { modQueue, modReplies, type QueueItem } from "@/lib/reviews";
 import { modMessages, modRooms } from "@/lib/rooms";
 import { getViewer } from "@/lib/supabase";
 
@@ -60,6 +61,24 @@ async function Messages() {
           {m.status === "held" && <p><b>Held by the filter:</b> {m.hold_reason}</p>}
           {m.reasons.length > 0 && <p><b>Reported:</b> {m.reasons.map((r) => REASON[r] ?? r).join(", ")}</p>}
           <MessageDecisions id={m.id} held={m.status === "held"} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function Replies() {
+  const items = await modReplies();
+  if (!items.length) return <p>All clear. No replies need a look.</p>;
+  return (
+    <ul className="queue">
+      {items.map((r) => (
+        <li key={r.id} className="notice">
+          <p className="meta"><Link href={`/mod/people/${r.author}?from=reply:${r.id}`}>{r.author}</Link><Link href={`/review/${r.review_id}`}>On a review of {r.title}{r.season_number === null ? "" : `, season ${r.season_number}`}</Link>{r.spoiler && <span>Marked as spoiler</span>}<When at={r.created_at} /></p>
+          <p className="review-text">{r.body}</p>
+          {r.status === "held" && <p><b>Held by the filter:</b> {r.hold_reason}</p>}
+          <Reported list={r.reports} />
+          <div className="row"><ActButton className="button" act={judgeReply.bind(null, r.id, "approve")}>{r.status === "held" ? "Approve" : "Keep it up"}</ActButton>{!r.spoiler && <ActButton act={judgeReply.bind(null, r.id, "spoiler")}>Mark as spoiler</ActButton>}<ActButton act={judgeReply.bind(null, r.id, "remove")}>Remove</ActButton></div>
         </li>
       ))}
     </ul>
@@ -126,7 +145,7 @@ export default async function ModPage({ searchParams }: PageProps<"/mod">) {
           <Link key={key} href={key ? `/mod?show=${key}` : "/mod"} aria-current={show === key ? "page" : undefined}>{label}</Link>
         ))}
       </nav>
-      {show === "messages" ? <Messages /> : show === "lists" ? <Lists /> : show === "appeals" ? <Appeals /> : show === "people" ? <People query={String(query.q ?? "").slice(0, 20)} />
+      {show === "messages" ? <Messages /> : show === "replies" ? <Replies /> : show === "lists" ? <Lists /> : show === "appeals" ? <Appeals /> : show === "people" ? <People query={String(query.q ?? "").slice(0, 20)} />
         : show === "log" ? <Log before={Number(query.before) || null} /> : show === "invites" && isAdmin(viewer.role) ? <Invites /> : !reviews && show !== "rooms" ? <Overview />
         : show === "rooms" ? <Rooms canSwitch={viewer.role !== "moderator"} />
         : items.length ? <ul className="queue">{items.map((q) => <Item key={q.id} q={q} />)}</ul> : <p>{removed ? "Nothing has been removed." : "All clear. Nothing needs a look."}</p>}

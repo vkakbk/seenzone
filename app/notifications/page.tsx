@@ -19,6 +19,7 @@ function describe(n: Notice): { icon: "calendar" | "chat" | "check" | "flag" | "
   switch (n.kind) {
     case "reply": return { icon: "chat", href: `/room/${n.room_id}`, text: <><b>{n.who}</b> replied to you in <b>{where(n)}</b></> };
     case "mention": return { icon: "chat", href: `/room/${n.room_id}`, text: <><b>{n.who}</b> mentioned you in <b>{where(n)}</b></> };
+    case "review_reply": return { icon: "chat", href: `/review/${n.room_id}`, text: <><b>{n.who}</b> replied to your review of <b>{reviewOf(n)}</b></> };
     case "room": return { icon: "chat", href: `/room/${n.room_id}`, text: <>The room you asked for is open: <b>{where(n)}</b></> };
     case "review_ok": return { icon: "check", href: "/account", text: <>A moderator checked your review of <b>{reviewOf(n)}</b>, and it&apos;s up</> };
     case "review_removed": return { icon: "flag", href: "/account", text: <>A moderator removed your review of <b>{reviewOf(n)}</b></> };
@@ -45,7 +46,7 @@ export default async function NotificationsPage() {
     <div className="wrap">
       <h1>Notifications</h1>
       {newest && <ReadBell until={newest} />}
-      {!list.length && <p>Nothing yet. Replies and mentions, new followers, friends who want to pick together, rooms you asked for, room nights and moderator decisions show up here.</p>}
+      {!list.length && <p>Nothing yet. Replies, mentions, new followers, friends who want to pick together, rooms you asked for, room nights and moderator decisions show up here.</p>}
       <ul className="notes">
         {list.map((n, i) => {
           const d = describe(n);
@@ -55,7 +56,7 @@ export default async function NotificationsPage() {
                 <span className="note-icon"><Icon name={d.icon} size={20} /></span>
                 <span>
                   <span>{n.unread && <span className="sr">New: </span>}{d.text}</span>
-                  {(n.kind === "reply" || n.kind === "mention") && <span className="note-words">{n.words}</span>}
+                  {(n.kind === "reply" || n.kind === "mention" || n.kind === "review_reply") && n.words && <span className="note-words">{n.words}</span>}
                   <span className="hint"><When at={n.at} /></span>
                 </span>
               </Link>
