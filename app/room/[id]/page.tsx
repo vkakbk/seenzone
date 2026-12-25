@@ -5,6 +5,7 @@ import { Chat } from "@/components/chat";
 import { Gate } from "@/components/gate";
 import { RoomControls } from "@/components/room-controls";
 import { browseOnly } from "@/lib/env";
+import { notices } from "@/lib/people";
 import { placeName } from "@/lib/place";
 import { messages, roomInfo } from "@/lib/rooms";
 import { getViewer } from "@/lib/supabase";
@@ -26,6 +27,12 @@ export default async function RoomPage({ params }: PageProps<"/room/[id]">) {
       <h1>This room is closed</h1>
       <p><Link href={back}>Back to {name}</Link></p>
       {staff && <RoomControls id={info.id} state={info.state} slow={info.slow_seconds} />}
+    </div>
+  );
+  if ((await notices())?.banned) return (
+    <div className="wrap">
+      <h1>You can&apos;t come in</h1>
+      <p>Banned accounts can&apos;t use the rooms. <Link href="/account">See why, or appeal</Link></p>
     </div>
   );
   if (!info.can_read) return <Gate room={info.id} name={name} back={back} />;

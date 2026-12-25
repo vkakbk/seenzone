@@ -27,7 +27,7 @@ The full plan is the "Seenzone Build Plan" artifact. This file records what was 
 - TMDB data can't be cached for more than 6 months. `titles.refreshed_at` tracks this, but nothing refreshes old rows yet.
 - Sign-in requests all reach Supabase from the site's own address, so its per-address limits would be shared by everyone. Add per-visitor limits.
 - `supabase/config.jsonc` has raised limits for local testing. Don't copy them to a live project.
-- Block disposable email addresses (planned for Act 2).
+- Turn on invite only (Moderate, Invites) before anyone else can reach the site. It's off by default.
 
 ## Non-commercial rule
 
@@ -49,7 +49,7 @@ A browse-only copy (`SEENZONE_BROWSE_ONLY=1`, no database) runs on Vercel behind
 | Vote brigades | A score is hidden and sent to a moderator when, within 10 minutes, 10 votes go one way and half are from accounts under a week old, or 25 downvotes arrive from anyone. |
 | Throwaway emails | Refused, using a public list of about 12,700 domains from December 2026. It needs refreshing now and then. |
 
-The numbers for new accounts and brigades are in the `moderation_settings` table. Moderators can't ban from the site yet; that comes with the dashboard in Act 4. Slow brigades, spread over hours or using older accounts, aren't caught.
+The numbers for new accounts and brigades are in the `moderation_settings` table. Slow brigades, spread over hours or using older accounts, aren't caught.
 
 ## Act 3: chat rooms
 
@@ -71,3 +71,22 @@ The numbers for new accounts and brigades are in the `moderation_settings` table
 Asks needed, quiet hours and the starting slow mode are in the `moderation_settings` table. Rooms have a language column, always English for now.
 
 The 50-person test runs 50 separate connections against the local database and message service. It hasn't been tried on hosted Supabase, whose free plan has its own limits on connections and messages. Check those before going online.
+
+## Act 4: closed beta
+
+| Topic | Decision |
+| --- | --- |
+| Rules | Seven short rules at `/rules`, linked from the footer and the join form. Minimum age is 18. |
+| Strikes | A warning, then 1 day, then 7 days, then for good. A strike counts for 90 days. The person sees the rule, the note and what they wrote. |
+| Straight bans | Admins and superadmins only: 1, 7 or 30 days, or for good. |
+| Banned people | Can sign in, look around and appeal. They can't post, vote, ask, report, mark titles or enter rooms. |
+| Appeals | One per strike, ban or removed review, and the answer is final. Whoever made the decision can't judge the appeal, except the superadmin, who may be the only one here. Accepting a strike appeal also ends the ban that came with it. |
+| Being told | A number next to your username, and a bar across the top while banned. No emails. |
+| Roles | Only a superadmin can change roles, and only from the site up to admin. Moderators handle reports, strikes and appeals. Admins can also ban, undo penalties, make invites, choose featured titles and switch rooms off. |
+| Staff | Can't act on themselves or each other. Only a superadmin can. Someone banned loses their moderator powers at once. |
+| Log | Everything staff do, with names, at `/mod?show=log`. It can't be edited. It leaves out what people wrote. |
+| Invites | Each code has a number of uses and lasts 30 days. The database refuses sign-ups without one while invite only is on. A use is spent when the code email is asked for, not when it's typed in. |
+| Big releases | Up to two titles at the top of the home page. |
+| Measuring the beta | The dashboard counts rooms that opened from asks against rooms opened by hand. |
+
+Act 4's finish line, "rooms fill without us begging anyone", needs real people. It can't be tested on one computer.

@@ -147,7 +147,7 @@ test("browse-only preview works without accounts or a database", async ({ page }
   await at("/tv/50");
   await expect(page.getByRole("button", { name: "Show spoiler: episode 1" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
-  for (const path of ["/join", "/signin", "/seen", "/rooms"]) {
+  for (const path of ["/join", "/signin", "/seen", "/rooms", "/account"]) {
     await at(path);
     await expect(page).toHaveURL("http://localhost:3102/");
   }
@@ -227,7 +227,7 @@ test("reviews: write, hide a spoiler, edit, vote, report, moderate", async ({ pa
 
   // Bob becomes a moderator and removes it
   await admin.from("profiles").update({ role: "moderator" }).eq("username", bobName);
-  await bob.goto("/mod");
+  await bob.goto("/mod?show=reviews");
   const item = bob.locator(".queue > li:visible", { hasText: word });
   await expect(item).toContainText("Held by the filter: Link");
   await expect(item).toContainText("Reported once");
@@ -378,4 +378,97 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await expect(open.or(enter)).toBeVisible();
   if (await open.isVisible()) await open.click(); else await enter.click();
   await expect(page.getByText("Harbour Nights, season 2 episode 1").first()).toBeVisible();
+});
+
+test("strike, ban, appeal, undone", async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  const admin = database();
+  const { name: kay } = await join(page, "/join?next=/movie/2");
+  const boss = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+  const { name: bossName } = await join(boss);
+  await admin.from("profiles").update({ role: "superadmin" }).eq("username", bossName);
+
+  await boss.goto("/mod");
+  await expect(boss.getByRole("heading", { name: "Waiting for you" })).toBeVisible();
+  await boss.getByRole("link", { name: "People", exact: true }).click();
+  await boss.getByLabel("Username").fill(kay);
+  await boss.getByRole("button", { name: "Search" }).click();
+  await boss.getByRole("link", { name: kay }).click();
+  const strike = async (told: string) => {
+    await boss.getByLabel("Which rule?").selectOption("abuse");
+    await boss.getByLabel("What happened?").fill("Called someone names");
+    await boss.getByRole("button", { name: "Give strike" }).click();
+    await expect(boss.getByText(told)).toBeVisible();
+  };
+  await strike("Strike 1 given. It's a warning.");
+  await strike("Strike 2 given. They're banned for 1 day.");
+  expect(await boss.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.reload();
+  await expect(page.getByText("You're banned until")).toBeVisible();
+  await expect(page.locator(".who .badge")).toContainText("2");
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await expect(page.getByText("Your account is suspended")).toBeVisible();
+  await page.getByRole("link", { name: "See why, or appeal" }).click();
+  const second = page.locator(".queue > li:visible", { hasText: "Strike 2" });
+  await second.getByText("Appeal this").click();
+  await second.getByLabel("Why was this wrong?").fill("It was a line from the film");
+  await second.getByRole("button", { name: "Send appeal" }).click();
+  await expect(second.getByText("Your appeal is waiting for a moderator.")).toBeVisible();
+  await expect(page.locator(".who .badge")).toHaveCount(0);
+
+  await boss.goto("/mod?show=appeals");
+  const item = boss.locator(".queue > li:visible", { hasText: kay });
+  await item.getByLabel(/^Reply to/).fill("Fair enough");
+  await item.getByRole("button", { name: "Accept and undo it" }).click();
+  await expect(item).toHaveCount(0);
+  await boss.getByRole("link", { name: "Log", exact: true }).click();
+  await expect(boss.getByText(`accepted ${kay}'s appeal`)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("You're banned until")).toHaveCount(0);
+  await expect(second).toContainText("Appeal accepted. This has been undone.");
+  await expect(second).toContainText("Fair enough");
+  await page.getByRole("link", { name: "Read the rules" }).click();
+  await expect(page.getByRole("heading", { name: "The rules" })).toBeVisible();
+});
+
+// These flip settings the whole site shares, so they run by themselves at the end.
+test("invite only and big releases @last", async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  const admin = database();
+  const { name } = await join(page);
+  await admin.from("profiles").update({ role: "superadmin" }).eq("username", name);
+  const group = unique();
+  await page.goto("/mod?show=invites");
+  await page.getByRole("button", { name: "Make it invite only" }).click();
+  try {
+    await expect(page.getByText("Only people with an invite can join.")).toBeVisible();
+    await page.getByLabel("Who's it for?").fill(group);
+    await page.getByRole("button", { name: "Make invite" }).click();
+    const newest = page.locator(".plain-list:visible > li", { hasText: group });
+    await expect(newest).toContainText("0 of 1 used, until");
+    const { data } = await admin.from("invites").select("code").eq("note", group).single();
+
+    const friend = await (await browser.newContext()).newPage();
+    await friend.goto("/join");
+    await friend.getByLabel("Email").fill(`${unique()}@example.com`);
+    await friend.getByLabel("Username").fill(unique());
+    await friend.getByLabel("Invite code").fill("NOPE");
+    await friend.getByLabel("I'm 18 or older").check();
+    await friend.getByRole("button", { name: "Email me a code" }).click();
+    await expect(friend.getByText("Seenzone is invite only for now. Check")).toBeVisible();
+    await join(friend, `/join?invite=${data!.code}`);
+    await page.reload();
+    await expect(newest).toContainText("1 of 1 used, no longer works");
+  } finally {
+    await admin.from("moderation_settings").update({ invite_only: false }).eq("only_row", true);
+  }
+  await page.goto("/movie/2");
+  await page.getByRole("button", { name: "Feature on the home page" }).click();
+  await expect(page.getByRole("button", { name: "Take off the home page" })).toBeVisible();
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto("/");
+  await expect(visitor.locator(".big-ones")).toContainText("Monsoon Heist");
+  await page.getByRole("button", { name: "Take off the home page" }).click();
+  await expect(page.getByRole("button", { name: "Feature on the home page" })).toBeVisible();
 });

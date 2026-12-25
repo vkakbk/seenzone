@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { authenticate, type AuthState } from "@/app/actions";
 
-export function AuthForm({ mode, next }: { mode: "join" | "signin"; next: string }) {
+export function AuthForm({ mode, next, invite }: { mode: "join" | "signin"; next: string; invite?: { needed: boolean; code: string } }) {
   const [state, action, busy] = useActionState<AuthState, FormData>(authenticate, { step: "email" });
   const other = `?next=${encodeURIComponent(next)}`;
 
@@ -32,7 +32,9 @@ export function AuthForm({ mode, next }: { mode: "join" | "signin"; next: string
         <>
           <label>Username<input name="username" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]+" autoComplete="username" autoCapitalize="none" defaultValue={state.username} aria-describedby="uh" />
             <small id="uh">3 to 20 letters, numbers or underscores</small></label>
+          {invite && (invite.needed || invite.code) && <label>Invite code<input name="invite" required={invite.needed} maxLength={20} autoCapitalize="characters" autoComplete="off" defaultValue={state.invite ?? invite.code} />{invite.needed && <small>Seenzone is invite only for now</small>}</label>}
           <label className="check"><input name="adult" type="checkbox" required /> I&apos;m 18 or older</label>
+          <p>By joining you agree to <Link href="/rules">the rules</Link>.</p>
         </>
       )}
       <p role="alert" className="error">{state.error}</p>

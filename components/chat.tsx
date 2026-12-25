@@ -1,5 +1,6 @@
 "use client";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { blockAuthor, chatAccess, modMessage, postMessage, reportMessage } from "@/app/room-actions";
@@ -202,6 +203,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
                         {staff && <button type="button" className="plain" onClick={() => run(modMessage(m.id, "remove"), "Removed.")}>Remove message</button>}
                         {staff && !m.staff && <button type="button" className="plain" onClick={() => run(modMessage(m.id, "mute_hour"), `${m.username} is muted for an hour.`)}>Mute 1 hour</button>}
                         {staff && !m.staff && <button type="button" className="plain" onClick={() => run(modMessage(m.id, "mute_day"), `${m.username} is muted for a day.`)}>Mute 1 day</button>}
+                        {staff && !m.staff && <Link href={`/mod/people/${m.username}?from=message:${m.id}`}>Strike or ban</Link>}
                       </div>
                     </div>
                   )}

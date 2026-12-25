@@ -1,8 +1,10 @@
 import { io } from "next/cache";
+import { Featured } from "@/components/featured";
 import { FilterBar } from "@/components/filter-bar";
 import { Grid, Pager } from "@/components/grid";
 import { SearchBox } from "@/components/search-box";
 import { TmdbProblem } from "@/components/tmdb-problem";
+import { browseOnly } from "@/lib/env";
 import { browseHref, parseFilters, type Filters } from "@/lib/filters";
 import { seenAmong } from "@/lib/seen";
 import { browse, filterOptions, type FilterOptions } from "@/lib/tmdb";
@@ -31,6 +33,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <SearchBox />
       </section>
       <div className="wrap">
+        {!browseOnly() && browseHref(filters, filters.page) === browseHref(parseFilters({}), 1) && <Featured />}
         {"error" in data ? <TmdbProblem error={data.error} /> : (
           <>
             <FilterBar key={browseHref(filters, 1)} filters={filters} options={data[1]} thisYear={new Date().getFullYear()} />

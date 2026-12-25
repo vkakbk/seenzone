@@ -3,6 +3,8 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { feature } from "@/app/people-actions";
+import { ActForm } from "@/components/act-form";
 import { Episodes } from "@/components/episodes";
 import { Poster } from "@/components/poster";
 import { Reviews } from "@/components/reviews";
@@ -10,6 +12,7 @@ import { RoomDoor } from "@/components/room-door";
 import { SeenButton } from "@/components/seen-button";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { isOut, type MediaType, type Params } from "@/lib/filters";
+import { featured, isAdmin } from "@/lib/people";
 import { roomStates } from "@/lib/rooms";
 import { seenAmong, seenEpisodes } from "@/lib/seen";
 import { browseOnly } from "@/lib/env";
@@ -73,6 +76,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
   const film = t.type === "movie";
   const [viewer, seen, rooms, query] = await Promise.all([getViewer(), film ? seenAmong([t]) : null, film && !browseOnly() ? roomStates("movie", t.id, null) : null, searchParams as Promise<Params>]);
   await io();
+  const onHome = isAdmin(viewer?.role) ? (await featured()).some((f) => f.media_type === t.type && f.tmdb_id === t.id) : null;
   const label = (list: { value: string; label: string }[], v: string) => list.find((o) => o.value === v)?.label ?? v;
 
   return (
@@ -92,6 +96,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
             {t.genres.map((g) => <li key={g.id}><Link href={`/?type=${t.type}&genre=${g.id}`}>{g.name}</Link></li>)}
           </ul>
           {film && !browseOnly() && <SeenButton key={viewer?.id} id={t.id} initial={!!seen?.size} signedIn={!!viewer} out={isOut(t.released, new Date())} />}
+          {onHome !== null && <ActForm act={feature}><input type="hidden" name="type" value={t.type} /><input type="hidden" name="id" value={t.id} /><button className="button quiet" name="on" value={onHome ? "no" : "yes"}>{onHome ? "Take off the home page" : "Feature on the home page"}</button></ActForm>}
           <p>{t.overview || "TMDB has no description for this one yet."}</p>
           {t.madeBy.length > 0 && <p><b>{film ? "Directed by" : "Created by"}</b> {t.madeBy.join(", ")}</p>}
           {t.cast.length > 0 && (

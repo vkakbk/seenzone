@@ -3,13 +3,16 @@ import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
 import { safeNext } from "@/lib/filters";
 import { browseOnly } from "@/lib/env";
+import { inviteRequired } from "@/lib/people";
 import { getViewer } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Join" };
 
 export default async function Page({ searchParams }: PageProps<"/join">) {
-  const next = safeNext((await searchParams).next);
+  const query = await searchParams;
+  const next = safeNext(query.next);
   if (browseOnly()) redirect("/");
   if (await getViewer()) redirect(next);
-  return <div className="wrap"><AuthForm mode="join" next={next} /></div>;
+  const invite = { needed: await inviteRequired(), code: String(query.invite ?? "").slice(0, 20) };
+  return <div className="wrap"><AuthForm mode="join" next={next} invite={invite} /></div>;
 }

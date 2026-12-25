@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import type { Decision } from "@/app/review-actions";
 import { Decisions } from "@/components/decisions";
 import { MessageDecisions } from "@/components/message-decisions";
+import { Appeals, Invites, Log, Overview, People, tabsFor } from "@/components/mod-panels";
 import { MainSwitch, RoomControls } from "@/components/room-controls";
 import { When } from "@/components/when";
 import { browseOnly } from "@/lib/env";
 import { placeName } from "@/lib/place";
+import { isAdmin } from "@/lib/people";
 import { modQueue, type QueueItem } from "@/lib/reviews";
 import { modMessages, modRooms } from "@/lib/rooms";
 import { getViewer } from "@/lib/supabase";
@@ -23,7 +25,7 @@ function Item({ q }: { q: QueueItem }) {
   const path = `/${q.media_type}/${q.tmdb_id}${q.season_number === null ? "" : `?season=${q.season_number}`}`;
   return (
     <li className="notice">
-      <p className="meta"><b>{q.author}</b><Link href={path}>{q.title}{q.season_number === null ? "" : `, season ${q.season_number}`}</Link>{q.spoiler && <span>Marked as spoiler</span>}{q.deleted && <span>Deleted by its author</span>}</p>
+      <p className="meta"><Link href={`/mod/people/${q.author}?from=review:${q.id}`}>{q.author}</Link><Link href={path}>{q.title}{q.season_number === null ? "" : `, season ${q.season_number}`}</Link>{q.spoiler && <span>Marked as spoiler</span>}{q.deleted && <span>Deleted by its author</span>}</p>
       <p className="review-text">{q.body}</p>
       {q.status === "held" && <p><b>Held by the filter:</b> {q.hold_reason}</p>}
       {q.reports.length > 0 && <><p><b>Reported {q.reports.length === 1 ? "once" : `${q.reports.length} times`}</b></p><ul>{q.reports.map((r, i) => <li key={i}>{REASON[r.reason] ?? r.reason}{r.details && `: ${r.details}`}</li>)}</ul></>}
@@ -45,7 +47,7 @@ async function Messages() {
     <ul className="queue">
       {items.map((m) => (
         <li key={m.id} className="notice">
-          <p className="meta"><b>{m.author}</b><Link href={`/room/${m.room_id}`}>{placeName(m)}</Link><When at={m.created_at} /></p>
+          <p className="meta"><Link href={`/mod/people/${m.author}?from=message:${m.id}`}>{m.author}</Link><Link href={`/room/${m.room_id}`}>{placeName(m)}</Link><When at={m.created_at} /></p>
           <p className="review-text">{m.body}</p>
           {m.status === "held" && <p><b>Held by the filter:</b> {m.hold_reason}</p>}
           {m.reasons.length > 0 && <p><b>Reported:</b> {m.reasons.map((r) => REASON[r] ?? r).join(", ")}</p>}
@@ -82,21 +84,24 @@ async function Rooms({ canSwitch }: { canSwitch: boolean }) {
 
 export default async function ModPage({ searchParams }: PageProps<"/mod">) {
   if (browseOnly()) notFound();
-  const show = String((await searchParams).show ?? "");
+  const query = await searchParams;
+  const show = String(query.show ?? "");
   const removed = show === "removed";
   const viewer = await getViewer();
   if (!viewer || viewer.role === "member") notFound();
-  const reviews = show !== "messages" && show !== "rooms";
+  const reviews = removed || show === "reviews";
   const items = reviews ? await modQueue(removed) : [];
   return (
     <div className="wrap">
       <h1>Moderate</h1>
       <nav className="seasons" aria-label="Lists">
-        {[["", "Reviews"], ["messages", "Messages"], ["rooms", "Rooms"], ["removed", "Removed reviews"]].map(([key, label]) => (
-          <Link key={key} href={key ? `/mod?show=${key}` : "/mod"} aria-current={(reviews && !removed ? "" : show) === key ? "page" : undefined}>{label}</Link>
+        {tabsFor(viewer.role).map(([key, label]) => (
+          <Link key={key} href={key ? `/mod?show=${key}` : "/mod"} aria-current={show === key ? "page" : undefined}>{label}</Link>
         ))}
       </nav>
-      {show === "messages" ? <Messages /> : show === "rooms" ? <Rooms canSwitch={viewer.role !== "moderator"} />
+      {show === "messages" ? <Messages /> : show === "appeals" ? <Appeals /> : show === "people" ? <People query={String(query.q ?? "").slice(0, 20)} />
+        : show === "log" ? <Log before={Number(query.before) || null} /> : show === "invites" && isAdmin(viewer.role) ? <Invites /> : !reviews && show !== "rooms" ? <Overview />
+        : show === "rooms" ? <Rooms canSwitch={viewer.role !== "moderator"} />
         : items.length ? <ul className="queue">{items.map((q) => <Item key={q.id} q={q} />)}</ul> : <p>{removed ? "Nothing has been removed." : "All clear. Nothing needs a look."}</p>}
     </div>
   );

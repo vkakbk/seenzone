@@ -54,7 +54,7 @@ export async function setSeen(change: SeenChange): Promise<{ error?: string }> {
   return {};
 }
 
-export type AuthState = { step: "email" | "code"; email?: string; username?: string; error?: string };
+export type AuthState = { step: "email" | "code"; email?: string; username?: string; invite?: string; error?: string };
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
@@ -62,7 +62,7 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 export async function authenticate(prev: AuthState, form: FormData): Promise<AuthState> {
   if (browseOnly()) return { step: "email", error: "Accounts are off in this preview." };
   const intent = text(form, "intent");
-  if (intent === "restart") return { step: "email", email: prev.email, username: prev.username };
+  if (intent === "restart") return { step: "email", email: prev.email, username: prev.username, invite: prev.invite };
 
   const email = text(form, "email").toLowerCase();
   const db = await userClient();
@@ -79,7 +79,8 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
 
   const joining = intent === "join";
   const username = joining ? text(form, "username").toLowerCase() : undefined;
-  const again: AuthState = { step: "email", email, username };
+  const invite = text(form, "invite") || undefined;
+  const again: AuthState = { step: "email", email, username, invite };
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) return { ...again, error: "Enter a full email address, like you@example.com." };
   if (joining) {
     if (!/^[a-z0-9_]{3,20}$/.test(username!)) return { ...again, error: "Usernames are 3 to 20 letters, numbers or underscores." };
@@ -95,12 +96,18 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
       return { ...again, error: "Sign-up isn't working right now. Try again soon." };
     }
     if (blocked) return { ...again, error: "Temporary email addresses don't work here. Use your regular one." };
+    const { data: required, error: unsure } = await adminClient().rpc("invite_works", { p_code: invite ?? "" }).then(async (r) => (r.error || r.data ? { data: false, error: r.error } : await db.rpc("invite_required")));
+    if (unsure) {
+      console.error("invite check failed", unsure);
+      return { ...again, error: "Sign-up isn't working right now. Try again soon." };
+    }
+    if (required) return { ...again, error: "Seenzone is invite only for now. Check your invite code, or ask for a new one." };
     if (taken) return { ...again, error: "That username is taken. Pick another." };
   }
 
   const { error } = await db.auth.signInWithOtp({
     email,
-    options: joining ? { shouldCreateUser: true, data: { username, adult_confirmed: true } } : { shouldCreateUser: false },
+    options: joining ? { shouldCreateUser: true, data: { username, adult_confirmed: true, invite } } : { shouldCreateUser: false },
   });
   // Don't reveal whether an address has an account.
   if (error && error.code !== "otp_disabled") {
@@ -108,7 +115,7 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
     console.error("signInWithOtp failed", error);
     return { ...again, error: "The code couldn't be sent. Try again soon." };
   }
-  return { step: "code", email, username };
+  return { step: "code", email, username, invite };
 }
 
 export async function signOut() {

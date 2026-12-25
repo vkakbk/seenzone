@@ -1,6 +1,6 @@
 # Seenzone
 
-Find any film or show, keep track of what you've seen, review it, and talk about it in live chat rooms. Acts 1 to 3 are built. See [docs/decisions.md](docs/decisions.md).
+Find any film or show, keep track of what you've seen, review it, and talk about it in live chat rooms. Acts 1 to 4 are built. See [docs/decisions.md](docs/decisions.md).
 
 ## Run it
 
