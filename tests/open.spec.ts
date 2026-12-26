@@ -86,6 +86,8 @@ test("a tab nobody looks at stops listening after five minutes, and catches up w
   sql(`update public.rooms set status = 'open', opened_at = now(), slow_seconds = 0 where id = ${r!.id};`);
   const say = async (body: string) => expect((await admin.rpc("post_message", { p_user: id, p_room: r!.id, p_body: body, p_hold_reason: null })).error).toBeNull();
   const look = (state: "hidden" | "visible") => page.evaluate((s) => { Object.defineProperty(document, "visibilityState", { value: s, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, state);
+  let lines = 0; // live connections open now
+  page.on("websocket", (ws) => { lines++; ws.on("close", () => lines--); });
   await join(page, `/join?next=/room/${r!.id}`);
   await page.clock.install();
   await page.getByRole("button", { name: "Spoil it, let me in" }).click();
@@ -96,11 +98,15 @@ test("a tab nobody looks at stops listening after five minutes, and catches up w
   await say("one minute away");
   await expect(page.getByText("one minute away")).toBeVisible(); // still listening
   await page.clock.runFor(5 * 60_000);
+  await expect.poll(() => lines).toBe(0);
+  await page.waitForTimeout(700); // those minutes took no time at all, so a request from before may still be on its way
   await say("six minutes away");
   await page.waitForTimeout(1500);
   await expect(page.getByText("six minutes away")).toHaveCount(0);
+  expect(lines).toBe(0);
   await look("visible");
   await expect(page.getByText("six minutes away")).toBeVisible();
+  await expect.poll(() => lines).toBe(1);
   await page.clock.runFor(2000);
   await expect(async () => { await say("back and live"); await expect(page.getByText("back and live").first()).toBeVisible({ timeout: 1500 }); }).toPass();
   const preview = tags(await (await page.request.fetch(`/room/${r!.id}`, { headers: { ...CHAT, cookie: "" } })).text());
