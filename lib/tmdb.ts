@@ -38,7 +38,7 @@ type RawDetails = RawCard & {
   "watch/providers"?: { results: Record<string, RawPlace> };
   recommendations?: { results: RawCard[] };
   belongs_to_collection?: { id: number; name: string } | null;
-  created_by?: { id: number; name: string }[];
+  created_by?: { id: number; name: string; profile_path?: string | null }[];
   seasons?: { season_number: number; name: string; episode_count: number }[];
 };
 type RawSeason = { episodes: { episode_number: number; name: string; overview: string; air_date: string | null; runtime: number | null }[] };
@@ -208,7 +208,7 @@ export async function getTitle(type: MediaType, id: number) {
     genres: raw.genres, language: raw.original_language, countries: raw.origin_country ?? [],
     madeBy: type === "movie"
       ? (raw.credits?.crew ?? []).filter((c) => c.job === "Director").map(({ id, name, profile_path }) => ({ id, name, photo: profile_path }))
-      : (raw.created_by ?? []).map(({ id, name }) => ({ id, name, photo: null })),
+      : (raw.created_by ?? []).map(({ id, name, profile_path }) => ({ id, name, photo: profile_path ?? null })),
     cast: castOf(credits?.cast ?? []), crew: crewOf(credits?.crew ?? []),
     trailer: pickTrailer(raw.videos?.results ?? [], raw.original_language),
     watch: raw["watch/providers"]?.results ?? {}, homepage: officialSite(raw.homepage),

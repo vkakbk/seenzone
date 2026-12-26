@@ -207,6 +207,9 @@ Still to do before a public launch:
 ## Buttons, rows and hover
 
 - **Sideways rows** all use `components/shelf.tsx`: no scroll bar, and a round arrow on the tile at each edge while there's more that way. The row keeps 12px spare all round, because a scrolling row cuts off anything that sticks out.
+- **The picture behind a title** takes its size from the window alone, never from what is written over it, so it does not zoom or shift when a rating or a date appears.
+- **After marking something seen**, the way to its room is a message floating over the page (`components/after-seen.tsx`), not a box in the row of buttons. It leaves by itself after 12 seconds, but not while the mouse or keyboard is on it, and the same choice stays on the page.
+- **Scroll bars** are slim and in our colours everywhere. Firefox only lets us choose the colours.
 - **Links that stand alone are buttons.** Underlined links are kept for words inside a sentence, names and titles.
 - **Hover:** a tile lifts and gets a yellow ring, buttons and menu lines lighten, and text links turn yellow. Nothing lifts on touch screens, and nothing animates if the device asks for less motion.
 

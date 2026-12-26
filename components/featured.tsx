@@ -48,7 +48,7 @@ export async function BigOne({ hottest }: { hottest?: Card }) {
         <p className="blurb">{t.overview}</p>
         <div className="actions">
           {room && <Link className="button" href={`/room/${room}`}><Icon name="chat" />Enter the room</Link>}
-          {film && viewer && isOut(t.released, new Date()) && <SeenButton key={`${viewer.id}-${t.id}`} id={t.id} initial={seen.size > 0} signedIn out quiet={!!room} />}
+          {film && viewer && isOut(t.released, new Date()) && <SeenButton key={`${viewer.id}-${t.id}`} id={t.id} initial={seen.size > 0} signedIn out quiet={!!room} rooms={rooms} />}
           {wants && !seen.size && <WantButton type={t.type} id={t.id} name={t.name} on={wants.has(`${t.type}:${t.id}`)} signedIn />}
           <Link className={room || viewer ? "button quiet" : "button"} href={page}>{room || viewer ? "Details" : "Seen it? Say so"}</Link>
         </div>

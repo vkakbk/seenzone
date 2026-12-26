@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache, Fragment, Suspense } from "react";
+import { cache, Suspense } from "react";
 import { feature } from "@/app/people-actions";
 import { ActForm } from "@/components/act-form";
 import { AddToList } from "@/components/add-to-list";
@@ -11,7 +11,7 @@ import { Grid } from "@/components/grid";
 import { Highlights } from "@/components/highlights";
 import { Hero } from "@/components/hero";
 import { Icon, Score } from "@/components/icon";
-import { CastAndCrew } from "@/components/people";
+import { CastAndCrew, Face } from "@/components/people";
 import { Nights } from "@/components/nights";
 import { Poster } from "@/components/poster";
 import { Reviews } from "@/components/reviews";
@@ -132,7 +132,7 @@ export default async function TitlePage({ params, searchParams }: PageProps<"/[t
             {dates && <WatchDates type="movie" id={t.id} season={null} dates={dates} />}
             {film && ours && viewer && seenIt && <Stars key={`stars-${viewer.id}`} type="movie" id={t.id} season={null} name={t.name} initial={ours.mine} />}
             <p className="blurb">{t.overview || "TMDB has no description for this one yet."}</p>
-            {t.madeBy.length > 0 && <p><span className="soft">{film ? "Directed by" : "Created by"}</span> {t.madeBy.map((m, i) => <Fragment key={m.id}>{i > 0 && ", "}<Link href={`/person/${m.id}`}><b>{m.name}</b></Link></Fragment>)}</p>}
+            {t.madeBy.length > 0 && <ul className="makers">{t.madeBy.map((m) => <li key={m.id}><Link href={`/person/${m.id}`} prefetch={false}><Face person={m} size={48} /><span><span>{film ? "Directed by" : "Created by"} </span><b>{m.name}</b></span></Link></li>)}</ul>}
             <ul className="tags" aria-label="Find similar">
               {t.genres.map((g) => <li key={g.id}><Link href={`/browse?type=${t.type}&genre=${g.id}`}>{g.name}</Link></li>)}
               <li><Link href={`/browse?type=${t.type}&language=${t.language}`}>{label(options.languages, t.language)}</Link></li>

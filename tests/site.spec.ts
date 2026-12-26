@@ -539,10 +539,16 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await expect(page.getByRole("link", { name: "Sign in to ask" })).toBeVisible();
   const { name: ann } = await join(page, `/join?next=/movie/${film}`);
   await expect(page.getByText("Mark the film as seen to ask.")).toBeVisible();
+  // The picture and the buttons stay where they are, however much gets written under them.
+  const still = () => page.evaluate(() => [".backdrop", ".title .poster", ".title .actions"].map((q) => { const b = document.querySelector(q)!.getBoundingClientRect(); return [b.x, b.y + scrollY, b.width, b.height].map(Math.round); }));
+  const before = await still();
   await page.getByRole("button", { name: "Mark as seen" }).click();
-  await expect(page.locator(".after-seen")).toContainText("The room opens when 10 more people ask."); // the nudge right where they pressed
-  await page.getByRole("button", { name: "Ask for its room" }).click();
-  await expect(page.locator(".after-seen")).toContainText("9 more people and it opens");
+  await expect(page.locator(".toast")).toContainText("The room opens when 10 more people ask."); // a message over the page
+  expect(await still()).toEqual(before);
+  await page.locator(".toast").getByRole("button", { name: "Ask for the room" }).click();
+  await expect(page.locator(".toast")).toContainText("9 more people and it opens");
+  await page.getByRole("button", { name: "Close this message" }).click();
+  await expect(page.locator(".toast")).toHaveCount(0);
   await expect(page.getByText("1 of 10 asked")).toBeVisible();
   const spot = { p_type: "movie", p_tmdb_id: film, p_season: null, p_episode: null };
   const crowd = await Promise.all(Array.from({ length: 50 }, async (_, i) => {

@@ -65,8 +65,8 @@ export function Episodes({ id, season, episodes, initial, signedIn, canTrack, ro
                 <h3>{e.name}</h3>
                 <p className="meta"><span>{e.airDate ?? "No date yet"}</span>{e.runtime ? <span>{e.runtime} min</span> : null}</p>
                 {e.overview && (done ? <p>{e.overview}</p> : <Spoiler label={`episode ${e.number}`}>{e.overview}</Spoiler>)}
-                {rooms && fresh === e.number && done ? <AfterSeen spot={{ type: "tv", id, season, episode: e.number }} room={rooms.rooms.find((r) => r.episode_number === e.number)} needed={rooms.needed} />
-                  : rooms && <RoomDoor spot={{ type: "tv", id, season, episode: e.number }} room={rooms.rooms.find((r) => r.episode_number === e.number)} needed={rooms.needed} seen={done} signedIn={signedIn} superadmin={superadmin} nights={nights.find((n) => n.episode === e.number)?.list ?? []}>{nights.find((n) => n.episode === e.number)?.rows}</RoomDoor>}
+                {rooms && fresh === e.number && done && <AfterSeen spot={{ type: "tv", id, season, episode: e.number }} room={rooms.rooms.find((r) => r.episode_number === e.number)} needed={rooms.needed} />}
+                {rooms && <RoomDoor spot={{ type: "tv", id, season, episode: e.number }} room={rooms.rooms.find((r) => r.episode_number === e.number)} needed={rooms.needed} seen={done} signedIn={signedIn} superadmin={superadmin} nights={nights.find((n) => n.episode === e.number)?.list ?? []}>{nights.find((n) => n.episode === e.number)?.rows}</RoomDoor>}
               </div>
               {signedIn && (e.out || done ? (
                 <button type="button" className="button quiet" aria-pressed={done} aria-label={`${done ? "✓ Seen" : "Seen it"}: episode ${e.number}`} disabled={busy} onClick={() => save([e.number], !done)}>

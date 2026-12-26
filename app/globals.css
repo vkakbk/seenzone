@@ -6,12 +6,20 @@
   --side: max(4vw, 20px, calc(50vw - 660px)); --top: 72px;
 }
 /* The parts that sit on pictures are listed too, so they can work these out for themselves and stay dark. */
-:root, .hero, body:has(.hero) .top, .want-mark, .slide, .trailer, .square .date, .player {
+:root, .hero, body:has(.hero) .top, .want-mark, .slide, .trailer, .square .date, .player, .toast {
   --bg: light-dark(#f1f3fa, #0b0e1a); --deep: light-dark(#fff, #161b2e); --field: light-dark(#dde2f0, #2a3150); --ink: light-dark(#12162a, #f5f6fb); --soft: light-dark(#4a5373, #b3bbd3); --line: light-dark(#7f89a8, #4a5580);
   --chart: light-dark(#12162a, #ffd91a); /* bars and big numbers: the brown gold looks muddy in large areas */
   --gold: light-dark(#7a5800, #ffd91a); /* the same yellow for words, icons and outlines, where it has to stand out from the page */
 }
 * { box-sizing: border-box; min-width: 0; }
+/* Slim scroll bars in the site's own colours, without the arrows. Firefox only lets us pick the colours. */
+:root { --thumb: light-dark(#7f89a8, #56628f); }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+:root::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { min-height: 48px; border: 3px solid transparent; border-radius: 6px; background: var(--thumb) content-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 2px; background-color: var(--gold); }
+@supports not selector(::-webkit-scrollbar) { :root { scrollbar-color: var(--thumb) var(--bg); } }
 body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--font-archivo), system-ui, sans-serif; }
 main { flex: 1; }
 .waiting { min-height: 100svh; } /* keeps the footer out of sight until the page is there, so it doesn't jump */
@@ -56,7 +64,7 @@ details[open] > summary:not(.button, .everyone *) { margin-bottom: 14px; }
 :root[data-look="light"] { color-scheme: light; }
 :root[data-look="auto"] { color-scheme: light dark; }
 /* These sit on pictures, so they stay dark. */
-.hero, body:has(.hero) .top, .want-mark, .slide, .trailer, .square .date, .player { color-scheme: dark; color: var(--ink); }
+.hero, body:has(.hero) .top, .want-mark, .slide, .trailer, .square .date, .player, .toast { color-scheme: dark; color: var(--ink); }
 .top { position: relative; z-index: 3; display: flex; align-items: center; gap: 30px; height: var(--top); padding: 0 var(--side); }
 .brand { display: inline-flex; align-items: center; min-height: 44px; font: 27px/1 var(--display); text-transform: uppercase; text-decoration: none; color: light-dark(var(--on), var(--pop)); }
 .top nav { display: flex; align-items: center; gap: 26px; font-size: 16px; font-weight: 600; }
@@ -131,9 +139,12 @@ details[open] > summary:not(.button, .everyone *) { margin-bottom: 14px; }
 /* A wide picture that runs up behind the header and fades into the page */
 .hero { position: relative; isolation: isolate; background: var(--bg); margin-top: calc(-1 * var(--top)); padding: 230px var(--side) 30px; }
 .hero.tall { display: flex; align-items: flex-end; min-height: 640px; padding-block: 160px 40px; }
-.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(11 14 26 / .86), transparent 150px), linear-gradient(0deg, var(--bg) 3%, rgb(11 14 26 / .55) 55%, rgb(11 14 26 / .4)); }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(11 14 26 / .86), transparent 150px), linear-gradient(0deg, var(--bg), transparent 160px), rgb(11 14 26 / .5); }
 .hero.tall::before { background: linear-gradient(rgb(11 14 26 / .86), transparent 150px), linear-gradient(0deg, var(--bg) 2%, rgb(11 14 26 / .3) 55%, rgb(11 14 26 / .45)), linear-gradient(90deg, rgb(11 14 26 / .9), transparent 65%); }
-.backdrop { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+/* The picture's size comes from the window alone, never from how much is written over it, so it can't zoom or shift when something is added. */
+.hero > picture { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
+.backdrop { width: 100%; height: clamp(600px, 50vw, 900px); object-fit: cover; object-position: center 25%; mask-image: linear-gradient(#000 50%, transparent); }
+.hero.tall .backdrop { height: clamp(640px, 50vw, 900px); mask-image: linear-gradient(#000 70%, transparent); }
 .big-one { max-width: 720px; }
 .big-one .blurb { max-width: 62ch; }
 .pitch { max-width: 40ch; text-wrap: balance; font-size: 20px; line-height: 1.35; }
@@ -240,6 +251,14 @@ span.arrow { opacity: .3; }
 
 .title { display: grid; grid-template: "poster name" auto "poster facts" 1fr / 240px minmax(0, 1fr); gap: 16px 40px; }
 .title .frame { grid-area: poster; }
+.title .tags + form { margin-top: 20px; }
+/* Who made it: a face and a name each, the whole of it pressable */
+.makers { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 18px 0 20px; padding: 0; list-style: none; }
+.makers a { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+.makers a > span:last-child { display: grid; line-height: 1.3; }
+.makers span span { color: var(--soft); font-size: 14px; }
+.makers a:hover b { color: var(--gold); }
+.makers a:hover .face { outline: 3px solid var(--gold); outline-offset: 2px; }
 .title .poster { border-radius: 14px; box-shadow: 0 18px 50px rgb(0 0 0 / .5); }
 .title h1 { grid-area: name; align-self: end; margin: 0; padding-top: 24px; font-size: clamp(32px, 5vw, 56px); line-height: 1.05; }
 .facts { grid-area: facts; }
@@ -536,10 +555,16 @@ a.square:focus-visible { outline-offset: 2px; }
 .plan-night input { width: 100%; max-width: 320px; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
 .plan-night .hint { margin: 8px 0 12px; }
 .door > .button { margin-top: 4px; }
-.after-seen { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; padding: 14px 16px; border: 2px solid var(--gold); border-radius: 12px; background: var(--deep); max-width: 620px; }
-.after-seen .icon { flex: none; color: var(--gold); }
-.after-seen p { flex: 1 1 220px; margin: 0; }
-.after-seen .button { flex: none; }
+/* A message that floats over the page for a moment. It takes up no room, so nothing under it moves. */
+.toast { inset: auto 0 24px; width: max-content; max-width: min(720px, calc(100vw - 32px)); margin: 0 auto; padding: 14px 10px 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--deep); box-shadow: 0 18px 50px rgb(0 0 0 / .55); font-size: 16px; line-height: 1.4; animation: rise .25s ease-out; }
+.toast:popover-open { display: flex; align-items: center; gap: 14px; }
+.toast > .icon { color: var(--gold); }
+.toast p { flex: 1 1 auto; margin: 0; }
+.toast .error { flex: 1 0 100%; }
+.toast .button { flex: none; }
+.toast-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--soft); cursor: pointer; }
+.toast-close:hover { background: var(--field); color: var(--ink); }
+@keyframes rise { from { opacity: 0; translate: 0 16px; } }
 /* Seats that fill up as people ask */
 .seats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .seats span { width: 30px; height: 32px; border-radius: 9px 9px 4px 4px; border: 2px solid var(--line); border-bottom-width: 8px; }
@@ -757,8 +782,13 @@ button.hidden-bit:hover { background: var(--field); }
   /* The film's buttons line up in two columns, and what follows marking it seen gets the full width. */
   .title .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .title .actions .button { width: 100%; }
-  .title .actions > :has(.after-seen, .error:not(:empty)) { grid-column: 1 / -1; }
-  .title .actions .after-seen .button { width: auto; }
+  .title .actions > :has(.error:not(:empty)) { grid-column: 1 / -1; }
+  /* Above the bar at the bottom, with the button on a line of its own */
+  .toast { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .toast:popover-open { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .toast .button, .toast .error { grid-column: 1 / -1; grid-row: 2; }
+  .toast .error { grid-row: 3; }
+  .title .actions .toast .button { width: auto; margin-right: 8px; }
   .top { justify-content: space-between; }
   .top nav, .top .search { display: none; }
   .tabs { position: sticky; bottom: 0; z-index: 3; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--deep); border-top: 1px solid var(--field); padding-bottom: env(safe-area-inset-bottom); }
@@ -769,7 +799,9 @@ button.hidden-bit:hover { background: var(--field); }
   .who { width: 40px; height: 40px; }
   .account { gap: 8px; }
   .hero { padding-top: 170px; }
-  .hero:not(.tall) .backdrop, .hero:not(.tall)::before { height: 360px; bottom: auto; }
+  .hero .backdrop { height: 360px; mask-image: none; }
+  .hero.tall .backdrop { height: 580px; }
+  .hero:not(.tall)::before { bottom: auto; }
   .hero:not(.tall)::before { height: 361px; background: linear-gradient(rgb(11 14 26 / .86), transparent 120px), linear-gradient(0deg, var(--bg) 2%, transparent 80%); }
   .hero.tall { min-height: 580px; padding-block: 220px 24px; }
   .hero.tall::before { background: linear-gradient(rgb(11 14 26 / .8), transparent 120px), linear-gradient(0deg, var(--bg) 4%, rgb(11 14 26 / .8) 45%, transparent 85%); }
