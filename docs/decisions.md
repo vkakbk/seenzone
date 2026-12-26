@@ -235,7 +235,8 @@ Still to do before a public launch:
 ## Suggestions
 
 - **Based on** favourites (which count most) and anything rated 8 or more, using TMDB's "similar" lists. Titles that several of them point to come first. Nothing is worked out from other people's lists.
-- **Left out:** what you've seen, already want, or pressed the cross on.
+- **Left out:** what you've seen or already want.
+- **"Not for me"** was taken off for now (26 December 2026), as it wasn't useful. The database part (`not_for_me`, `skip_title`, `my_skips`) is still there but nothing on the site uses it.
 - **The home page** shows one row, "Because you liked…", with a different favourite each day. The full list is under My list, For you.
 
 ## What should I watch tonight?

@@ -935,7 +935,8 @@ test("import a history, check it first, then get suggestions from it", async ({ 
   await row.getByRole("link", { name: "More for you" }).click();
   await expect(page.getByText("Because of Monsoon Heist")).toBeVisible();
   await passesRules(page);
-  await page.getByRole("button", { name: "Not for me: The Last Local Train" }).click();
+  await page.getByRole("button", { name: "Want to watch The Last Local Train" }).click();
+  await page.reload();
   await expect(page.getByText("No suggestions right now")).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Because you liked/ })).toHaveCount(0);

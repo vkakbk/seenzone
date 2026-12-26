@@ -29,7 +29,7 @@ export default async function Welcome({ searchParams }: PageProps<"/welcome">) {
     <div className="wrap">
       <h1>{data.cards.length ? "You might like these" : "You're all set"}</h1>
       <p>{data.cards.length ? "Press the bookmark to put one on your want list, or the cross if it isn't for you. There's more in My list, under For you." : "Your favourites are on your profile. Suggestions come as you add more."}</p>
-      {data.cards.length > 0 && <Grid cards={data.cards} seen={new Map()} skippable />}
+      {data.cards.length > 0 && <Grid cards={data.cards} seen={new Map()} />}
       <section className="part">
         <h2>What next?</h2>
         <p className="actions">

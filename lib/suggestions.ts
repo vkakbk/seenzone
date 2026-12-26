@@ -21,12 +21,10 @@ const seedsFor = async (list: Like[]): Promise<Seed[]> => (await fewAtATime(list
   name: l.name, weight: l.weight, similar: await getTitle(l.media_type, l.tmdb_id).then((t) => t.similar).catch(() => []),
 }))).filter((s) => s.similar.length);
 
-/** Leaves out what you've seen, already want, or turned down. */
+/** Leaves out what you've seen or already want. */
 export async function known(cards: Card[]): Promise<Set<string>> {
-  const db = await userClient();
-  const [seen, wants, skips] = await Promise.all([seenAmong(cards), myWants(), db.rpc("my_skips")]);
-  if (skips.error) throw skips.error;
-  return new Set([...seen.keys(), ...(wants ?? []), ...(skips.data as string[])]);
+  const [seen, wants] = await Promise.all([seenAmong(cards), myWants()]);
+  return new Set([...seen.keys(), ...(wants ?? [])]);
 }
 
 /** Someone who hasn't told us anything yet, so there's nothing to suggest from. */

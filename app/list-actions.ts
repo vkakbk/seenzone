@@ -45,18 +45,6 @@ export async function setWant(type: MediaType, id: number, on: boolean): Promise
   return run("set_want", { p_user: viewer.id, p_type: type, p_tmdb_id: id, p_on: on === true });
 }
 
-/** "Not for me", on a suggestion. */
-export async function skipTitle(type: MediaType, id: number): Promise<{ error?: string }> {
-  const viewer = await getViewer();
-  if (!viewer) return { error: SIGN_IN };
-  if (!real(type, id)) return { error: FAILED };
-  const title = await getTitle(type, id).catch(() => null);
-  if (!title) return { error: "TMDB isn't answering. Try again." };
-  const { error } = await adminClient().rpc("ensure_title", { p_type: type, p_tmdb_id: id, p_name: title.name, p_poster: title.poster, p_year: title.year });
-  if (error) return { error: FAILED };
-  return run("skip_title", { p_user: viewer.id, p_type: type, p_tmdb_id: id });
-}
-
 export async function setFavourite(type: MediaType, id: number, on: boolean): Promise<{ error?: string }> {
   const viewer = await getViewer();
   if (!viewer) return { error: SIGN_IN };

@@ -5,9 +5,9 @@ import type { Card } from "@/lib/tmdb";
 import { Icon, Score } from "./icon";
 import { Poster } from "./poster";
 import { Shelf } from "./shelf";
-import { SkipMark, WantMark } from "./want-button";
+import { WantMark } from "./want-button";
 
-export async function Grid({ cards, seen, shelf, skippable }: { cards: Card[]; seen: Map<string, number>; shelf?: boolean; skippable?: boolean }) {
+export async function Grid({ cards, seen, shelf }: { cards: Card[]; seen: Map<string, number>; shelf?: boolean }) {
   const wants = browseOnly() ? null : await myWants();
   const tiles = cards.map((c, i) => {
     const count = seen.get(`${c.type}:${c.id}`);
@@ -27,7 +27,6 @@ export async function Grid({ cards, seen, shelf, skippable }: { cards: Card[]; s
           {c.note && <span className="note">{c.note}</span>}
         </Link>
         {wants && !count && <WantMark type={c.type} id={c.id} name={c.name} on={wants.has(`${c.type}:${c.id}`)} />}
-        {skippable && <SkipMark type={c.type} id={c.id} name={c.name} />}
       </li>
     );
   });
