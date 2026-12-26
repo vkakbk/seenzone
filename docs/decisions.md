@@ -31,7 +31,7 @@ In this order:
 3. Connect an email service in Supabase, under Authentication, Emails. Without one, only the project's own team gets codes.
 4. Run `npm run live -- apply --yes` to set the strict limits, 8-digit codes and private chat channels from `supabase/live-settings.jsonc`.
 5. Turn on invite only (Moderate, Invites) before anyone else can reach the site. It's off by default. Turn on encrypted-only database connections too.
-6. On the web host, set the three `SUPABASE_` values, the TMDB token, `CONTACT_EMAIL`, `COMPLAINTS_NAME` (the person who answers complaints) and `ALERT_WEBHOOK`. Leave `SEENZONE_LISTED` out until the site opens to everyone: it lets search engines in when it's `1`. Rebuild after changing any of them. Turn on the "daily" schedule if it isn't on already.
+6. On the web host, set the three `SUPABASE_` values, the TMDB token, `SITE_URL` (the full address, for link previews), `CONTACT_EMAIL`, `COMPLAINTS_NAME` (the person who answers complaints) and `ALERT_WEBHOOK`. Leave `SEENZONE_LISTED` out until the site opens to everyone: it lets search engines in when it's `1`. Rebuild after changing any of them. Turn on the "daily" schedule if it isn't on already.
 7. Add a firewall rule for each visitor: 300 requests a minute to `/search`, `/browse`, `/tonight` and `/credits`.
 8. Have an outside uptime service open `/health` every 5 minutes.
 9. Decide on database backups. Supabase's free plan doesn't provide any to download.

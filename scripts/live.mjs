@@ -74,7 +74,9 @@ async function main() {
     const [row] = await ask("/database/query/read-only", "POST", { query: "select invite_only from public.moderation_settings" });
     const res = await fetch(`${address}/terms`, { redirect: "manual", signal: AbortSignal.timeout(20_000) }), away = /noindex/.test(res.headers.get("x-robots-tag") ?? "");
     say(res.ok && (away || row?.invite_only === false), `search engines: ${!res.ok ? `/terms answered ${res.status}` : away ? "asked not to list the site. Set SEENZONE_LISTED to 1 when it opens to everyone" : "they can list the site"}`);
-    say(res.ok && !/hasn(?:'|&#x27;|&apos;)t been named yet/.test(await res.text()), "complaints: somebody is named as the person who answers them (COMPLAINTS_NAME)");
+    const words = await res.text(), picture = /property="og:image" content="([^"]+)"/.exec(words)?.[1];
+    say(!!picture?.startsWith(`${address}/`), `link previews: the picture is at ${picture ?? "no address"}${picture?.startsWith(`${address}/`) ? "" : `. Set SITE_URL to ${address} and rebuild`}`);
+    say(res.ok && !/hasn(?:'|&#x27;|&apos;)t been named yet/.test(words), "complaints: somebody is named as the person who answers them (COMPLAINTS_NAME)");
   });
   console.log(bad ? `\n${bad} to fix.` : "\nEverything is as it should be.");
   if (bad) process.exitCode = 1;

@@ -7,6 +7,7 @@ import { browseOnly } from "@/lib/env";
 import { bellCount } from "@/lib/bell";
 import { LOOK_SCRIPT } from "@/lib/look";
 import { isStaff, modWaiting, notices } from "@/lib/people";
+import { siteAddress } from "@/lib/share";
 import { getViewer } from "@/lib/supabase";
 import { When } from "@/components/when";
 import { Bell } from "@/components/bell";
@@ -22,8 +23,7 @@ const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  // Where the preview picture is. Vercel fills in the project's own web address when it builds.
-  metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3100"),
+  metadataBase: siteAddress(),
   title: { default: "Seenzone", template: "%s | Seenzone" },
   description: "Track what you've seen, write one honest review, and talk it over in a room full of people who've just seen it too.",
   openGraph: { type: "website", siteName: "Seenzone" },

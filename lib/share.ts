@@ -18,5 +18,11 @@ export function shorten(text: string, most = 200): string {
 export const wide = (path: string | null | undefined) => (path ? { url: `https://image.tmdb.org/t/p/w1280${path}`, width: 1280, height: 720 } : null);
 export const tall = (path: string | null | undefined) => (path ? { url: `https://image.tmdb.org/t/p/w500${path}`, width: 500, height: 750 } : null);
 
+/** The site's own address, which previews need for their picture. Set SITE_URL online: hosts don't always say where a site lives. */
+export function siteAddress(from: Record<string, string | undefined> = process.env): URL {
+  const host = from.VERCEL_PROJECT_PRODUCTION_URL || from.VERCEL_URL;
+  return new URL(from.SITE_URL?.trim() || (host ? `https://${host}` : "http://localhost:3100"));
+}
+
 /** Search engines are kept out until SEENZONE_LISTED is 1. */
 export const listed = () => process.env.SEENZONE_LISTED === "1";

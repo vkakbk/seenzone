@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { addressOf, counter, groupOf } from "../lib/address.ts";
+import { shorten, siteAddress } from "../lib/share.ts";
 import { isNoise, placeOf, scrub, wordsOf } from "../lib/scrub.ts";
 import { codeFor, keyFrom, lock, newKey, unlock } from "../scripts/lockbox.mjs";
 import { differences, wanted } from "../scripts/live.mjs";
@@ -62,6 +63,13 @@ test("a locked backup opens with its code and nothing else, and shows any damage
     await assert.rejects(unlock(at("a"), at("d"), key), /isn't a locked/);
     assert.ok(!readdirSync(dir).includes("d"));
   } finally { rmSync(dir, { recursive: true }); }
+});
+
+test("previews get the site's real address", () => {
+  assert.equal(siteAddress({ SITE_URL: "https://films.example", VERCEL_URL: "a.vercel.app" }).href, "https://films.example/");
+  assert.equal(siteAddress({ VERCEL_URL: "a.vercel.app" }).href, "https://a.vercel.app/");
+  assert.equal(siteAddress({}).href, "http://localhost:3100/");
+  assert.equal(shorten("one two three", 9), "one two…");
 });
 
 const want = wanted("https://films.example");
