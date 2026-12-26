@@ -62,6 +62,12 @@ export async function decideAppeal(form: FormData): Promise<Outcome> {
   if (answer !== "overturn" && answer !== "uphold") return { error: "Pick an answer." };
   return only(await run("decide_appeal", { p_id: id(form), p_overturn: answer === "overturn", p_reply: text(form, "reply") }));
 }
+export async function answerComplaint(form: FormData): Promise<Outcome> {
+  const acted = text(form, "acted"), answer = text(form, "answer");
+  if (acted !== "yes" && acted !== "no") return { error: "Pick an answer." };
+  if (answer.length < 3) return { error: "Write an answer first. They'll see it on their page." };
+  return only(await run("answer_complaint", { p_id: id(form), p_acted: acted === "yes", p_answer: answer.slice(0, 2000) }));
+}
 export async function makeInvite(form: FormData): Promise<Outcome> {
   return only(await run("create_invite", { p_note: text(form, "note"), p_uses: Number(text(form, "uses")) || 0 }, "Invite made."));
 }

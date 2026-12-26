@@ -12,6 +12,7 @@ import { parsePage } from "@/lib/filters";
 import { browseOnly } from "@/lib/env";
 import { seenAmong } from "@/lib/seen";
 import { followsStar } from "@/lib/stars";
+import { share, tall } from "@/lib/share";
 import { getViewer } from "@/lib/supabase";
 import { getPerson, TmdbError } from "@/lib/tmdb";
 
@@ -30,7 +31,8 @@ const load = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: PageProps<"/person/[id]">): Promise<Metadata> {
   const data = await load((await params).id);
-  return { title: "person" in data && data.person ? data.person.name : "Not found" };
+  if (!("person" in data) || !data.person) return { title: "Not found" };
+  return share(data.person.name, `Everything ${data.person.name} has worked on, and how much of it you've seen.`, tall(data.person.photo));
 }
 
 export default async function PersonPage({ params, searchParams }: PageProps<"/person/[id]">) {

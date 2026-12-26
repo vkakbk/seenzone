@@ -64,5 +64,5 @@ test("the daily job runs once however often it's asked, tidies up, and is missed
 });
 test("none of it can be reached from outside", async () => {
   const { db } = await person("out");
-  for (const who of [visitor(), db]) for (const [name, args] of [["visitor_may", { p_who: mark(2), p_what: "code" }], ["note_problem", { p_mark: "x", p_place: "x", p_words: "x", p_browser: false }], ["start_daily", {}], ["end_daily", { p_titles: 1 }], ["daily_ok", {}]]) assert.ok((await who.rpc(name, args)).error, name);
+  for (const who of [visitor(), db]) for (const [name, args] of [["visitor_may", { p_who: mark(2), p_what: "code" }], ["note_problem", { p_mark: "x", p_place: "x", p_words: "x", p_browser: false }], ["start_daily", {}], ["end_daily", { p_titles: 1 }], ["daily_ok", {}], ["file_complaint", { p_code: "x", p_kind: "other", p_link: "", p_words: "x", p_name: "", p_email: "" }], ["complaint_status", { p_code: "x" }], ["complaints_due", {}]]) assert.ok((await who.rpc(name, args)).error, name);
 });

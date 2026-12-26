@@ -1,6 +1,6 @@
 import { browseOnly } from "@/lib/env";
 import { freshenAll } from "@/lib/freshen";
-import { note } from "@/lib/report";
+import { alertAdmins, note } from "@/lib/report";
 import { adminClient } from "@/lib/supabase";
 
 export const maxDuration = 300;
@@ -15,6 +15,8 @@ export async function POST() {
     const { data: go, error } = await adminClient().rpc("start_daily");
     if (error) throw error;
     if (!go) return Response.json({ ran: false });
+    const { data: due } = await adminClient().rpc("complaints_due");
+    if (due) await alertAdmins(`${due === 1 ? "a complaint needs" : `${due} complaints need`} an answer within a day. See Moderate, Complaints.`);
     const { saved, finished } = await freshenAll(Date.now() + 240_000);
     const { error: failed } = await adminClient().rpc("end_daily", { p_titles: saved });
     if (failed) throw failed;

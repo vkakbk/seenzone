@@ -8,6 +8,7 @@ import { Poster } from "@/components/poster";
 import { ReviewItem } from "@/components/reviews";
 import { browseOnly } from "@/lib/env";
 import { oneReview } from "@/lib/reviews";
+import { share, tall } from "@/lib/share";
 import { getViewer } from "@/lib/supabase";
 
 const load = cache(async (id: string) => (browseOnly() || !/^[1-9]\d{0,14}$/.test(id) ? null : oneReview(Number(id))));
@@ -15,7 +16,8 @@ const titleOf = (r: { title: string; season: number | null }) => `${r.title}${r.
 
 export async function generateMetadata({ params }: PageProps<"/review/[id]">): Promise<Metadata> {
   const r = await load((await params).id);
-  return { title: r ? `${r.username} on ${titleOf(r)}` : "Not found" };
+  // The words stay out of the preview: they could give the story away.
+  return r ? share(`${r.username} on ${titleOf(r)}`, `Read the review, and reply to it.`, tall(r.poster)) : { title: "Not found" };
 }
 
 /** One review and everything said under it. */

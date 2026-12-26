@@ -38,6 +38,7 @@ test("problem notes don't hold anything personal", () => {
   assert.equal(wordsOf(Object.assign(new Error("fetch failed"), { cause: { code: "ECONNREFUSED" } })), "fetch failed because ECONNREFUSED");
   assert.equal(placeOf("/movie/603?from=x"), "/movie/[id]");
   assert.equal(placeOf("/user/asha_k"), "/user/[name]");
+  assert.equal(placeOf("/complaint/abcdefghjkmnpqrstuvwxyz2"), "/complaint/[code]");
   assert.equal(placeOf("/mod/people/asha_k?from=review:1"), "/mod/people/[name]");
   assert.ok(isNoise({ digest: "NEXT_REDIRECT;replace;/x" }) && isNoise(Object.assign(new Error("x"), { name: "AbortError" })) && isNoise(new Error("Invalid Server Actions request.")) && !isNoise(new Error("x")) && !isNoise(null));
 });

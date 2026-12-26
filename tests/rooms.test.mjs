@@ -201,7 +201,7 @@ test("reactions: one of each per person, only from people in the room, sent live
   const { id } = await room(cat, dan);
   const m = ok(await say(cat.id, id, "what a twist"));
   const got = [];
-  assert.equal(await listen(dan, id, got, ["reaction"]), "SUBSCRIBED");
+  assert.equal(await listen(dan, id, got, ["news"]), "SUBSCRIBED");
   const react = (who, emoji, on = true, message = m.id) => admin.rpc("react", { p_user: who.id, p_message: message, p_emoji: emoji, p_on: on });
   assert.deepEqual(ok(await react(cat, "🔥")), { "🔥": 1 });
   assert.deepEqual(ok(await react(cat, "🔥")), { "🔥": 1 });
@@ -213,7 +213,7 @@ test("reactions: one of each per person, only from people in the room, sent live
   const [seen] = await read(dan.db, id);
   assert.deepEqual([seen.reactions, seen.my_reactions], [{ "🔥": 1 }, ["🔥"]]);
   await wait(500);
-  assert.deepEqual(got.at(-1).reactions, { "🔥": 1 });
+  assert.deepEqual(got.at(-1).messages, [{ id: m.id, votes: null, reactions: { "🔥": 1 } }]);
   assert.ok(!JSON.stringify(got).includes(dan.id));
   ok(await mod.db.rpc("mod_message", { p_message: m.id, p_action: "remove" }));
   await fails(react(dan, "🔥"), "not_found");

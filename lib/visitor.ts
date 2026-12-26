@@ -6,7 +6,7 @@ import { report } from "./report";
 import { adminClient } from "./supabase";
 import { addressOf, groupOf } from "./address";
 
-type Limit = "code" | "code_day" | "code_to" | "guess" | "guess_for" | "problem";
+type Limit = "code" | "code_day" | "code_to" | "guess" | "guess_for" | "problem" | "complaint";
 
 /** A fingerprint that can't be turned back into the address without the site's own key. */
 const print = (what: string) => createHmac("sha256", env("SUPABASE_SECRET_KEY")).update(what).digest("hex").slice(0, 40);

@@ -24,7 +24,7 @@ export function wordsOf(error: unknown): string {
 
 /** A page's address without its search words, and with numbers and names taken out, so one broken page is one problem. */
 export function placeOf(path: string): string {
-  const clean = path.split(/[?#]/)[0].replace(/^\/(user|join|mod\/people)\/[^/]+/, "/$1/[name]").replace(/\/\d+/g, "/[id]");
+  const clean = path.split(/[?#]/)[0].replace(/^\/(user|join|mod\/people)\/[^/]+/, "/$1/[name]").replace(/^\/complaint\/[^/]+/, "/complaint/[code]").replace(/\/\d+/g, "/[id]");
   return scrub(clean, 200);
 }
 

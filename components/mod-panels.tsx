@@ -1,7 +1,9 @@
+import { io } from "next/cache";
 import Link from "next/link";
-import { clearProblem, decideAppeal, makeInvite, revokeInvite, setInviteOnly } from "@/app/people-actions";
-import { appeals, findPeople, invites, isAdmin, modLog, overview, problems, type LogRow } from "@/lib/people";
+import { answerComplaint, clearProblem, decideAppeal, makeInvite, revokeInvite, setInviteOnly } from "@/app/people-actions";
+import { appeals, complaints, findPeople, invites, isAdmin, modLog, overview, problems, type LogRow } from "@/lib/people";
 import { ruleName } from "@/lib/rules";
+import { kindName } from "@/lib/complaints";
 import { ActButton } from "./act-button";
 import { ActForm } from "./act-form";
 import { CopyLink } from "./copy-link";
@@ -35,6 +37,43 @@ export async function Overview() {
         <dl className="figures">{week.map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
         <p>{o.members} {o.members === 1 ? "member" : "members"} in all, {o.bans} banned. Joining is {o.invite_only ? "by invite only" : "open to anyone"}.</p>
       </section>
+    </>
+  );
+}
+
+/** A page of this site it points at, as a link. Anything else stays plain text, because anyone could have typed it. */
+const pageOf = (link: string) => /^(?:https?:\/\/[^/\s]+)?(\/(?:review|list|user|room|movie|tv|person)\/[\w?=&/-]+)$/.exec(link)?.[1];
+
+export async function Complaints({ answered }: { answered: boolean }) {
+  const items = await complaints(answered);
+  await io();
+  const now = new Date().getTime();
+  return (
+    <>
+      <p>From anyone, with or without an account. Each has a day or a week to be answered, depending on what it&apos;s about. Your answer shows on a private page that only they have the address of. If they left an email address, you can write to them as well.</p>
+      <p><Link className="button quiet small" href={answered ? "/mod?show=complaints" : "/mod?show=complaints&done=1"}>{answered ? "Waiting for an answer" : "Already answered"}</Link></p>
+      {!items.length ? <p>{answered ? "None have been answered yet." : "All clear. No complaints are waiting."}</p> : (
+        <ul className="queue">
+          {items.map((c) => {
+            const page = c.link && pageOf(c.link);
+            return (
+              <li key={c.id} className="notice">
+                <p className="meta"><b>{kindName(c.kind)}</b><span>{c.mark}</span><span>Sent <When at={c.created_at} /></span>{!answered && <span className={Date.parse(c.due_at) < now ? "error" : undefined}>{Date.parse(c.due_at) < now ? "Late, was due" : "Answer by"} <When at={c.due_at} /></span>}</p>
+                {c.link && <p>About: {page ? <Link href={page}>{c.link}</Link> : <span className="link-text">{c.link}</span>}</p>}
+                <p className="review-text">{c.words}</p>
+                {(c.name || c.email) && <p>From {c.name}{c.name && c.email && ", "}{c.email && <a href={`mailto:${encodeURIComponent(c.email).replace("%40", "@")}?subject=${encodeURIComponent(`Your complaint ${c.mark}`)}`}>{c.email}</a>}</p>}
+                {answered ? <p className="review-text"><b>{c.acted ? "Acted on" : "Left as it is"}, by {c.answered_by}:</b> {c.answer}</p> : (
+                  <ActForm act={answerComplaint} className="editor">
+                    <input type="hidden" name="id" value={c.id} />
+                    <label>Your answer<textarea name="answer" rows={3} required minLength={3} maxLength={2000} /></label>
+                    <div className="row"><button className="button" name="acted" value="yes">We acted on it</button><button className="button quiet" name="acted" value="no">Leave things as they are</button></div>
+                  </ActForm>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }
@@ -158,4 +197,4 @@ export async function Log({ before }: { before: number | null }) {
 }
 
 export const tabsFor = (role: string) => [["", "Overview"], ["reviews", "Reviews"], ["replies", "Replies"], ["messages", "Messages"], ["lists", "Lists"], ["appeals", "Appeals"], ["people", "People"], ["rooms", "Rooms"],
-  ...(isAdmin(role) ? [["invites", "Invites"], ["problems", "Problems"]] : []), ["removed", "Removed reviews"], ["log", "Log"]];
+  ...(isAdmin(role) ? [["complaints", "Complaints"], ["invites", "Invites"], ["problems", "Problems"]] : []), ["removed", "Removed reviews"], ["log", "Log"]];

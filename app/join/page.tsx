@@ -4,9 +4,12 @@ import { AuthForm } from "@/components/auth-form";
 import { safeNext } from "@/lib/filters";
 import { browseOnly } from "@/lib/env";
 import { inviteRequired } from "@/lib/people";
+import { share } from "@/lib/share";
 import { getViewer } from "@/lib/supabase";
 
-export const metadata: Metadata = { title: "Join" };
+export async function generateMetadata({ searchParams }: PageProps<"/join">): Promise<Metadata> {
+  return (await searchParams).invite ? { ...share("You're invited to Seenzone", "Track what you've seen, write one honest review, and talk it over with people who've just seen it too."), title: { absolute: "You're invited to Seenzone" } } : { title: "Join" };
+}
 
 export default async function Page({ searchParams }: PageProps<"/join">) {
   const query = await searchParams;

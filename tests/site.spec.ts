@@ -112,14 +112,18 @@ test("privacy and contact are linked from every page and when joining", async ({
   await page.locator("footer").getByRole("link", { name: "Contact" }).click();
   await expect(page.getByRole("heading", { name: "Contact", exact: true })).toBeVisible();
   await expect(page.locator("main a[href^='mailto:']:visible, main .notice:visible")).toHaveCount(1);
+  await page.locator("footer").getByRole("link", { name: "Terms" }).click();
+  await expect(page.getByRole("heading", { name: "Terms", exact: true })).toBeVisible();
+  await expect(page.getByText("hasn't been named yet")).toBeVisible();
   await page.goto("/join");
+  await expect(page.locator(".auth").getByRole("link", { name: "the terms" })).toHaveAttribute("href", "/terms");
   await page.getByRole("link", { name: "What we keep about you" }).click();
   await expect(page).toHaveURL(/\/privacy$/);
 });
 
 test("fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/", "/movie/1", "/tv/50", "/person/9", "/search?q=train", "/join", "/browse", "/search", "/rooms", "/privacy", "/contact"]) {
+  for (const path of ["/", "/movie/1", "/tv/50", "/person/9", "/search?q=train", "/join", "/browse", "/search", "/rooms", "/privacy", "/contact", "/terms", "/complaint"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

@@ -15,13 +15,15 @@ import { browseOnly } from "@/lib/env";
 import { myPeople } from "@/lib/follows";
 import { getList } from "@/lib/lists";
 import { seenAmong } from "@/lib/seen";
+import { share, tall } from "@/lib/share";
 import { getViewer } from "@/lib/supabase";
 
 const load = cache(async (id: string) => (!browseOnly() && /^[1-9]\d{0,15}$/.test(id) ? getList(Number(id)) : null));
 
 export async function generateMetadata({ params }: PageProps<"/list/[id]">): Promise<Metadata> {
   // Lists carry someone's name, like profiles, so search engines are asked to leave them alone.
-  return { title: (await load((await params).id))?.name ?? "Not found", robots: { index: false } };
+  const l = await load((await params).id);
+  return { ...(l ? share(l.name, l.about || `A list by ${l.owner}, with ${l.items.length} ${l.items.length === 1 ? "title" : "titles"}.`, tall(l.items.find((i) => i.poster)?.poster)) : { title: "Not found" }), robots: { index: false } };
 }
 
 export default async function ListPage({ params, searchParams }: PageProps<"/list/[id]">) {

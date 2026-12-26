@@ -19,13 +19,15 @@ import { listsOf } from "@/lib/lists";
 import { isStaff } from "@/lib/people";
 import { profile, profileReviews, profileSeen } from "@/lib/profiles";
 import { seenAmong } from "@/lib/seen";
+import { share } from "@/lib/share";
 import { getViewer } from "@/lib/supabase";
 
 const REVIEWS = 10, SEEN = 48;
 
 export async function generateMetadata({ params }: PageProps<"/user/[name]">): Promise<Metadata> {
   // People, not films, so search engines are asked to leave these alone.
-  return { title: (await params).name, robots: { index: false } };
+  const { name } = await params;
+  return { ...(/^[a-z0-9_]{3,20}$/.test(name) ? share(name, `Reviews, favourites and lists by ${name} on Seenzone.`) : { title: "Not found" }), robots: { index: false } };
 }
 
 export default async function UserPage({ params, searchParams }: PageProps<"/user/[name]">) {

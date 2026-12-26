@@ -8,6 +8,7 @@ import { Icon } from "@/components/icon";
 import { TmdbProblem } from "@/components/tmdb-problem";
 import { seenAmong } from "@/lib/seen";
 import { nextPart, shortName } from "@/lib/series";
+import { share, tall, wide } from "@/lib/share";
 import { getViewer } from "@/lib/supabase";
 import { getSeries, TmdbError } from "@/lib/tmdb";
 
@@ -23,7 +24,9 @@ const load = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: PageProps<"/series/[id]">): Promise<Metadata> {
   const data = await load((await params).id);
-  return { title: "series" in data && data.series ? `${data.series.name} films in order` : "Not found" };
+  if (!("series" in data) || !data.series) return { title: "Not found" };
+  const s = data.series, first = s.parts[0];
+  return share(`${s.name} films in order`, s.overview || `All ${s.parts.length} films, in the order they came out.`, wide(first?.backdrop) ?? tall(first?.poster));
 }
 
 export default async function SeriesPage({ params }: PageProps<"/series/[id]">) {

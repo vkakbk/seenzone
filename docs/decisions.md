@@ -31,11 +31,12 @@ In this order:
 3. Connect an email service in Supabase, under Authentication, Emails. Without one, only the project's own team gets codes.
 4. Run `npm run live -- apply --yes` to set the strict limits, 8-digit codes and private chat channels from `supabase/live-settings.jsonc`.
 5. Turn on invite only (Moderate, Invites) before anyone else can reach the site. It's off by default. Turn on encrypted-only database connections too.
-6. On the web host, set the three `SUPABASE_` values, the TMDB token, `CONTACT_EMAIL` and `ALERT_WEBHOOK`. Turn on the "daily" schedule if it isn't on already.
+6. On the web host, set the three `SUPABASE_` values, the TMDB token, `CONTACT_EMAIL`, `COMPLAINTS_NAME` (the person who answers complaints) and `ALERT_WEBHOOK`. Leave `SEENZONE_LISTED` out until the site opens to everyone: it lets search engines in when it's `1`. Rebuild after changing any of them. Turn on the "daily" schedule if it isn't on already.
 7. Add a firewall rule for each visitor: 300 requests a minute to `/search`, `/browse`, `/tonight` and `/credits`.
 8. Have an outside uptime service open `/health` every 5 minutes.
 9. Decide on database backups. Supabase's free plan doesn't provide any to download.
 10. Run `npm run live` until nothing says FIX.
+11. Have about 50 people, or 50 pretend ones, talk in one room on the real service before inviting anyone.
 
 `npm run live` only reads. It has been tested against a pretend Supabase, not a real one.
 
@@ -49,6 +50,39 @@ In this order:
 - **Problems** are listed for admins at `/mod?show=problems`. The same one is listed once, with a count. Emails, addresses and codes are taken out first.
 - **Alerts** go to `ALERT_WEBHOOK` (Discord, Slack, or plain text for something like ntfy): once when a problem is new, once a day while it goes on, and again if it comes back after being ticked off. They say where, not what. Reports from browsers never set one off, because anyone could send them.
 - **The daily job** is `/daily`, set up in `vercel.json` for 3 am in India. The database refuses a second run within 6 hours, so calling it by hand does no harm. `/health` fails if it hasn't finished for 50 hours.
+
+## Lighter rooms
+
+- **Why:** Supabase's free plan allows 100 live updates a second, averaged over a minute, and counts each one once for every person who gets it. In a room of 50 that's two a second. Past it, people are cut off and have to reconnect.
+- **Messages, edits and removals** still go out at once. **Small news** (reactions, poll votes, who's here, who's typing, who's watching along) is saved up and sent together as one update called `news`.
+- **Up to 10 people** there's no waiting. After that the gap is a twentieth of a second for each person, so 2.5 seconds for 50. That caps small news at about 20 updates a second for any one room, whatever people do. Your own reactions still show at once to you.
+- **No timer runs.** What's left over goes with the next reaction, or when any open page next asks about its room, which each does twice a minute.
+- **"Someone is typing"** isn't sent in rooms of more than 20, where somebody always is.
+- **A tab nobody has looked at for 5 minutes** stops listening, and catches up when they come back.
+- **While the live connection is down,** the page asks for new messages every 10 seconds instead of 30.
+- **What this doesn't fix:** messages themselves. 50 people sending 60 a minute between them is 50 updates a second. Several full rooms at once need the paid plan.
+
+## Terms and complaints
+
+- **`/terms`** is in plain words, and not checked by a lawyer. It doesn't say which country's law applies.
+- **`/complaint`** is for anyone, with or without an account: 5 a day each. The reply goes on a private page whose address only they have, so the site doesn't need to send emails. An email address is optional.
+- **Time to answer:** 24 hours for something private, a threat, someone pretending to be them, or someone under 18. 7 days for the rest. These follow what's been reported about India's rules, which a lawyer should confirm.
+- **Admins and superadmins only** see them, under Moderate, Complaints. The answer can't be changed once it's sent. Nothing goes in the moderation log, because it can't be edited.
+- **Alerts:** one when a complaint comes in, unless another did in the last 10 minutes, and one a day from the daily job while any has less than a day left.
+- **To ask a lawyer:** India's rules may also want removed posts and sign-up details kept for 180 days. Seenzone erases them as soon as someone deletes their account.
+
+## A year for moderation records
+
+- **The daily job deletes** log entries after a year, strikes after a year, and mutes, bans, reports, appeals and complaints a year after they end or are answered. Also what a message said before it was edited, and messages their author deleted that were kept only because of a report.
+- **A ban still running stays,** with its strike and appeal. So does the answer to an appeal about something that's still removed, because it can only be appealed once.
+- **The log still can't be edited,** and the database refuses to delete anything in it that's under a year old, whoever asks.
+- **On this computer** nothing is deleted, because the daily job only runs online.
+
+## Links in chats, and search engines
+
+- **A pasted link** shows the film's name, year, picture and description. A review's words stay out, because they could give the story away. A room shows which film it's about and nothing said inside.
+- **Search engines are asked to stay away** on every page until `SEENZONE_LISTED` is `1`. `robots.txt` doesn't close anything before then, because a search engine that can't open a page can't read that it shouldn't list it.
+- **Once listed,** search, Tonight, filtered Browse pages, accounts and moderation stay closed. Profiles, lists and rooms are never listed.
 
 ## Non-commercial rule
 
@@ -132,12 +166,12 @@ Act 4's finish line, "rooms fill without us begging anyone", needs real people. 
 Still to do before a public launch:
 
 - Set `CONTACT_EMAIL`.
-- Decide how long the moderation log is kept. Nobody can edit it, so it outlives a deleted account.
+- Name the person who answers complaints, in `COMPLAINTS_NAME`.
 - Check the page against where the database ends up being hosted, and against the privacy law that applies.
 
 ## Account controls and star ratings
 
-- **Deleting an account** erases what the person wrote and did, and empties the profile under a random name. Strikes, bans and staff decisions keep pointing at that shell. Erasing is logged by record number only. Older log entries stay, because the log can't be edited and its end date hasn't been decided.
+- **Deleting an account** erases what the person wrote and did, and empties the profile under a random name. Strikes, bans and staff decisions keep pointing at that shell. Erasing is logged by record number only. Older log entries stay until they're a year old.
 - **Banned people** can still download and delete. A SHA-256 fingerprint of their address is kept until the ban ends, so deleting isn't a way around a ban. They can't change their name or email first.
 - **The only superadmin can't delete their account.**
 - **Usernames** change once every 30 days (`rename_days`). The old name is held for the same time, and moderators see past names.
@@ -249,7 +283,7 @@ Still to do before a public launch:
 ## Someone is typing
 
 - **Never by name,** like "3 people here now". Each open page makes up a random word for itself, so a page can tell its own typing from others' and count two people as two.
-- It's sent at most once every 3 seconds each, only from people in the room who are allowed to talk, and it fades after 6 seconds. What's being typed is never sent.
+- It's sent at most once every 3 seconds each, only from people in the room who are allowed to talk, and it fades after 6 seconds. Not in rooms of more than 20. What's being typed is never sent.
 
 ## Where you left off
 

@@ -18,6 +18,7 @@ export default function Privacy() {
         <div><dt>What you write and do</dt><dd>Your reviews, votes, replies to other people&apos;s reviews, chat messages, reactions and poll votes, your lists, the people, actors and directors you follow, who you pick films or compare taste with, the rooms you ask for or enter, the room nights you plan or say yes to, the people you block, and the reports and appeals you send.</dd></div>
         <div><dt>Notifications</dt><dd>When someone replies to you or mentions you, follows you, asks to pick together, plans a night for a room you asked for, or a moderator decides on something you made, we note it and whether you&apos;ve looked at it.</dd></div>
         <div><dt>Moderation</dt><dd>Any strikes, mutes and bans, with the reason and a copy of what was posted.</dd></div>
+        <div><dt>Complaints</dt><dd>What you write, and your name and email address if you give them. Only the people who run Seenzone can see that. The answer is on a page with a private address, and anyone who has the address can read it.</dd></div>
         <div><dt>Sign-ins</dt><dd>The internet address and browser used for each sign-in, to keep accounts secure.</dd></div>
         <div><dt>Being in a room</dt><dd>While you have a room open we note that you&apos;re there, so we can show how many people are. The note is cleared after about ten minutes, the next time anyone opens a room. While you type, the others see that someone is typing, but not who or what. We also note the last message you read in each room and when, so it can open where you left off. Nobody else can see that. If you join in when a room watches something together, your messages show how far into it you were, and who started it is shown by name.</dd></div>
         <div><dt>Recent activity</dt><dd>A short record of when you post, vote or report, used to stop spam. Entries over a day old are cleared the next time you do one of those things.</dd></div>
@@ -53,12 +54,13 @@ export default function Privacy() {
       <p>We keep your account and what you post until you delete them. If you delete a single review, it disappears from the site at once, but a copy stays in the database until you delete your account. A room message you delete goes for good, unless somebody had reported it.</p>
       <p>Deleting your account removes your email address, username, sign-ins, profile, lists, ratings, reviews, replies, votes, messages, reactions, poll votes, follows, blocks and appeals straight away. Four things stay:</p>
       <ul className="ladder">
-        <li>An empty account under a random name, with any strikes, bans and mutes it had, but not the copies of what you posted.</li>
+        <li>An empty account under a random name. Any strikes, bans and mutes it had stay for as long as it says below, but not the copies of what you posted.</li>
         <li>Reports you sent, without what you wrote in them.</li>
-        <li>The log described below, which nobody can edit.</li>
+        <li>What the log described below already says, until it&apos;s a year old.</li>
         <li>If you&apos;re banned at the time, a fingerprint of your email address until the ban ends, so it can&apos;t be used to join again. We can&apos;t read the address from it.</li>
       </ul>
-      <p>Moderation decisions, and changes to reviews, messages, public lists and accounts, are also kept in a log that nobody can edit, so that moderators can be held to account. It can include usernames and the text of a post. We don&apos;t have an end date for that log yet.</p>
+      <p>Moderation decisions, and changes to reviews, messages, public lists and accounts, are also kept in a log that nobody can edit, so that moderators can be held to account. It can include usernames and the text of a post. Each entry is deleted after a year.</p>
+      <p>Strikes go after a year too, and so do reports that have been dealt with, mutes and bans that have ended, their appeals, and complaints we&apos;ve answered. A ban that&apos;s still running stays until a year after it ends. If something of yours was removed and you appealed, the answer stays for as long as it&apos;s removed, because it can only be appealed once.</p>
       <p>We copy the whole database once a day in case something breaks, and keep the last 14 copies. What you delete goes from the site at once, and from those copies as new ones replace them.</p>
 
       <h2 className="small">Your choices</h2>

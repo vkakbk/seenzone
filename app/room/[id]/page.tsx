@@ -10,10 +10,15 @@ import { browseOnly } from "@/lib/env";
 import { nights } from "@/lib/nights";
 import { notices } from "@/lib/people";
 import { placeName } from "@/lib/place";
-import { messages, roomInfo } from "@/lib/rooms";
+import { messages, openRooms, roomInfo } from "@/lib/rooms";
+import { share, tall } from "@/lib/share";
 import { getViewer } from "@/lib/supabase";
 
-export const metadata: Metadata = { title: "Chat room" };
+/** Which film it's about is on the Rooms page for everyone, so a shared link can say it. Nothing said inside is shown. */
+export async function generateMetadata({ params }: PageProps<"/room/[id]">): Promise<Metadata> {
+  const { id } = await params, open = browseOnly() ? undefined : (await openRooms()).find((r) => String(r.id) === id);
+  return { ...(open ? share(`${placeName(open)}: chat room`, "People who've just seen it are talking it over. Come in once you have too.", tall(open.poster_path)) : { title: "Chat room" }), robots: { index: false } };
+}
 
 export default async function RoomPage({ params }: PageProps<"/room/[id]">) {
   const { id } = await params;

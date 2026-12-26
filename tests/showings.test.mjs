@@ -72,7 +72,10 @@ test("typing: people in the room only, once every few seconds, and never a name"
   ok(await typing(ann)); // hasn't opened it, so nothing is sent
   await shown(ann, room);
   ok(await typing(ann)); ok(await typing(ann, "efgh5678"));
-  assert.equal(sql(`select string_agg(payload ->> 'tab' || (select count(*) from jsonb_object_keys(payload - 'id')), ',') from realtime.messages where topic = 'room:${room}' and event = 'typing'`), "abcd12341");
+  const sent = () => sql(`select string_agg((payload - 'id')::text, ',' order by inserted_at) from realtime.messages where topic = 'room:${room}' and event = 'news' and payload ? 'typing'`);
+  assert.equal(sent(), '{"typing": ["abcd1234"]}');
+  ok(await admin.rpc("post_message", { p_user: ann.id, p_room: room, p_body: "there", p_hold_reason: null }).single());
+  assert.equal(sql(`select typed_at is null from private.room_presence where room_id = ${room} and user_id = '${ann.id}'`), "t"); // said, so no longer typing
 });
 test("the usual doors: outsiders, mutes, locked rooms, odd waits and too many", async () => {
   const room = await open(), out = await person("out");

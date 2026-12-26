@@ -22,8 +22,12 @@ const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  // Where the preview picture is. Vercel fills in the project's own web address when it builds.
+  metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3100"),
   title: { default: "Seenzone", template: "%s | Seenzone" },
   description: "Track what you've seen, write one honest review, and talk it over in a room full of people who've just seen it too.",
+  openGraph: { type: "website", siteName: "Seenzone" },
+  twitter: { card: "summary_large_image" },
   icons: { apple: "/apple-touch-icon.png" },
   appleWebApp: { title: "Seenzone", statusBarStyle: "black" },
 };
@@ -87,8 +91,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <p>Film and TV data and images come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
           <LookPicker />
           <Link href="/rules">Rules</Link>
+          <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/contact">Contact</Link>
+          <Link href="/complaint">Complaints</Link>
           <Link href="/about">About and credits</Link>
         </footer>
         <Suspense fallback={null}><Tabs browseOnly={browseOnly()} /></Suspense>

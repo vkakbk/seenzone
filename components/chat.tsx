@@ -19,6 +19,8 @@ const PAGE = 50;
 const REASONS = [["spoiler", "Spoiler for something else"], ["abuse", "Abuse or hate"], ["spam", "Spam"], ["other", "Something else"]] as const;
 const EMOJI = [["👍", "Like"], ["❤️", "Love"], ["😂", "Funny"], ["😮", "Surprised"], ["😢", "Sad"], ["🔥", "Fire"]] as const;
 const FIXABLE = 15 * 60_000; // how long a message can be fixed, as in the database
+const REST = 5 * 60_000; // how long a tab can be out of sight before it stops listening
+const CROWD = 20; // above this somebody is always typing, so nobody is told
 const OOPS = "That didn't work. Check your connection and try again.";
 
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
@@ -165,9 +167,10 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
   useEffect(() => {
     bellChanged(); // they've come in, so this room's news has been read
     let ended = false;
-    let retry: ReturnType<typeof setTimeout>;
+    let retry: ReturnType<typeof setTimeout>, rest: ReturnType<typeof setTimeout>;
+    let on = false, resting = false; // connected; and put aside because nobody's looking
     const start = async () => {
-      const client = await connect().catch(() => null);
+      const client = db.current ?? await connect().catch(() => null);
       if (ended) return;
       if (!client) { setLive("no"); retry = setTimeout(start, 5000); return; }
       db.current = client;
@@ -181,16 +184,21 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
         })
         .on("broadcast", { event: "remove" }, ({ payload }) => { if (payload.held_for !== me.username) drop(payload.id); }) // your own stays on your screen while it waits
         .on("broadcast", { event: "edit" }, ({ payload }) => reword(payload.id, payload.body))
-        .on("broadcast", { event: "reaction" }, ({ payload }) => update(payload.id, () => ({ reactions: payload.reactions })))
-        .on("broadcast", { event: "poll" }, ({ payload }) => update(payload.id, () => ({ votes: payload.votes })))
+        // Small news comes together, because in a full room every update is sent to everyone.
+        .on("broadcast", { event: "news" }, ({ payload }) => {
+          for (const m of payload.messages ?? []) update(m.id, () => ({ reactions: m.reactions, votes: m.votes }));
+          if (payload.showing) onShowing({ ...(payload.showing as Showing), skew: Date.parse(payload.showing.now) - Date.now() });
+          if (payload.people !== undefined) setInfo((old) => ({ ...old, people_here: payload.people }));
+          const others = (payload.typing ?? []).filter((t: string) => t !== tab.current);
+          if (others.length) setTypers((old) => ({ ...old, ...Object.fromEntries(others.map((t: string) => [t, Date.now()])) }));
+        })
         .on("broadcast", { event: "showing" }, ({ payload }) => onShowing(payload.ended ? null : { ...(payload as Showing), skew: Date.parse(payload.now) - Date.now() }))
-        .on("broadcast", { event: "typing" }, ({ payload }) => { if (payload.tab !== tab.current) setTypers((old) => ({ ...old, [payload.tab]: Date.now() })); })
-        .on("broadcast", { event: "people" }, ({ payload }) => setInfo((old) => ({ ...old, people_here: payload.n })))
         .on("broadcast", { event: "room" }, () => void catchUp())
         .subscribe((status) => {
-          if (ended) return;
-          setLive(status === "SUBSCRIBED" ? "yes" : "no");
-          if (status !== "SUBSCRIBED") return;
+          if (ended || resting) return;
+          on = status === "SUBSCRIBED";
+          setLive(on ? "yes" : "no");
+          if (!on) return;
           void catchUp().then(markRead); // anything said while we were away
           void client.rpc("room_names", { p_room: room }).then(({ data }) => { if (data && !ended) setNames(data as string[]); });
         });
@@ -199,15 +207,23 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     // A safety net, in case a live message goes missing.
     const again = () => { if (document.visibilityState === "visible") void catchUp().then(markRead); };
     const looked = () => {
-      if (document.visibilityState !== "visible") { if (atEnd.current) setSince(marked.current); return; } // looking away: what comes next is new
+      clearTimeout(rest);
+      if (document.visibilityState !== "visible") { // looking away: what comes next is new
+        if (atEnd.current) setSince(marked.current);
+        rest = setTimeout(() => { if (db.current) { resting = true; on = false; void db.current.removeAllChannels(); } }, REST);
+        return;
+      }
+      if (resting) { resting = false; void start(); }
       if (atEnd.current) placed.current = false; // back: start from the first new one
       again();
     };
-    const timer = setInterval(again, 30_000);
+    // Asked more often while the live connection is down, so the talk carries on.
+    let turn = 0;
+    const timer = setInterval(() => { if (++turn % 3 === 0 || !on) again(); }, 10_000);
     document.addEventListener("visibilitychange", looked);
     return () => {
       ended = true;
-      clearTimeout(retry); clearInterval(timer);
+      clearTimeout(retry); clearTimeout(rest); clearInterval(timer);
       document.removeEventListener("visibilitychange", looked);
       if (atEnd.current) { setSince(marked.current); placed.current = false; } // this page is sometimes kept, and shown again later
       void db.current?.removeAllChannels();
@@ -250,7 +266,7 @@ export function Chat({ info: first, initial, me, staff }: { info: RoomInfo; init
     return () => clearTimeout(timer);
   }, [typers]);
   const tellTyping = () => {
-    if (!db.current || Date.now() - typedAt.current < 3500) return;
+    if (!db.current || info.people_here > CROWD || Date.now() - typedAt.current < 3500) return;
     typedAt.current = Date.now();
     tab.current ||= Math.random().toString(36).slice(2, 12).padEnd(8, "0");
     void db.current.rpc("typing", { p_room: room, p_tab: tab.current }).then(() => {});

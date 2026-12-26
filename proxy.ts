@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { addressOf, counter, groupOf } from "@/lib/address";
 import { cookieOptions, policy } from "@/lib/policy";
+import { listed } from "@/lib/share";
 import { SLOW_DOWN } from "@/lib/slow-down";
 
 // These ask TMDB on the visitor's behalf. A whole office or phone network can share one address, so the limits are far above what one person needs.
@@ -37,6 +38,7 @@ export async function proxy(request: NextRequest) {
     await db.auth.getClaims();
   }
   response.headers.set("content-security-policy", policy(url, request.headers.get("host"), process.env.NODE_ENV === "development"));
+  if (!listed()) response.headers.set("x-robots-tag", "noindex, nofollow");
   return response;
 }
 

@@ -34,6 +34,7 @@ import { nights as nightsOf } from "@/lib/nights";
 import { titleScore } from "@/lib/ratings";
 import { roomStates } from "@/lib/rooms";
 import { seenAmong, seenEpisodes } from "@/lib/seen";
+import { share, tall, wide } from "@/lib/share";
 import { browseOnly } from "@/lib/env";
 import { getViewer } from "@/lib/supabase";
 import { filterOptions, getSeason, getTitle, TmdbError } from "@/lib/tmdb";
@@ -52,7 +53,9 @@ const load = cache(async (type: string, id: string) => {
 export async function generateMetadata({ params }: PageProps<"/[type]/[id]">): Promise<Metadata> {
   const { type, id } = await params;
   const data = await load(type, id);
-  return { title: "title" in data && data.title ? data.title.name : "Not found" };
+  if (!("title" in data) || !data.title) return { title: "Not found" };
+  const t = data.title;
+  return share(`${t.name}${t.year ? ` (${t.year})` : ""}`, t.overview || `See who's in it, where to watch it and what people think of it.`, wide(t.backdrop) ?? tall(t.poster));
 }
 
 async function Season({ id, seasons, query }: { id: number; seasons: { number: number; name: string }[]; query: Params }) {

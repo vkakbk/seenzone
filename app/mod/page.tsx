@@ -7,7 +7,7 @@ import type { Decision } from "@/app/review-actions";
 import { ActButton } from "@/components/act-button";
 import { Decisions } from "@/components/decisions";
 import { MessageDecisions } from "@/components/message-decisions";
-import { Appeals, Invites, Log, Overview, People, Problems, tabsFor } from "@/components/mod-panels";
+import { Appeals, Complaints, Invites, Log, Overview, People, Problems, tabsFor } from "@/components/mod-panels";
 import { MainSwitch, RoomControls } from "@/components/room-controls";
 import { When } from "@/components/when";
 import { browseOnly } from "@/lib/env";
@@ -146,7 +146,7 @@ export default async function ModPage({ searchParams }: PageProps<"/mod">) {
         ))}
       </nav>
       {show === "messages" ? <Messages /> : show === "replies" ? <Replies /> : show === "lists" ? <Lists /> : show === "appeals" ? <Appeals /> : show === "people" ? <People query={String(query.q ?? "").slice(0, 20)} />
-        : show === "log" ? <Log before={Number(query.before) || null} /> : show === "invites" && isAdmin(viewer.role) ? <Invites /> : show === "problems" && isAdmin(viewer.role) ? <Problems /> : !reviews && show !== "rooms" ? <Overview />
+        : show === "log" ? <Log before={Number(query.before) || null} /> : show === "invites" && isAdmin(viewer.role) ? <Invites /> : show === "problems" && isAdmin(viewer.role) ? <Problems /> : show === "complaints" && isAdmin(viewer.role) ? <Complaints answered={query.done === "1"} /> : !reviews && show !== "rooms" ? <Overview />
         : show === "rooms" ? <Rooms canSwitch={viewer.role !== "moderator"} />
         : items.length ? <ul className="queue">{items.map((q) => <Item key={q.id} q={q} />)}</ul> : <p>{removed ? "Nothing has been removed." : "All clear. Nothing needs a look."}</p>}
     </div>

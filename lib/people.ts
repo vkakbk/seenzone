@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { MediaType } from "./filters";
+import type { StaffComplaint } from "./complaints";
 import type { RoomStatus } from "./rooms";
 import { getViewer, userClient } from "./supabase";
 
@@ -47,6 +48,7 @@ export const pastNames = (username: string) => call<string[]>("past_names", { p_
 export const myAccount = async () => (await call<{ created_at: string; rename_from: string | null; new_email: string | null }[]>("my_account"))[0];
 export const modLog = (before: number | null) => call<LogRow[]>("mod_log", { p_before: before });
 export const problems = () => call<Problem[]>("list_problems");
+export const complaints = (answered: boolean) => call<StaffComplaint[]>("list_complaints", { p_answered: answered });
 export const invites = () => call<Invite[]>("list_invites");
 export const inviteRequired = () => call<boolean>("invite_required");
 export const featured = () => call<Featured[]>("featured");

@@ -20,6 +20,11 @@ async function tell(text: string): Promise<void> {
   if (!res.ok) throw new Error(`the alert was refused with ${res.status}`);
 }
 
+/** For news that isn't a fault. Never throws. */
+export async function alertAdmins(text: string): Promise<void> {
+  try { await tell(`Seenzone: ${text}`); } catch (failed) { console.error("The alert couldn't be sent:", wordsOf(failed)); }
+}
+
 /** Keeps a note of a problem for Moderate, Problems, and sends an alert when it's a new one. Never throws. */
 export async function note(place: string, error: unknown, browser = false): Promise<void> {
   if (isNoise(error)) return;

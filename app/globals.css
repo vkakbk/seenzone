@@ -717,6 +717,8 @@ button.hidden-bit:hover { background: var(--field); }
 .editor textarea, .report input:not([type="radio"]) { display: block; width: 100%; margin: 8px 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; }
 .editor textarea { resize: vertical; min-height: 130px; }
 .editor textarea::placeholder { color: var(--soft); }
+.complaint { max-width: 620px; margin-bottom: 26px; }
+.complaint label { display: block; font-weight: 600; }
 .editor .check { margin: 0; font-weight: 400; }
 .editor .hint { margin: 10px 0; }
 .report { width: 100%; max-width: 480px; }

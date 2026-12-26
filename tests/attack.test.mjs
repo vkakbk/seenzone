@@ -11,7 +11,7 @@ after(async () => { await b.db.removeAllChannels(); b.db.realtime.disconnect(); 
 
 // Adding a function to this list is a decision. A new one that turns up here by accident fails the test.
 const ANYONE = "asks_needed featured film_rooms get_list invite_required list_nights list_replies list_reviews lists_of one_review open_rooms profile_reviews profile_seen public_profile room_states showings_on title_score".split(" ");
-const STAFF = "ban_person clear_problem create_invite decide_appeal feature_title find_people give_strike list_invites list_problems mod_appeals mod_decide mod_list mod_lists mod_log mod_message mod_messages mod_overview mod_queue mod_replies mod_reply mod_room mod_rooms open_room past_names person_card revoke_invite set_invite_only set_role switch_rooms undo_penalty".split(" ");
+const STAFF = "answer_complaint ban_person clear_problem create_invite decide_appeal feature_title find_people give_strike list_complaints list_invites list_problems mod_appeals mod_decide mod_list mod_lists mod_log mod_message mod_messages mod_overview mod_queue mod_replies mod_reply mod_room mod_rooms open_room past_names person_card revoke_invite set_invite_only set_role switch_rooms undo_penalty".split(" ");
 const MEMBERS = "accept_warning bell_count block_author block_person both_want call_off_night delete_message delete_review_reply drop_follower end_match end_taste follows_star hide_highlight how_we_stand is_favourite join_showing list_messages lists_for make_appeal mod_waiting my_account my_all_time my_asks my_bell my_blocks my_data my_dates my_diary my_feed my_likes my_matches my_notices my_people my_review my_rooms my_seen my_shows my_skips my_standing my_stars my_tastes my_want_list my_wants my_year my_years read_bell read_room rooms_been read_notices room_highlights room_info room_names seen_among steer_showing taste_with typing unblock".split(" ");
 const allowed = (role) => sql(`select distinct p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('${role}', p.oid, 'execute') order by 1;`);
 
@@ -81,7 +81,7 @@ test("a room can't be overheard or faked on an open channel", async () => {
   const room = ok(await a.db.rpc("open_room", { p_type: "movie", p_tmdb_id: film, p_season: null, p_episode: null }));
   ok(await admin.from("profiles").update({ role: "member" }).eq("id", a.id));
   const spy = b.db.channel(`room:${room}`, { config: { private: false } });
-  for (const event of ["message", "poll", "remove"]) spy.on("broadcast", { event }, (m) => got.push(m));
+  for (const event of ["message", "news", "remove"]) spy.on("broadcast", { event }, (m) => got.push(m));
   await new Promise((done) => spy.subscribe((s) => { if (s !== "CLOSED") done(); }));
   ok(await admin.rpc("post_message", { p_user: a.id, p_room: room, p_body: "a secret", p_hold_reason: null }));
   await new Promise((r) => setTimeout(r, 2000));
