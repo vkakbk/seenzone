@@ -1,6 +1,6 @@
 // Screen-reader and keyboard checks on every kind of page, on a phone and a computer.
-import { expect, test, type Page } from "@playwright/test";
-import { join, passesRules } from "./join";
+import { expect, type Page } from "@playwright/test";
+import { join, passesRules, test } from "./join";
 
 async function check(page: Page, path: string) {
   await page.goto(path);

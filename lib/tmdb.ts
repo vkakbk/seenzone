@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { castOf, crewOf, type Person, type RawPerson } from "./credits";
 import { worksOf, type RawCredit } from "./filmography";
 import { bestMatch } from "./match";
+import { report } from "./report";
 import { inOrder, seriesName } from "./series";
 import { officialSite, pickTrailer, type RawPlace, type RawVideo } from "./watch";
 import { discoverQuery, lasting, onServices, type Filters, type MediaType, type Watching } from "./filters";
@@ -46,6 +47,12 @@ const HOUR = 3600;
 // Without this TMDB only lists English trailers.
 const TRAILER_LANGUAGES = "en,hi,te,ta,ml,kn,bn,mr,pa,ko,ja,zh,cn,es,fr,de,it,pt,ru,tr,ar,th,id,sv,da,no,pl,nl,fa,null";
 
+/** Pages deal with these politely, so without a report nobody would know. */
+function broken(kind: "bad-key" | "down", words: string): TmdbError {
+  report("TMDB", new Error(words));
+  return new TmdbError(kind);
+}
+
 /** Some networks drop the first connection to TMDB, so a failed one gets two more tries. */
 async function fetchWithRetry(url: string, token: string, revalidate: number): Promise<Response> {
   for (let attempt = 1; ; attempt++) {
@@ -57,7 +64,7 @@ async function fetchWithRetry(url: string, token: string, revalidate: number): P
         signal: AbortSignal.timeout(8000),
       });
     } catch {
-      if (attempt === 3) throw new TmdbError("down");
+      if (attempt === 3) throw broken("down", "no answer after 3 tries");
       await new Promise((done) => setTimeout(done, 200 * attempt));
     }
   }
@@ -68,9 +75,9 @@ async function tmdb<T>(path: string, query: Record<string, string> = {}, revalid
   if (!token) throw new TmdbError("no-key");
   const url = `${process.env.TMDB_API_URL || "https://api.themoviedb.org/3"}${path}?${new URLSearchParams(query)}`;
   const res = await fetchWithRetry(url, token, revalidate);
-  if (res.status === 401) throw new TmdbError("bad-key");
+  if (res.status === 401) throw broken("bad-key", "TMDB refused our key");
   if (res.status === 404) throw new TmdbError("missing");
-  if (!res.ok) throw new TmdbError("down");
+  if (!res.ok) throw broken("down", `TMDB answered ${res.status}`);
   return res.json() as Promise<T>;
 }
 

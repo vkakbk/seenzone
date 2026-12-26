@@ -6,6 +6,7 @@ import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { getList } from "@/lib/lists";
 import { getTitle } from "@/lib/tmdb";
 import { holdReason } from "@/lib/word-filter";
+import { report } from "@/lib/report";
 
 const FAILED = "That didn't work. Try again.";
 const SIGN_IN = "Your sign-in has expired. Sign in again to do that.";
@@ -28,7 +29,7 @@ const real = (type: unknown, id: unknown): boolean => (type === "movie" || type 
 
 function finish(error: { message: string } | null, where: string): Result {
   if (!error) { refresh(); return {}; }
-  if (!MESSAGES[error.message]) console.error(`${where} failed`, error);
+  if (!MESSAGES[error.message]) report(`${where} failed`, error);
   return { error: MESSAGES[error.message] ?? FAILED };
 }
 

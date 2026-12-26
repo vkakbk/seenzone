@@ -6,6 +6,7 @@ import { adminClient, getViewer } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import { isOut } from "@/lib/filters";
 import { getTitle } from "@/lib/tmdb";
+import { report } from "@/lib/report";
 
 const FAILED = "That didn't work. Try again.";
 const SIGN_IN = "Your sign-in has expired. Sign in again to do that.";
@@ -23,7 +24,7 @@ const real = (type: unknown, id: unknown): boolean => (type === "movie" || type 
 async function run(name: string, args: object): Promise<{ error?: string }> {
   const { error } = await adminClient().rpc(name, args);
   if (error) {
-    if (!MESSAGES[error.message]) console.error(`${name} failed`, error);
+    if (!MESSAGES[error.message]) report(`${name} failed`, error);
     return { error: MESSAGES[error.message] ?? FAILED };
   }
   refresh();
@@ -89,7 +90,7 @@ export async function saveLoved(ids: number[]): Promise<{ error?: string }> {
     const { error } = await server.rpc(name, args);
     if (error?.message === "six_favourites") break; // they had some already
     if (error) {
-      if (!MESSAGES[error.message]) console.error(`${name} failed`, error);
+      if (!MESSAGES[error.message]) report(`${name} failed`, error);
       return { error: MESSAGES[error.message] ?? FAILED };
     }
   }

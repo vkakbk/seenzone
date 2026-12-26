@@ -122,7 +122,7 @@ begin
 end $$;
 
 -- The older functions that need to know about replies. Each is changed in place, and it's an error if the words to change aren't there.
-create function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
+create or replace function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn); i integer;
 begin
   for i in 1 .. cardinality(p_pairs) by 2 loop

@@ -12,7 +12,7 @@ export default defineConfig({
   projects: [{ name: "site", grepInvert: /@last/ }, { name: "shared settings", grep: /@last/, dependencies: ["site"] }],
   webServer: [
     { command: "node tests/mock-tmdb.mjs", port: 3199 },
-    { command: `npx next start -p ${port}`, port, env: { TMDB_API_URL: tmdb, TMDB_ACCESS_TOKEN: "test" } },
+    { command: `npx next start -p ${port}`, port, env: { TMDB_API_URL: tmdb, TMDB_ACCESS_TOKEN: "test", ALERT_WEBHOOK: "http://127.0.0.1:3199/alert" } },
     // The browse-only preview: no database settings at all.
     {
       command: "npx next start -p 3102", port: 3102,

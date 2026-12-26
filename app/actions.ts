@@ -5,8 +5,10 @@ import { redirect } from "next/navigation";
 import { isOut, safeNext, type MediaType } from "@/lib/filters";
 import { isDay } from "@/lib/dates";
 import { browseOnly } from "@/lib/env";
-import { adminClient, getViewer, userClient } from "@/lib/supabase";
+import { adminClient, getViewer, signInService, userClient } from "@/lib/supabase";
+import { visitorAddress, visitorMay } from "@/lib/visitor";
 import { getSeason, getTitle } from "@/lib/tmdb";
+import { report } from "@/lib/report";
 
 export type SeenChange = { type: MediaType; id: number; seen: boolean; season?: number; episodes?: number[]; day?: string };
 
@@ -50,7 +52,7 @@ export async function setSeen(change: SeenChange): Promise<{ error?: string }> {
       }
     }
   } catch (e) {
-    console.error("setSeen failed", e);
+    report("setSeen failed", e);
     return { error: "That didn't save. Try again." };
   }
   refresh();
@@ -68,13 +70,14 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
   if (intent === "restart") return { step: "email", email: prev.email, username: prev.username, invite: prev.invite };
 
   const email = text(form, "email").toLowerCase();
-  const db = await userClient();
+  const sender = await signInService(await visitorAddress());
 
   if (intent === "verify") {
     const code = text(form, "code").replace(/\s/g, "");
     const back: AuthState = { ...prev, step: "code", email };
-    if (!/^\d{6}$/.test(code)) return { ...back, error: "Enter the 6 digits from the email." };
-    const { error } = await db.auth.verifyOtp({ email, token: code, type: "email" });
+    if (!/^\d{8}$/.test(code)) return { ...back, error: "Enter the 8 digits from the email." };
+    if (!(await visitorMay(["guess"], { limit: "guess_for", email }))) return { ...back, error: "Too many tries. Wait 15 minutes, then get a new code." };
+    const { error } = await sender.verifyOtp({ email, token: code, type: "email" });
     if (error?.status === 429) return { ...back, error: "Too many tries. Wait a few minutes." };
     if (error) return { ...back, error: "That code is wrong or has expired. Check it, or start again for a new one." };
     const next = safeNext(form.get("next"));
@@ -86,24 +89,26 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
   const invite = text(form, "invite") || undefined;
   const again: AuthState = { step: "email", email, username, invite };
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) return { ...again, error: "Enter a full email address, like you@example.com." };
+  // Counted before anything is looked up, so being turned away says nothing about who has an account.
+  if (joining && !/^[a-z0-9_]{3,20}$/.test(username!)) return { ...again, error: "Usernames are 3 to 20 letters, numbers or underscores." };
+  if (joining && form.get("adult") !== "on") return { ...again, error: "You need to be 18 or older to join." };
+  if (!(await visitorMay(["code", "code_day"], { limit: "code_to", email }))) return { ...again, error: "Too many tries. Wait an hour, then try again." };
   if (joining) {
-    if (!/^[a-z0-9_]{3,20}$/.test(username!)) return { ...again, error: "Usernames are 3 to 20 letters, numbers or underscores." };
-    if (form.get("adult") !== "on") return { ...again, error: "You need to be 18 or older to join." };
     const { data: taken, error } = await adminClient().rpc("username_taken", { p_username: username, p_email: email });
     if (error) {
-      console.error("username_taken failed", error);
+      report("username_taken failed", error);
       return { ...again, error: "Sign-up isn't working right now. Try again soon." };
     }
     const { data: blocked, error: failed } = await adminClient().rpc("email_blocked", { p_email: email });
     if (failed) {
-      console.error("email_blocked failed", failed);
+      report("email_blocked failed", failed);
       return { ...again, error: "Sign-up isn't working right now. Try again soon." };
     }
     const { data: banned } = await adminClient().rpc("email_banned", { p_email: email });
     if (blocked) return { ...again, error: "Temporary email addresses don't work here. Use your regular one." };
-    const { data: required, error: unsure } = await adminClient().rpc("invite_works", { p_code: invite ?? "" }).then(async (r) => (r.error || r.data ? { data: false, error: r.error } : await db.rpc("invite_required")));
+    const { data: required, error: unsure } = await adminClient().rpc("invite_works", { p_code: invite ?? "" }).then(async (r) => (r.error || r.data ? { data: false, error: r.error } : await (await userClient()).rpc("invite_required")));
     if (unsure) {
-      console.error("invite check failed", unsure);
+      report("invite check failed", unsure);
       return { ...again, error: "Sign-up isn't working right now. Try again soon." };
     }
     if (required) return { ...again, error: "Seenzone is invite only for now. Check your invite code, or ask for a new one." };
@@ -111,14 +116,14 @@ export async function authenticate(prev: AuthState, form: FormData): Promise<Aut
     if (banned) return { step: "code", email, username, invite }; // looks like anyone else's answer, so nobody can test who's banned
   }
 
-  const { error } = await db.auth.signInWithOtp({
+  const { error } = await sender.signInWithOtp({
     email,
     options: joining ? { shouldCreateUser: true, data: { username, adult_confirmed: true, invite } } : { shouldCreateUser: false },
   });
-  // Don't reveal whether an address has an account.
-  if (error && error.code !== "otp_disabled") {
-    if (error.status === 429) return { ...again, error: "You just asked for a code. Wait a minute, then try again." };
-    console.error("signInWithOtp failed", error);
+  // Don't reveal whether an address has an account. Asking twice in a minute is only refused when it has one, and the first code still works.
+  if (error && error.code !== "otp_disabled" && !/only request this after/.test(error.message)) {
+    if (error.code === "over_request_rate_limit") return { ...again, error: "Too many tries. Wait a few minutes, then try again." };
+    report("signInWithOtp failed", error);
     return { ...again, error: "The code couldn't be sent. Try again soon." };
   }
   return { step: "code", email, username, invite };

@@ -1,8 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { codeFor, join, passesRules, unique } from "./join";
+import { codeFor, join, passesRules, test, unique } from "./join";
 
 /** Straight to the local database, for moving clocks. */
 const sql = (q: string) => expect(spawnSync("docker", ["exec", "-i", "supabase_db_seenzone", "psql", "-U", "postgres", "-Atq"], { input: q, encoding: "utf8", windowsHide: true }).stderr).toBe("");
@@ -84,7 +84,7 @@ test("signing out and back in, wrong codes, and taken usernames", async ({ page 
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
-  await page.getByLabel("Code").fill("000000");
+  await page.getByLabel("Code").fill("00000000");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("That code is wrong or has expired")).toBeVisible();
   await page.getByLabel("Code").fill(await codeFor(email, page));
@@ -333,7 +333,7 @@ test("your account: rename, change email with two codes, download, delete", asyn
   await page.reload();
   await page.getByLabel(`Code sent to ${next}`).fill(await codeFor(next, page));
   // One wrong code first: the right one is used up, and trying again still works
-  await page.getByLabel("Code from your current inbox").fill("000000");
+  await page.getByLabel("Code from your current inbox").fill("00000000");
   await page.getByRole("button", { name: "Confirm new email" }).click();
   await expect(page.getByText("One of those codes is wrong")).toBeVisible();
   await page.getByLabel("Code from your current inbox").fill(await codeFor(email, page, /change your Seenzone email/));
@@ -715,9 +715,10 @@ test("a room: ask, open, spoiler gate, live chat, a crowd, block, mute, close", 
   await options.click();
   await page.getByRole("button", { name: "Remove message" }).click();
   await expect(bob.locator(".msg:visible .bubble > p", { hasText: "the bus was empty" })).toHaveCount(0);
-  // He came back in after it was said, so it may be one page up
-  await expect(said(bob, "I knew it").or(bob.getByRole("button", { name: "Earlier messages" })).first()).toBeVisible();
-  if (await bob.getByRole("button", { name: "Earlier messages" }).isVisible()) await bob.getByRole("button", { name: "Earlier messages" }).click();
+  // He came back in after it was said, so it may be one page up. The button's name depends on whether the crowd arrived all at once.
+  const up = bob.getByRole("button", { name: /^(Earlier messages|Go to where you left off)$/ });
+  await expect(said(bob, "I knew it").or(up).first()).toBeVisible();
+  if (await up.isVisible()) await up.click();
   await expect(said(bob, "I knew it")).toContainText("A message that isn't here any more");
 
   // Closing sends everyone out

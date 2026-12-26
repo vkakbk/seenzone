@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <div className="wrap prose">
       <h1>Privacy</h1>
-      <p className="hint">Last updated 25 December 2026</p>
+      <p className="hint">Last updated 26 December 2026</p>
       <p>Seenzone has no adverts and no visitor tracking, and we don&apos;t sell your data. You can look around without an account. This page says what we keep when you join, who can see it, and how to have it removed.</p>
 
       <h2 className="small">What we keep</h2>
@@ -21,6 +21,8 @@ export default function Privacy() {
         <div><dt>Sign-ins</dt><dd>The internet address and browser used for each sign-in, to keep accounts secure.</dd></div>
         <div><dt>Being in a room</dt><dd>While you have a room open we note that you&apos;re there, so we can show how many people are. The note is cleared after about ten minutes, the next time anyone opens a room. While you type, the others see that someone is typing, but not who or what. We also note the last message you read in each room and when, so it can open where you left off. Nobody else can see that. If you join in when a room watches something together, your messages show how far into it you were, and who started it is shown by name.</dd></div>
         <div><dt>Recent activity</dt><dd>A short record of when you post, vote or report, used to stop spam. Entries over a day old are cleared the next time you do one of those things.</dd></div>
+        <div><dt>Too many tries</dt><dd>When you ask for a sign-in code or try one, we count it against a fingerprint of your internet address and one of your email address. That stops anyone guessing codes or flooding your inbox. We can&apos;t read either address from its fingerprint, and the counts are cleared after about two days.</dd></div>
+        <div><dt>When something breaks</dt><dd>We note which page failed and what the error said, with email addresses, internet addresses and codes taken out. It doesn&apos;t say who it happened to. If it stops happening, the note is cleared 30 days later.</dd></div>
       </dl>
 
       <h2 className="small">Who can see it</h2>

@@ -2,6 +2,7 @@
 import { refresh } from "next/cache";
 import { starNow } from "@/lib/stars";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
+import { report } from "@/lib/report";
 
 const MESSAGES: Record<string, string> = {
   blocked: "You can't do that while you're banned.",
@@ -16,7 +17,7 @@ type Result = { error?: string };
 
 function finish(error: { message: string } | null, where: string): Result {
   if (!error) { refresh(); return {}; }
-  if (!MESSAGES[error.message]) console.error(`${where} failed`, error);
+  if (!MESSAGES[error.message]) report(`${where} failed`, error);
   return { error: MESSAGES[error.message] ?? "That didn't work. Try again." };
 }
 

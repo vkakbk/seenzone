@@ -6,6 +6,7 @@ import type { ReviewReply } from "@/lib/reviews";
 import { withoutMarks } from "@/lib/spoilers";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { holdReason } from "@/lib/word-filter";
+import { report } from "@/lib/report";
 
 const MESSAGES: Record<string, string> = {
   blocked: "Your account can't do that right now.",
@@ -18,7 +19,7 @@ const MESSAGES: Record<string, string> = {
 const SIGN_IN = "Your sign-in has expired. Sign in again to do that.";
 const FAILED = "That didn't work. Try again.";
 function explain(error: { message: string }, where: string): string {
-  if (!MESSAGES[error.message]) console.error(`${where} failed`, error);
+  if (!MESSAGES[error.message]) report(`${where} failed`, error);
   return MESSAGES[error.message] ?? FAILED;
 }
 const whole = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 1;

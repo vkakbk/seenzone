@@ -11,6 +11,7 @@ import { getSeason, getTitle } from "@/lib/tmdb";
 import { clean } from "@/lib/clean";
 import { withoutMarks } from "@/lib/spoilers";
 import { holdReason } from "@/lib/word-filter";
+import { report } from "@/lib/report";
 
 export type Spot = { type: MediaType; id: number; season: number | null; episode: number | null };
 type Result = { error?: string };
@@ -40,7 +41,7 @@ const SIGN_IN = "Your sign-in has expired. Sign in again to do that.";
 
 function explain(error: { message: string }, where: string): Result {
   if (MESSAGES[error.message]) return { error: MESSAGES[error.message] };
-  console.error(`${where} failed`, error);
+  report(`${where} failed`, error);
   return { error: FAILED };
 }
 const whole = (v: unknown, min: number): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= min && v < 2 ** 53;
@@ -77,7 +78,7 @@ export async function openRoom(spot: Spot): Promise<Result & { room?: number }> 
     const { error } = await adminClient().rpc("ensure_title", { p_type: spot.type, p_tmdb_id: spot.id, p_name: title.name, p_poster: title.poster, p_year: title.year });
     if (error) throw error;
   } catch (e) {
-    console.error("openRoom failed", e);
+    report("openRoom failed", e);
     return { error: FAILED };
   }
   const { data, error } = await asViewer("open_room", spotArgs(spot));

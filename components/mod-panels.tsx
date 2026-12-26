@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { decideAppeal, makeInvite, revokeInvite, setInviteOnly } from "@/app/people-actions";
-import { appeals, findPeople, invites, isAdmin, modLog, overview, type LogRow } from "@/lib/people";
+import { clearProblem, decideAppeal, makeInvite, revokeInvite, setInviteOnly } from "@/app/people-actions";
+import { appeals, findPeople, invites, isAdmin, modLog, overview, problems, type LogRow } from "@/lib/people";
 import { ruleName } from "@/lib/rules";
+import { ActButton } from "./act-button";
 import { ActForm } from "./act-form";
 import { CopyLink } from "./copy-link";
 import { When } from "./when";
@@ -34,6 +35,27 @@ export async function Overview() {
         <dl className="figures">{week.map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
         <p>{o.members} {o.members === 1 ? "member" : "members"} in all, {o.bans} banned. Joining is {o.invite_only ? "by invite only" : "open to anyone"}.</p>
       </section>
+    </>
+  );
+}
+
+export async function Problems() {
+  const items = await problems();
+  return (
+    <>
+      <p>Things that went wrong on the site. The same problem is listed once, with a count. Email addresses and codes are taken out, and nothing says who it happened to.</p>
+      {!items.length ? <p><b>All clear.</b> Nothing has gone wrong that hasn&apos;t been ticked off.</p> : (
+        <ul className="queue">
+          {items.map((p) => (
+            <li key={p.id} className="notice">
+              <p className="meta"><b>{p.place}</b><span>{p.times === 1 ? "Once" : `${p.times} times`}</span><span>Last <When at={p.last_at} /></span>{p.times > 1 && <span>First <When at={p.first_at} /></span>}</p>
+              <p className="review-text">{p.words}</p>
+              {p.browser && <p className="hint">Sent by a visitor&apos;s browser, so it could be made up.</p>}
+              <ActButton act={clearProblem.bind(null, p.id)}>Tick off</ActButton>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -136,4 +158,4 @@ export async function Log({ before }: { before: number | null }) {
 }
 
 export const tabsFor = (role: string) => [["", "Overview"], ["reviews", "Reviews"], ["replies", "Replies"], ["messages", "Messages"], ["lists", "Lists"], ["appeals", "Appeals"], ["people", "People"], ["rooms", "Rooms"],
-  ...(isAdmin(role) ? [["invites", "Invites"]] : []), ["removed", "Removed reviews"], ["log", "Log"]];
+  ...(isAdmin(role) ? [["invites", "Invites"], ["problems", "Problems"]] : []), ["removed", "Removed reviews"], ["log", "Log"]];

@@ -22,12 +22,15 @@ const aggregate = { cast: cast.map(({ character, ...p }) => ({ ...p, roles: [{ c
 const page = (results) => ({ page: 1, total_pages: 37, total_results: results.length, results });
 
 let dropped = false;
+const alerts = []; // what would have gone to somebody's phone
 createServer((req, res) => {
   req.url = req.url.replace(/^\/run\d+/, "") || "/";
   if (req.url.startsWith("/movie/3?") && !dropped) { dropped = true; req.socket.destroy(); return; }
   const url = new URL(req.url, "http://x"), p = url.pathname, q = url.searchParams;
   const id = Number(p.split("/")[2]);
   let body;
+  if (p === "/alert") { let said = ""; req.on("data", (d) => { said += d; }).on("end", () => { alerts.push(said); res.end(); }); return; }
+  if (p === "/alerts") return res.end(JSON.stringify(alerts));
   if (req.headers.authorization !== "Bearer test") { res.writeHead(401).end("{}"); return; }
   if (p.startsWith("/watch/providers/")) body = { results: [{ provider_id: 8, provider_name: "Netflix", logo_path: null, display_priorities: { IN: 1 } }, { provider_id: 119, provider_name: "Amazon Prime Video", logo_path: null, display_priorities: { IN: 2 } }, { provider_id: 2, provider_name: "Apple TV Store", logo_path: null, display_priorities: { IN: 0 } }] };
   else if (p === "/discover/movie" && q.get("with_watch_providers") === "119") body = page([]);
@@ -50,6 +53,7 @@ createServer((req, res) => {
   else if (p === "/person/10") body = { id: 10, name: "Meera Sen", known_for_department: "Directing", biography: "", birthday: null, deathday: null, place_of_birth: null, profile_path: null, combined_credits: { cast: [], crew: [{ ...films[3], job: "Director", department: "Directing" }, { ...films[1], release_date: "2019-01-01", job: "Director", department: "Directing" }] } };
   // Any big number is a film of its own, so chat tests start with a fresh room every run.
   else if (/^\/movie\/[5-9]\d{8}$/.test(p)) body = { ...film(id, `Night Bus ${id}`), ...more, credits, runtime: 100 };
+  else if (p === "/movie/5000") { res.writeHead(500); return res.end(); }
   else if (p === "/tv/50") body = { ...show, ...more, episode_run_time: [], last_episode_to_air: { runtime: 48 }, aggregate_credits: aggregate, seasons: [{ season_number: 1, name: "Season 1", episode_count: 3 }, { season_number: 2, name: "Season 2", episode_count: 1 }] };
   else if (/^\/tv\/50\/season\/[12]$/.test(p)) body = { episodes: (p.endsWith("1") ? [1, 2, 3] : [1]).map((n) => ({ episode_number: n, name: `Part ${n}`, overview: `The secret of part ${n} is the lighthouse.`, air_date: n === 3 ? "2099-01-01" : "2024-02-01", runtime: 48 })) };
   res.writeHead(body ? 200 : 404, { "content-type": "application/json" }).end(JSON.stringify(body ?? {}));

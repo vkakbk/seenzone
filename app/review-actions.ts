@@ -5,6 +5,7 @@ import { clean } from "@/lib/clean";
 import { withoutMarks } from "@/lib/spoilers";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { holdReason } from "@/lib/word-filter";
+import { report } from "@/lib/report";
 
 const MESSAGES: Record<string, string> = {
   blocked: "Your account can't do that right now.",
@@ -19,7 +20,7 @@ const FAILED = "That didn't work. Try again.";
 
 function explain(error: { message: string }, where: string): string {
   if (MESSAGES[error.message]) return MESSAGES[error.message];
-  console.error(`${where} failed`, error);
+  report(`${where} failed`, error);
   return FAILED;
 }
 const whole = (v: unknown, min: number): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= min;

@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { browseOnly, env } from "./env";
 import { cookieOptions } from "./policy";
+import { report } from "./report";
 
 /** Acts as the signed-in person. Row security applies. */
 export async function userClient() {
@@ -26,6 +27,20 @@ export async function userClient() {
   });
 }
 
+/**
+ * Only for asking for codes and checking them. The sign-in service trusts the visitor's address from us because of the secret key, so its own
+ * limits are counted for each visitor and not for the whole site. Only the sign-in half is handed out: with this key the rest would skip row security.
+ */
+export async function signInService(address: string) {
+  await io();
+  const jar = await cookies();
+  return createServerClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), {
+    cookieOptions: cookieOptions(env("SUPABASE_URL")),
+    global: { headers: { "sb-forwarded-for": address } },
+    cookies: { getAll: () => jar.getAll(), setAll: (list) => list.forEach(({ name, value, options }) => jar.set(name, value, options)) },
+  }).auth;
+}
+
 /** Bypasses row security. Only call it after checking who is asking. */
 export function adminClient() {
   return createClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), {
@@ -44,6 +59,6 @@ export const getViewer = cache(async () => {
     .eq("id", data.user.id)
     .is("deleted_at", null)
     .maybeSingle();
-  if (error) console.error("The profile could not be read", error);
+  if (error) report("The profile could not be read", error);
   return profile ? { id: data.user.id, username: profile.username as string, role: profile.role as string, email: data.user.email ?? null, colour: profile.colour as number, picture: (profile.picture as unknown as { poster_path: string | null } | null)?.poster_path ?? null } : null;
 });

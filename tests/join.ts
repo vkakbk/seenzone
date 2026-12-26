@@ -1,14 +1,23 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 
 const INBOX = "http://127.0.0.1:57724/api/v1";
+/** An address that isn't real, so each pretend visitor has limits of their own, as they would online. */
+export const somewhere = () => `203.0.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+export const test = base.extend<object, { strangers: void }>({
+  strangers: [async ({ browser }, use) => {
+    const open = browser.newContext.bind(browser);
+    browser.newContext = (o = {}) => open({ ...o, extraHTTPHeaders: { "x-forwarded-for": somewhere(), ...o.extraHTTPHeaders } });
+    await use();
+  }, { scope: "worker", auto: true }],
+});
 export const unique = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export async function codeFor(email: string, page: Page, about = /Seenzone/): Promise<string> {
   let code = "";
   await expect(async () => {
     const list = await (await page.request.get(`${INBOX}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-    code = /\d{6}/.exec(list.messages.find((m: { Subject: string }) => about.test(m.Subject))?.Subject ?? "")?.[0] ?? "";
+    code = /\d{8}/.exec(list.messages.find((m: { Subject: string }) => about.test(m.Subject))?.Subject ?? "")?.[0] ?? "";
     expect(code).not.toBe("");
   }).toPass({ timeout: 10_000 });
   return code;

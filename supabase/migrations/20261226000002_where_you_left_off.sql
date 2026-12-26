@@ -51,7 +51,7 @@ language sql stable security definer set search_path = '' as $$
     from public.room_reads d join public.rooms r on r.id = d.room_id join public.titles t on t.id = r.title_id where d.user_id = auth.uid()));
 $$;
 
-create function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
+create or replace function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn); i integer;
 begin
   for i in 1 .. cardinality(p_pairs) by 2 loop

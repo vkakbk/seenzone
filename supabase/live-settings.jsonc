@@ -1,0 +1,38 @@
+// What the online database project must be set to. "npm run live" compares the real one with this, and "npm run live -- apply" changes it to match.
+// config.jsonc is only for this computer. Never push it online: its limits are loose on purpose.
+// Names are the ones Supabase's own settings service uses.
+{
+  "auth": {
+    // Codes
+    "smtp_max_frequency": 60, // seconds before the same person can be sent another
+    "mailer_otp_length": 8,
+    "mailer_otp_exp": 900, // seconds a code lasts
+    "rate_limit_email_sent": 100, // for the whole site, each hour. Raise it before a public launch
+    // For each visitor, every 5 minutes. They only work that way with the next setting on; without it the whole site shares them.
+    "security_sb_forwarded_for_enabled": true,
+    "rate_limit_otp": 30,
+    "rate_limit_verify": 30,
+    // Staying signed in goes through the site's own address, so this one is shared by everyone. Those keys can't be guessed.
+    "rate_limit_token_refresh": 1800,
+    "refresh_token_rotation_enabled": true,
+    "security_refresh_token_reuse_interval": 10,
+    "jwt_exp": 3600,
+    // Only one way in: a code sent to an address, confirmed on both sides when it changes
+    "external_email_enabled": true,
+    "mailer_autoconfirm": false,
+    "mailer_secure_email_change_enabled": true,
+    "external_phone_enabled": false,
+    "external_anonymous_users_enabled": false,
+    "security_manual_linking_enabled": false,
+    "disable_signup": false, // invite only is handled by the site's own switch
+    "mailer_subjects_confirmation": "{{ .Token }} is your Seenzone code",
+    "mailer_subjects_magic_link": "{{ .Token }} is your Seenzone code",
+    "mailer_subjects_email_change": "{{ .Token }} is your code to change your Seenzone email",
+    "mailer_templates_confirmation_content": "file:templates/code.html",
+    "mailer_templates_magic_link_content": "file:templates/code.html",
+    "mailer_templates_email_change_content": "file:templates/email-change.html"
+  },
+  // Chat: nobody can listen in or send on a channel the database hasn't let them into
+  "realtime": { "private_only": true },
+  "postgrest": { "db_schema": "public", "max_rows": 1000 }
+}

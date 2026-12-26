@@ -107,7 +107,7 @@ language sql stable security definer set search_path = '' as $$
   select n.kind, n.at, n.seen_at is null, s.name, w.name, null::integer, null::integer, w.tmdb_id::bigint, w.media_type::text
   from private.notices n join public.star_works w on w.id = n.work_id join public.stars s on s.id = w.star_id where n.user_id = p_user and n.at > now() - interval '60 days';
 $$;
-create function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
+create or replace function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn); i integer;
 begin
   for i in 1 .. cardinality(p_pairs) by 2 loop

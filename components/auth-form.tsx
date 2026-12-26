@@ -11,10 +11,10 @@ export function AuthForm({ mode, next, invite }: { mode: "join" | "signin"; next
     return (
       <form action={action} className="auth" key="code">
         <h1>Check your email</h1>
-        <p>If <b>{state.email}</b> can {mode === "join" ? "join" : "sign in"}, a 6-digit code is on its way.</p>
+        <p>If <b>{state.email}</b> can {mode === "join" ? "join" : "sign in"}, an 8-digit code is on its way.</p>
         <input type="hidden" name="email" value={state.email} />
         <input type="hidden" name="next" value={next} />
-        <label>Code<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={9} autoFocus /></label>
+        <label>Code<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={11} autoFocus /></label>
         <p role="alert" className="error">{state.error}</p>
         <div className="row">
           <button className="button big" name="intent" value="verify" disabled={busy}>{busy ? "Checking…" : mode === "join" ? "Join" : "Sign in"}</button>

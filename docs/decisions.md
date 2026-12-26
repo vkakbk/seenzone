@@ -24,13 +24,31 @@ The full plan is the "Seenzone Build Plan" artifact. This file records what was 
 
 ## Before going online
 
-- TMDB data can't be cached for more than 6 months. See "Keeping details fresh".
-- Sign-in requests all reach Supabase from the site's own address, so its per-address limits would be shared by everyone. Add per-visitor limits.
-- `supabase/config.jsonc` has raised limits for local testing. Don't copy them to a live project.
-- One address can be sent a sign-in code every 5 seconds here. Make that 60 seconds on a live project, and allow far fewer guesses at a code.
-- Set the live chat service to private channels only.
-- Search suggestions, Browse and Tonight ask TMDB on a visitor's behalf with no limit per visitor. Use the host's firewall for that.
-- Turn on invite only (Moderate, Invites) before anyone else can reach the site. It's off by default.
+In this order:
+
+1. Create the online database project. Put `SUPABASE_ACCESS_TOKEN`, `LIVE_PROJECT_REF` and `LIVE_SITE_URL` in `.env.live`, which git ignores.
+2. Add the database changes with `npx supabase link`, then `npx supabase db push`. **Never run `supabase config push`.** It would copy this computer's loose test limits online.
+3. Connect an email service in Supabase, under Authentication, Emails. Without one, only the project's own team gets codes.
+4. Run `npm run live -- apply --yes` to set the strict limits, 8-digit codes and private chat channels from `supabase/live-settings.jsonc`.
+5. Turn on invite only (Moderate, Invites) before anyone else can reach the site. It's off by default. Turn on encrypted-only database connections too.
+6. On the web host, set the three `SUPABASE_` values, the TMDB token, `CONTACT_EMAIL` and `ALERT_WEBHOOK`. Turn on the "daily" schedule if it isn't on already.
+7. Add a firewall rule for each visitor: 300 requests a minute to `/search`, `/browse`, `/tonight` and `/credits`.
+8. Have an outside uptime service open `/health` every 5 minutes.
+9. Decide on database backups. Supabase's free plan doesn't provide any to download.
+10. Run `npm run live` until nothing says FIX.
+
+`npm run live` only reads. It has been tested against a pretend Supabase, not a real one.
+
+## Ready for hosting
+
+- **Limits for each visitor** are counted in the database: 10 codes per 15 minutes and 40 a day, and 20 guesses per 15 minutes. One email address can be sent 10 codes an hour and tried 40 times per 15 minutes, whoever is asking. People on one phone network can share an address, so these are higher than one person needs.
+- **Pages that ask TMDB** allow 240 a minute for each visitor, and typing in the search box another 240. Each server counts in its own memory, so the firewall rule above is the firm limit.
+- **Visitors are told apart** by the last address in `x-forwarded-for`. Vercel fills that in itself. Behind any other host, check that visitors can't write it.
+- **Codes have 8 digits,** not 6, which makes guessing one 100 times harder.
+- **Asking for a code twice in a minute** used to be refused only when the address had an account, which gave away who's a member. Now both look the same.
+- **Problems** are listed for admins at `/mod?show=problems`. The same one is listed once, with a count. Emails, addresses and codes are taken out first.
+- **Alerts** go to `ALERT_WEBHOOK` (Discord, Slack, or plain text for something like ntfy): once when a problem is new, once a day while it goes on, and again if it comes back after being ticked off. They say where, not what. Reports from browsers never set one off, because anyone could send them.
+- **The daily job** is `/daily`, set up in `vercel.json` for 3 am in India. The database refuses a second run within 6 hours, so calling it by hand does no harm. `/health` fails if it hasn't finished for 50 hours.
 
 ## Non-commercial rule
 
@@ -290,10 +308,10 @@ Still to do before a public launch:
 ## Keeping details fresh
 
 - **Names, posters and years are looked up again after 150 days,** a month inside TMDB's six-month limit. Running times and genres are cleared at the same moment and asked for again when someone opens their year.
-- **It needs no timer or extra service.** While anyone signed in has a page open, the server checks for old titles every 10 minutes, after answering them, 20 at a time.
+- **It works without a timer.** While anyone signed in has a page open, the server checks for old titles every 10 minutes, after answering them, 20 at a time.
 - **Titles nobody uses any more are dropped** instead of looked up.
 - **If TMDB has removed a title,** its poster goes and its name stays, so people's reviews still make sense. If TMDB just doesn't answer, nothing changes and it's tried again an hour later.
-- **Limit:** if nobody visits for months, nothing is refreshed until someone does. When this goes online, a daily scheduled run would cover that.
+- **Online, a daily job does the same,** so nothing gets too old when nobody visits. See "Ready for hosting".
 
 ## Taste match
 
@@ -420,9 +438,10 @@ Every page was photographed on a phone and a computer, in both looks, with a ful
 
 - **Every day at 9 pm**, or when the computer is next on. Each copy is tested by building a practice database from it and counting every row. The newest 14 are kept in `backups/`, which git and Vercel ignore. `backups/log.txt` says how each one went.
 - **Putting one back** needs `--yes`, tests the file first, and saves what was there before.
-- **The gap:** the copies sit on the same computer as the database, so they don't cover a lost or broken disk.
+- **The gap:** the copies sit on the same disk as the database until you run `npm run backup -- away <folder>`, with a folder that syncs to the cloud or is on another disk. After that a locked copy of each one goes there too.
+- **Locked copies** can only be opened with the recovery code shown when you turn this on. The code is also in `backups/away.json`, so keep it somewhere that isn't this computer.
 - **Deleted accounts** stay in older copies until those are replaced. After putting a copy back, delete again any account that was deleted since.
-- **Before going online**, the host's own backups replace this.
+- **These only cover this computer's database.** The online one needs its own.
 
 ## Trial crowd and speed
 

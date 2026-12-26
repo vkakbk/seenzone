@@ -2,6 +2,7 @@
 import { refresh } from "next/cache";
 import type { Spot } from "@/app/room-actions";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
+import { report } from "@/lib/report";
 
 type Result = { error?: string };
 const MESSAGES: Record<string, string> = {
@@ -18,7 +19,7 @@ const MESSAGES: Record<string, string> = {
 const SIGN_IN = "Your sign-in has expired. Sign in again to do that.";
 function done(name: string, error: { message: string } | null): Result {
   if (!error) { refresh(); return {}; }
-  if (!MESSAGES[error.message]) console.error(`${name} failed`, error);
+  if (!MESSAGES[error.message]) report(`${name} failed`, error);
   return { error: MESSAGES[error.message] ?? "That didn't work. Try again." };
 }
 const whole = (v: unknown, min: number, max = 2 ** 31): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= min && v < max;

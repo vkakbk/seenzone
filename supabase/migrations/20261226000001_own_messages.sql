@@ -54,7 +54,7 @@ begin
   perform private.tell_room(m.room_id, 'remove', jsonb_build_object('id', m.id));
 end $$;
 
-create function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
+create or replace function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn); i integer;
 begin
   for i in 1 .. cardinality(p_pairs) by 2 loop

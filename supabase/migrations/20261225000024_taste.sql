@@ -72,7 +72,7 @@ language sql stable security definer set search_path = '' as $$
   where (select auth.uid()) in (x.asker_id, x.other_id) and p.deleted_at is null order by (s.state = 'asks_me') desc, 5 desc nulls last, x.asked_at desc limit 200;
 $$;
 
-create function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
+create or replace function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn); i integer;
 begin
   for i in 1 .. cardinality(p_pairs) by 2 loop

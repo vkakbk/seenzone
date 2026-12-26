@@ -3,6 +3,7 @@ import { refresh } from "next/cache";
 import { isDay } from "@/lib/dates";
 import type { MediaType } from "@/lib/filters";
 import { adminClient, getViewer } from "@/lib/supabase";
+import { report } from "@/lib/report";
 
 export type DateChange = { type: MediaType; id: number; season: number | null; what: "set" | "again" | "remove"; day: string | null };
 const ERRORS: Record<string, string> = {
@@ -21,7 +22,7 @@ export async function changeDates(c: DateChange): Promise<{ error?: string }> {
   if (!viewer) return { error: "Your sign-in has expired. Sign in again to save this." };
   const { error } = await adminClient().rpc("change_dates", { p_user: viewer.id, p_type: c.type, p_tmdb_id: c.id, p_season: c.season, p_what: c.what, p_day: c.day });
   if (error) {
-    if (!ERRORS[error.message]) console.error("change_dates failed", error);
+    if (!ERRORS[error.message]) report("change_dates failed", error);
     return { error: ERRORS[error.message] ?? "That didn't save. Try again." };
   }
   refresh();

@@ -3,6 +3,7 @@ import { refresh } from "next/cache";
 import { clean } from "@/lib/clean";
 import { adminClient, getViewer, userClient } from "@/lib/supabase";
 import { getTitle } from "@/lib/tmdb";
+import { report } from "@/lib/report";
 
 // Every one of these runs as the signed-in person. The database checks their role and writes their name in the log.
 export type Outcome = { error?: string; done?: string };
@@ -22,11 +23,14 @@ const id = (form: FormData) => { const n = Number(form.get("id")); return Number
 async function run(name: string, args: object, done = "Done."): Promise<Outcome & { data?: unknown }> {
   const { data, error } = await (await userClient()).rpc(name, args);
   if (error) {
-    if (!MESSAGES[error.message]) console.error(`${name} failed`, error);
+    if (!MESSAGES[error.message]) report(`${name} failed`, error);
     return { error: MESSAGES[error.message] ?? "That didn't work. Check what you typed and try again." };
   }
   refresh();
   return { done, data };
+}
+export async function clearProblem(id: number): Promise<{ error?: string }> {
+  return only(await run("clear_problem", { p_id: Number(id) || 0 }));
 }
 const only = ({ error, done }: Outcome): Outcome => ({ error, done });
 

@@ -63,7 +63,7 @@ begin
   insert into private.notices (user_id, kind, list_id, actor_id) values (v_owner, 'list_join', p_id, p_user) on conflict do nothing;
 end $$;
 
-create function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
+create or replace function pg_temp.edit(p_fn regprocedure, p_drop boolean, variadic p_pairs text[]) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn); i integer;
 begin
   for i in 1 .. cardinality(p_pairs) by 2 loop

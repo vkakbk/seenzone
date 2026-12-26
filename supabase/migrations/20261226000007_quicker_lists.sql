@@ -1,6 +1,6 @@
 -- The same answers as before, worked out with less effort for people with thousands of titles.
 
-create function pg_temp.edit(p_fn regprocedure, variadic p_pairs text[]) returns void language plpgsql as $$
+create or replace function pg_temp.edit(p_fn regprocedure, variadic p_pairs text[]) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
 begin
   for i in 1 .. cardinality(p_pairs) by 2 loop

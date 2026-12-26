@@ -11,6 +11,7 @@
     "make-superadmin": "node --env-file=.env.local scripts/make-superadmin.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "backup": "node scripts/backup.mjs",
+    "live": "node scripts/live.mjs",
     "crowd": "node scripts/crowd.mjs",
     "speed": "node scripts/speed.mjs",
     "test": "node --env-file=.env.local --test tests/*.test.*",

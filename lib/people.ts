@@ -24,6 +24,7 @@ export type Person = {
   messages: (Written & { room_id: number })[]; reviews: (Written & { title: string })[];
 };
 export type LogRow = { id: number; at: string; actor: string; action: "insert" | "update" | "delete"; target_table: string; person: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
+export type Problem = { id: number; place: string; words: string; browser: boolean; first_at: string; last_at: string; times: number };
 export type Invite = { id: number; code: string; note: string; uses: number; max_uses: number; expires_at: string; works: boolean };
 export type Featured = { media_type: MediaType; tmdb_id: number; title: string; poster_path: string | null; room_id: number | null; state: RoomStatus | null; asks: number; needed: number | null };
 
@@ -45,6 +46,7 @@ export const person = (username: string) => call<Person | null>("person_card", {
 export const pastNames = (username: string) => call<string[]>("past_names", { p_username: username });
 export const myAccount = async () => (await call<{ created_at: string; rename_from: string | null; new_email: string | null }[]>("my_account"))[0];
 export const modLog = (before: number | null) => call<LogRow[]>("mod_log", { p_before: before });
+export const problems = () => call<Problem[]>("list_problems");
 export const invites = () => call<Invite[]>("list_invites");
 export const inviteRequired = () => call<boolean>("invite_required");
 export const featured = () => call<Featured[]>("featured");

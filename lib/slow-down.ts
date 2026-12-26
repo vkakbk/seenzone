@@ -1,0 +1,4 @@
+/** Shown to someone opening pages faster than a person can. It stands alone because a page from the site itself can't be sent with this status. */
+export const SLOW_DOWN = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Slow down | Seenzone</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;background:#0b0e1a;color:#f5f6fb;font:17px/1.6 system-ui,sans-serif}main{max-width:34rem}h1{font-size:2rem;line-height:1.2;margin:0 0 .5rem}p{margin:0 0 1.5rem}a{display:inline-block;padding:.7rem 1.2rem;border-radius:8px;background:#ffd91a;color:#0b0e1a;font-weight:700;text-decoration:none}</style></head>
+<body><main><h1>That's a lot of pages</h1><p>Your connection has opened more than we allow in a minute. Wait a minute, then try again.</p><a href="">Try again</a></main></body></html>`;

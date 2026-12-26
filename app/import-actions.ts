@@ -8,6 +8,7 @@ import { env } from "@/lib/env";
 import { fewAtATime } from "@/lib/schedule";
 import { adminClient, getViewer } from "@/lib/supabase";
 import { findFilm, findImdb, getTitle, TmdbError } from "@/lib/tmdb";
+import { report } from "@/lib/report";
 
 type Title = { type: MediaType; id: number; name: string; poster: string | null; year: number | null; season: number | null; episode: number | null; out: boolean };
 /** What a row turned out to be. The seal shows it came from us, so the save step needn't ask TMDB all over again. */
@@ -71,7 +72,7 @@ export async function saveTitles(picks: Pick[], last: boolean): Promise<{ error?
   }));
   const { data, error } = await adminClient().rpc("import_titles", { p_user: viewer.id, p_items: items }).single();
   if (error) {
-    if (!ERRORS[error.message]) console.error("import_titles failed", error);
+    if (!ERRORS[error.message]) report("import_titles failed", error);
     return { error: ERRORS[error.message] ?? "That didn't save. Try again." };
   }
   if (last === true) refresh();
